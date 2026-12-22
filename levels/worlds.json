@@ -1,0 +1,83 @@
+[
+  {
+    "id": "space",
+    "name": "Deep Space Nyan",
+    "look": "space",
+    "levels": [
+      "first-steps",
+      "mind-the-gap",
+      "first-contact",
+      "rock-hop",
+      "sleepyheads",
+      "bonk",
+      "heavy-rock",
+      "shortcut",
+      "opposites",
+      "comet-crossing",
+      "blast-off",
+      "the-long-way-home",
+      "odd-pups-out",
+      "bouncing-baby",
+      "lost-in-space",
+      "pinball",
+      "grand-tour"
+    ]
+  },
+  {
+    "id": "jungle",
+    "name": "Goo Jungle",
+    "look": "jungle",
+    "levels": [
+      "rope-trick",
+      "canopy-climb",
+      "hanging-vines",
+      "glue-trap",
+      "swinging-branches",
+      "wake-up-call",
+      "sticky-vines",
+      "mushroom-hop",
+      "drifting-logs",
+      "vine-swing",
+      "the-chimney",
+      "the-old-tree"
+    ]
+  },
+  {
+    "id": "desert",
+    "name": "Baja Blastoff",
+    "look": "desert",
+    "levels": [
+      "first-sands",
+      "headwind",
+      "shifting-sands",
+      "canyon-pass",
+      "sandstorm",
+      "the-keyhole",
+      "open-sesame",
+      "dust-devils",
+      "two-mirages"
+    ]
+  },
+  {
+    "id": "ocean",
+    "name": "Slimy Sea",
+    "look": "ocean",
+    "levels": [
+      "shallow-water",
+      "sea-legs",
+      "the-current",
+      "bubble-trouble",
+      "jellyfish-bounce",
+      "thin-ice",
+      "whirlpool",
+      "tickle-beam",
+      "the-drain"
+    ]
+  },
+  {
+    "id": "retro",
+    "name": "Retro",
+    "look": "retro",
+    "levels": []
+  }
+]

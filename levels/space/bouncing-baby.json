@@ -1,0 +1,20 @@
+{
+  "name": "Bouncing Baby",
+  "hint": "Babies fly far and bounce off walls and the sides, but only link up close. Bounce one round the corner.",
+  "helmets": 12,
+  "par": 8,
+  "goals": [
+    { "x": 350, "y": 460 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 120, "height": 20 },
+    { "type": "platform", "x": 500, "y": 835, "width": 160, "height": 20 },
+    { "type": "wall", "x": 185, "y": 835, "width": 370, "height": 24 },
+    { "type": "platform", "x": 380, "y": 725, "width": 190, "height": 20 },
+    { "type": "wall", "x": 460, "y": 605, "width": 280, "height": 24 },
+    { "type": "platform", "x": 220, "y": 625, "width": 200, "height": 20 },
+    { "type": "platform", "x": 230, "y": 555, "width": 170, "height": 20 },
+    { "type": "platform", "x": 340, "y": 495, "width": 170, "height": 20 }
+  ],
+  "specials": [null, "baby"]
+}

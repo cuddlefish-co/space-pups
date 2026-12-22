@@ -1,0 +1,20 @@
+{
+  "name": "Two Mirages",
+  "hint": "Two parts this time, and neither is a mirage. The wind is real too.",
+  "helmets": 7,
+  "par": 6,
+  "goals": [
+    { "x": 500, "y": 550, "part": "leg" },
+    { "x": 120, "y": 410, "part": "engine" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 390, "y": 950, "width": 110, "height": 20, "move": { "x": 80, "y": 0, "period": 480 } },
+    { "type": "platform", "x": 350, "y": 835, "width": 150, "height": 20 },
+    { "type": "platform", "x": 490, "y": 705, "width": 120, "height": 20 },
+    { "type": "platform", "x": 200, "y": 715, "width": 150, "height": 20 },
+    { "type": "platform", "x": 490, "y": 585, "width": 140, "height": 20 },
+    { "type": "platform", "x": 300, "y": 585, "width": 110, "height": 20 },
+    { "type": "platform", "x": 130, "y": 445, "width": 150, "height": 20 }
+  ],
+  "gravity": { "x": 0.08, "y": 0.6 }
+}

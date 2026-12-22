@@ -1,0 +1,15 @@
+{
+  "name": "Rope Trick",
+  "hint": "Pups grab ropes and vines anywhere along them, then climb up or down to link. Drag one to move it yourself.",
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 330, "y": 365 }
+  ],
+  "surfaces": [
+    { "type": "rope", "x": 255, "y": 870, "height": 190 },
+    { "type": "rope", "x": 350, "y": 790, "height": 200 },
+    { "type": "rope", "x": 200, "y": 550, "height": 240 },
+    { "type": "platform", "x": 330, "y": 400, "width": 140, "height": 20 }
+  ]
+}

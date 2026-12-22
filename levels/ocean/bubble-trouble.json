@@ -1,0 +1,18 @@
+{
+  "name": "Bubble Trouble",
+  "hint": "The bubble is shrinking. A new one is always on the way, but it costs a star.",
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 390, "y": 370 }
+  ],
+  "surfaces": [
+    { "type": "rope", "x": 420, "y": 865, "height": 190 },
+    { "type": "asteroid", "x": 240, "y": 820, "radius": 40 },
+    { "type": "platform", "x": 420, "y": 680, "width": 130, "height": 20 },
+    { "type": "asteroid", "x": 230, "y": 545, "radius": 38 },
+    { "type": "platform", "x": 390, "y": 405, "width": 130, "height": 20 }
+  ],
+  "bubble": 3000,
+  "gravity": { "x": 0, "y": 0.32 }
+}

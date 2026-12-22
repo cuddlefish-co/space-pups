@@ -1,0 +1,41 @@
+body.building #game { position: fixed; inset: 0 400px 0 0; height: auto; }
+#builder {
+  position: fixed; inset: 0 0 0 auto; width: 400px; box-sizing: border-box; overflow-y: auto;
+  background: #14143a; color: #e6ecff; padding: 0 16px 32px; font: 600 15px/1.4 "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  border-left: 4px solid #6fbf3a;
+}
+#builder * { box-sizing: border-box; min-width: 0; }
+#builder header { position: sticky; top: 0; z-index: 1; background: #14143a; padding: 12px 0 6px; }
+#builder h2 { font: 400 26px/1.1 Creepster, system-ui, sans-serif; letter-spacing: 1px; color: #a6ee6c; margin: 18px 0 8px; }
+#builder .row, #builder .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+#builder .row { margin-top: 10px; }
+#builder header .row { margin: 0; flex-wrap: nowrap; }
+#builder header button { flex: 1 1 auto; padding-inline: 8px; }
+#builder button, #builder select, #builder input, #builder textarea {
+  font: inherit; color: #fff; background: #23235c; border: 2px solid #55559a; border-radius: 10px;
+}
+#builder button { min-height: 44px; padding: 6px 12px; cursor: pointer; }
+#builder button:hover:enabled { border-color: #a6ee6c; }
+#builder button:disabled { opacity: 0.4; cursor: default; }
+#builder button[aria-pressed="true"], #builder button.main { background: #ff9a55; border-color: #ffe6cc; color: #24140c; }
+#builder button.bad { border-color: #ff8a96; color: #ffc2c8; }
+#builder :focus-visible { outline: 3px solid #a6ee6c; outline-offset: 1px; }
+#builder select, #builder input { width: 100%; height: 44px; padding: 0 10px; font-size: 16px; }
+#builder .tools select, #builder .row select, #builder .row input { width: auto; flex: 1 1 110px; }
+#builder #f-open { flex-basis: 100%; }
+#builder .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+#builder label { display: grid; gap: 4px; font-size: 13.5px; color: #c6cffa; }
+#builder .wide { grid-column: 1 / -1; font-size: 13.5px; color: #c6cffa; }
+#builder .wide .tools { margin-top: 6px; }
+#builder p { margin: 0; }
+#builder .note { min-height: 24px; padding-top: 8px; color: #ffd98a; }
+#builder .note.bad { color: #ff9aa5; }
+#builder .quiet, #builder .check p { color: #c6cffa; }
+#builder .check { margin-top: 18px; padding: 12px; border: 2px dashed #55559a; border-radius: 12px; }
+#builder details { margin-top: 14px; }
+#builder summary { min-height: 44px; line-height: 44px; cursor: pointer; }
+#builder textarea { width: 100%; padding: 10px; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre; resize: vertical; }
+@media (max-width: 760px) {
+  body.building #game { inset: 0 0 46% 0; }
+  #builder { inset: 54% 0 0 0; width: auto; border-left: 0; border-top: 4px solid #6fbf3a; }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Headwind",
+  "hint": "The desert wind blows your pups to the left.",
+  "gravity": { "x": -0.2, "y": 0.55 },
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 420, "y": 355, "part": "fin" }
+  ],
+  "surfaces": [
+    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
+    { "type": "asteroid", "x": 260, "y": 815, "radius": 38 },
+    { "type": "platform", "x": 430, "y": 675, "width": 120, "height": 20 },
+    { "type": "asteroid", "x": 250, "y": 530, "radius": 38 },
+    { "type": "platform", "x": 420, "y": 390, "width": 140, "height": 20 }
+  ]
+}

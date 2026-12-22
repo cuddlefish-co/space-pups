@@ -1,0 +1,19 @@
+{
+  "name": "Canyon Pass",
+  "hint": "Bounce off the canyon walls.",
+  "helmets": 8,
+  "par": 7,
+  "goals": [
+    { "x": 300, "y": 370, "part": "wheel" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 195, "y": 1010, "width": 110, "height": 20 },
+    { "type": "platform", "x": 115, "y": 900, "width": 100, "height": 20 },
+    { "type": "wall", "x": 120, "y": 720, "width": 240, "height": 24 },
+    { "type": "wall", "x": 480, "y": 720, "width": 240, "height": 24 },
+    { "type": "platform", "x": 300, "y": 825, "width": 160, "height": 20 },
+    { "type": "platform", "x": 300, "y": 670, "width": 110, "height": 20 },
+    { "type": "platform", "x": 160, "y": 545, "width": 140, "height": 20 },
+    { "type": "platform", "x": 300, "y": 405, "width": 150, "height": 20 }
+  ]
+}

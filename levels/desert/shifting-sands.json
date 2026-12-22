@@ -1,0 +1,16 @@
+{
+  "name": "Shifting Sands",
+  "hint": "Cracked sand gives way 12 seconds after a pup lands, then drifts back. Save it for last.",
+  "helmets": 6,
+  "par": 4,
+  "goals": [
+    { "x": 210, "y": 480, "part": "seat" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 195, "y": 1010, "width": 110, "height": 20 },
+    { "type": "platform", "x": 115, "y": 900, "width": 100, "height": 20 },
+    { "type": "platform", "x": 340, "y": 800, "width": 170, "height": 20, "crumble": true },
+    { "type": "platform", "x": 210, "y": 660, "width": 180, "height": 20 },
+    { "type": "platform", "x": 210, "y": 515, "width": 170, "height": 20 }
+  ]
+}

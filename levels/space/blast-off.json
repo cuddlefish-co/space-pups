@@ -1,0 +1,19 @@
+{
+  "name": "Blast Off",
+  "hint": "Rocket pups fly in a straight line until they run out of puff.",
+  "helmets": 7,
+  "par": 5,
+  "goals": [
+    { "x": 300, "y": 320 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 390, "y": 950, "width": 110, "height": 20, "move": { "x": 80, "y": 0, "period": 480 } },
+    { "type": "wall", "x": 215, "y": 585, "width": 24, "height": 515 },
+    { "type": "wall", "x": 385, "y": 585, "width": 24, "height": 515 },
+    { "type": "platform", "x": 300, "y": 815, "width": 90, "height": 20 },
+    { "type": "platform", "x": 300, "y": 665, "width": 90, "height": 20 },
+    { "type": "platform", "x": 300, "y": 510, "width": 90, "height": 20 },
+    { "type": "platform", "x": 300, "y": 355, "width": 110, "height": 20 }
+  ],
+  "specials": [null, "rocket", "rocket"]
+}

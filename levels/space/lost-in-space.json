@@ -1,0 +1,21 @@
+{
+  "name": "Lost in Space",
+  "hint": "Goo, ice and gravity, all together.",
+  "gravity": { "x": 0, "y": 0.5 },
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 410, "y": 400 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 170, "height": 20, "ice": true },
+    { "type": "platform", "x": 230, "y": 835, "width": 120, "height": 20, "sticky": true },
+    { "type": "wall", "x": 330, "y": 755, "width": 24, "height": 130 },
+    { "type": "platform", "x": 430, "y": 715, "width": 120, "height": 20 },
+    { "type": "asteroid", "x": 230, "y": 565, "radius": 42, "pull": 0.35 },
+    { "type": "platform", "x": 410, "y": 435, "width": 140, "height": 20 }
+  ],
+  "holes": [
+    { "x": 90, "y": 405, "radius": 22, "pull": 0.4 }
+  ]
+}

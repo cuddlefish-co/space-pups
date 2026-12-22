@@ -1,0 +1,18 @@
+{
+  "name": "The Chimney",
+  "hint": "Bounce up between the walls and grab a rope before you fall.",
+  "helmets": 9,
+  "par": 6,
+  "goals": [
+    { "x": 300, "y": 285 }
+  ],
+  "surfaces": [
+    { "type": "rope", "x": 255, "y": 870, "height": 190 },
+    { "type": "wall", "x": 430, "y": 620, "width": 24, "height": 420 },
+    { "type": "wall", "x": 170, "y": 620, "width": 24, "height": 420 },
+    { "type": "rope", "x": 300, "y": 770, "height": 170 },
+    { "type": "rope", "x": 370, "y": 570, "height": 160 },
+    { "type": "rope", "x": 230, "y": 440, "height": 150 },
+    { "type": "platform", "x": 300, "y": 320, "width": 120, "height": 20 }
+  ]
+}

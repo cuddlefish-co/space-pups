@@ -1,0 +1,16 @@
+{
+  "name": "First Sands",
+  "hint": "The sand crumbles under you after 12 seconds, then drifts back.",
+  "helmets": 7,
+  "par": 5,
+  "goals": [
+    { "x": 420, "y": 375, "part": "antenna" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 120, "height": 20 },
+    { "type": "platform", "x": 360, "y": 805, "width": 140, "height": 20 },
+    { "type": "platform", "x": 180, "y": 675, "width": 150, "height": 20, "crumble": true },
+    { "type": "platform", "x": 370, "y": 550, "width": 150, "height": 20 },
+    { "type": "platform", "x": 410, "y": 410, "width": 150, "height": 20 }
+  ]
+}

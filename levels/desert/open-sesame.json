@@ -1,0 +1,18 @@
+{
+  "name": "Open Sesame",
+  "hint": "A pup on the button holds the old gate open. Mind the wind behind it.",
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 420, "y": 450, "part": "battery" }
+  ],
+  "surfaces": [
+    { "type": "rope", "x": 420, "y": 865, "height": 190 },
+    { "type": "platform", "x": 90, "y": 840, "width": 70, "height": 20, "button": 1 },
+    { "type": "wall", "x": 300, "y": 715, "width": 640, "height": 24, "door": 1 },
+    { "type": "platform", "x": 300, "y": 790, "width": 160, "height": 20 },
+    { "type": "platform", "x": 280, "y": 640, "width": 180, "height": 20 },
+    { "type": "platform", "x": 420, "y": 485, "width": 150, "height": 20 }
+  ],
+  "gust": { "x": 0.35, "calm": 260, "blow": 160 }
+}

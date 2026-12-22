@@ -1,0 +1,24 @@
+{
+  "name": "Pinball",
+  "hint": "Lots to bounce off. Save the babies for the places nobody else can reach.",
+  "helmets": 11,
+  "par": 10,
+  "goals": [
+    { "x": 300, "y": 340 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 390, "y": 950, "width": 110, "height": 20, "move": { "x": 80, "y": 0, "period": 480 } },
+    { "type": "wall", "x": 120, "y": 845, "width": 24, "height": 240 },
+    { "type": "wall", "x": 470, "y": 720, "width": 24, "height": 270 },
+    { "type": "platform", "x": 300, "y": 845, "width": 150, "height": 20 },
+    { "type": "wall", "x": 280, "y": 615, "width": 220, "height": 24 },
+    { "type": "platform", "x": 550, "y": 860, "width": 90, "height": 20 },
+    { "type": "platform", "x": 550, "y": 755, "width": 90, "height": 20 },
+    { "type": "platform", "x": 550, "y": 650, "width": 90, "height": 20 },
+    { "type": "platform", "x": 530, "y": 545, "width": 130, "height": 20 },
+    { "type": "wall", "x": 150, "y": 475, "width": 24, "height": 140 },
+    { "type": "platform", "x": 420, "y": 455, "width": 130, "height": 20 },
+    { "type": "platform", "x": 300, "y": 375, "width": 120, "height": 20 }
+  ],
+  "specials": [null, "baby"]
+}

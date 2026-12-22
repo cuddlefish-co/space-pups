@@ -1,0 +1,20 @@
+{
+  "name": "Shortcut",
+  "hint": "Go in one wormhole and out of the other. Links can pass through walls, but pups can't.",
+  "helmets": 6,
+  "par": 4,
+  "goals": [
+    { "x": 400, "y": 355 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 120, "height": 20 },
+    { "type": "platform", "x": 270, "y": 805, "width": 140, "height": 20 },
+    { "type": "wall", "x": 300, "y": 730, "width": 640, "height": 24 },
+    { "type": "platform", "x": 280, "y": 650, "width": 160, "height": 20 },
+    { "type": "platform", "x": 420, "y": 520, "width": 140, "height": 20 },
+    { "type": "platform", "x": 400, "y": 390, "width": 130, "height": 20 }
+  ],
+  "wormholes": [
+    [{ "x": 110, "y": 830 }, { "x": 200, "y": 420 }]
+  ]
+}

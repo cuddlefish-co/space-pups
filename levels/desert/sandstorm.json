@@ -1,0 +1,18 @@
+{
+  "name": "Sandstorm",
+  "hint": "Wait for the storm to pass, or ride it.",
+  "helmets": 8,
+  "par": 7,
+  "goals": [
+    { "x": 190, "y": 420, "part": "light" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 500, "y": 1005, "width": 110, "height": 20 },
+    { "type": "platform", "x": 530, "y": 895, "width": 100, "height": 20 },
+    { "type": "platform", "x": 370, "y": 835, "width": 150, "height": 20 },
+    { "type": "asteroid", "x": 190, "y": 700, "radius": 42 },
+    { "type": "platform", "x": 390, "y": 585, "width": 140, "height": 20 },
+    { "type": "platform", "x": 190, "y": 455, "width": 150, "height": 20 }
+  ],
+  "gust": { "x": -0.5, "calm": 260, "blow": 180 }
+}

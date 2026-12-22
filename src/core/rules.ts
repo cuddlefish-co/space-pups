@@ -1,0 +1,103 @@
+/**
+ * THE CARDINAL RULE: space pups do not die, and there is no violence.
+ *
+ * Every pup is always somewhere safe: in the lineup, in flight, holding on, or
+ * sitting dizzy next to the lineup after a miss. Nothing may hurt, eat, burn or
+ * destroy a pup. Hazards tickle, bounce, whirl or delay, and running out of time
+ * costs a star, never a pup. New mechanics must follow this, in what they
+ * show and say as well as what they do. `test/rules.test.ts` counts the pups.
+ */
+
+import type { PupKind, Special, SurfaceDef } from "./types.ts";
+
+/** Tuning shared by the game, the aim preview and the level checker. */
+export const WORLD = { WIDTH: 600, HEIGHT: 1100, GROUND_Y: 1070 };
+
+/** The bottom of every level: a short sling standing on the ground, with the lineup to the right of it. */
+export const BASE = {
+  LAUNCHER: { x: 300, y: 1015 },
+  /** Half the width of the mat under the sling. */
+  GAP: 40,
+  /** The body of the pup at the front of the lineup. */
+  ORIGIN: { x: 376, y: 1045 },
+};
+
+export const PUP = {
+  RADIUS: 12,
+  /** How far legs hold the body off the surface. */
+  LIFT: 13,
+};
+
+/** How far a tentacle stretches: anything this close links up. */
+export const REACH = 160;
+export const LONG_REACH = 240;
+export const MEGA_REACH = 320;
+/** Babies have short arms. Nobody can link to one from further away than this. */
+export const BABY_REACH = 110;
+/** A big hug stretches every link by this much. */
+export const HUG_STRETCH = 1.4;
+
+/** Vines and ropes: pups hang on where they touch one, and climb instead of walking. */
+export const hangs = (s: SurfaceDef) => s.type === "vine" || s.type === "rope";
+
+/** Whether a pup is this kind of special, by itself or thanks to an item. */
+export const has = (kind: PupKind, special: Special) => kind.special === special || kind.boost === special;
+
+export const LAUNCH = {
+  /** Pointing closer to the pup than this doesn't turn the sling. */
+  NEAR: 60,
+  /** Pull in pixels: less than MIN_PULL cancels, PULL is full power. */
+  MIN_PULL: 14,
+  PULL: 180,
+  /** Pulls that begin near the bottom of the screen reach full power sooner, but never sooner than this. */
+  MIN_ROOM: 50,
+  MIN_SPEED: 3, // pixels per tick
+  /** Enough to reach the top of the screen from the sling. */
+  MAX_SPEED: 26,
+  MIN_ANGLE: -Math.PI * 0.94,
+  MAX_ANGLE: -Math.PI * 0.06,
+  DEFAULT_ANGLE: -Math.PI / 2,
+};
+
+export const FLIGHT = {
+  TICK_MS: 1000 / 60,
+  GRAVITY: 0.2778, // pixels per tick² at level gravity 1
+  DRAG: 0.99,
+  WALL_BOUNCE: 0.65,
+  /** The cushions at the sides of the screen. */
+  EDGE_BOUNCE: 0.6,
+  MAX_TICKS: 480,
+  /** Babies: how much faster they set off, how little they slow down, and what a bounce leaves them. */
+  BABY_SPEED: 1.15,
+  BABY_DRAG: 0.997,
+  BABY_BOUNCE: 0.95,
+  BABY_TICKS: 900,
+  ICE_DRAG: 0.983,
+  /** How far the gravity of heavy asteroids and black holes extends. */
+  PULL_RANGE: 230,
+  HEAVY_GRAVITY: 1.25,
+  /** Trampolines give at least MIN and at most MAX speed back. */
+  BOUNCY_BOOST: 1.25,
+  BOUNCY_MIN: 12.5,
+  BOUNCY_MAX: 17,
+  WORMHOLE_RADIUS: 26,
+  /** Ticks a rocket pup flies straight before it falls like any other. */
+  ROCKET_BURN: 38,
+  /** Parasails: fastest fall, fastest sideways steering, and how quickly it responds. */
+  GLIDE_FALL: 2.6,
+  GLIDE_SPEED: 5,
+  GLIDE_TURN: 0.06,
+  GLIDE_TICKS: 900,
+  /** Steerable helmets: sideways push per tick. Much weaker than a parasail. */
+  HELMET_PUSH: 0.03,
+};
+
+/** Times in ticks, 60 to the second. */
+export const TIMING = {
+  CRUMBLE: 720,
+  REGROW: 240,
+  /** How often pups look for a better place to stand while things move. */
+  RETHINK: 30,
+  FREEZE: 600,
+  HUG: 480,
+};

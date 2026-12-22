@@ -1,0 +1,21 @@
+{
+  "name": "Odd Pups Out",
+  "hint": "Some pups are special. Look at who is next before you launch.",
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 90, "y": 425 },
+    { "x": 520, "y": 425 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 450, "y": 965, "width": 150, "height": 20 },
+    { "type": "wall", "x": 425, "y": 868, "width": 190, "height": 24 },
+    { "type": "platform", "x": 240, "y": 855, "width": 120, "height": 20 },
+    { "type": "wall", "x": 330, "y": 750, "width": 200, "height": 24 },
+    { "type": "platform", "x": 110, "y": 735, "width": 130, "height": 20 },
+    { "type": "platform", "x": 300, "y": 630, "width": 150, "height": 20 },
+    { "type": "platform", "x": 130, "y": 460, "width": 150, "height": 20 },
+    { "type": "platform", "x": 480, "y": 460, "width": 150, "height": 20 }
+  ],
+  "specials": ["split", "sticky", "long", "heavy"]
+}

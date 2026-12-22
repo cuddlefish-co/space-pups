@@ -1,0 +1,17 @@
+{
+  "name": "Thin Ice",
+  "hint": "Sea ice is slippery. Pups slide, and can slide right off.",
+  "helmets": 7,
+  "par": 5,
+  "goals": [
+    { "x": 200, "y": 355 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 170, "height": 20, "ice": true },
+    { "type": "platform", "x": 400, "y": 815, "width": 120, "height": 20 },
+    { "type": "platform", "x": 200, "y": 675, "width": 260, "height": 20, "ice": true },
+    { "type": "platform", "x": 400, "y": 530, "width": 150, "height": 20 },
+    { "type": "platform", "x": 200, "y": 390, "width": 150, "height": 20 }
+  ],
+  "gravity": { "x": 0, "y": 0.32 }
+}

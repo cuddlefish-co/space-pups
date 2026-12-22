@@ -1,0 +1,22 @@
+{
+  "name": "Opposites",
+  "hint": "Magnets pull pups of their own colour and push the others away.",
+  "helmets": 10,
+  "par": 8,
+  "goals": [
+    { "x": 200, "y": 355 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 450, "y": 965, "width": 150, "height": 20 },
+    { "type": "wall", "x": 425, "y": 868, "width": 190, "height": 24 },
+    { "type": "platform", "x": 360, "y": 810, "width": 130, "height": 20 },
+    { "type": "platform", "x": 190, "y": 675, "width": 130, "height": 20 },
+    { "type": "asteroid", "x": 380, "y": 530, "radius": 38 },
+    { "type": "platform", "x": 200, "y": 390, "width": 140, "height": 20 }
+  ],
+  "colors": [0, 1],
+  "magnets": [
+    { "x": 510, "y": 705, "color": 0, "pull": 0.35 },
+    { "x": 60, "y": 530, "color": 1, "pull": 0.35 }
+  ]
+}

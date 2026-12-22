@@ -1,0 +1,100 @@
+import { PARTS } from "./parts.ts";
+import type { Round } from "./Round.ts";
+import { toSegment } from "./Stage.ts";
+import { FLIGHT, PUP, TIMING, WORLD, hangs } from "./rules.ts";
+import type { Surface, Vec } from "./types.ts";
+
+/** What something in a level is, for a player who taps it. */
+export interface Explained {
+  name: string;
+  about: string;
+  /** Its middle. Things that drift keep this up to date themselves. */
+  at: Vec;
+  /** How big it is, to draw a line round it. Missing for long thin things. */
+  size?: { w: number; h: number } | { r: number };
+}
+
+const seconds = Math.round(TIMING.CRUMBLE / 60);
+
+/** Everything a platform can be, most telling first: its name then, and what to say about it. */
+const PLATFORMS: Array<[is: (s: Surface) => unknown, name: string, about: string]> = [
+  [(s) => s.bridge, "Star bridge", "The platform you put here yourself."],
+  [(s) => s.bouncy, "Trampoline", "Throws pups back up into the air. Nobody can stay on it."],
+  [(s) => s.button, "Button", "A pup sitting here holds the matching door open."],
+  [(s) => s.sticky, "Goo", "Pups stick where they land. They can't walk or be dragged."],
+  [(s) => s.ice, "Ice", "Slippery. Pups slide when they land, and can slide right off the end."],
+  [(s) => s.crumble, "Crumbling platform", `Gives way ${seconds} seconds after a pup lands on it, then grows back.`],
+  [(s) => s.move, "Drifting platform", ""],
+];
+const DRIFTS = "It moves, and links let go if they stretch too far.";
+
+function surface(s: Surface): { name: string; about: string } {
+  const drifts = s.move ? [DRIFTS] : [];
+  const say = (name: string, ...about: string[]) => ({ name, about: [...about, ...drifts].join(" ") });
+  if (s.type === "home") return say("Sling", "Pull back and let go to launch a pup. A pup that drops back in here gets another go.");
+  if (s.door) return say("Door", "Opens while a pup sits on its button. Pups bounce off it until then.");
+  if (s.type === "wall") return say("Springy wall", "Pups bounce off it. Links can reach through it.");
+  if (hangs(s)) {
+    return say(s.type === "vine" ? "Vine" : "Rope", s.sticky
+      ? "Pups grab on wherever they touch it. This one is sticky, so they can't climb."
+      : "Pups grab on wherever they touch it, then climb up or down to link.");
+  }
+  if (s.type === "asteroid") {
+    return say(s.pull ? "Heavy rock" : s.sticky ? "Sticky rock" : "Rock", s.pull ? "Its gravity bends the path of pups flying past." : "",
+      s.sticky ? "Pups stick where they land." : "Pups can hold on anywhere, even underneath.");
+  }
+  const are = PLATFORMS.filter(([is]) => is(s));
+  if (!are.length) return say("Platform", "Pups land on top and walk along it to link. They fly through it from below.");
+  return say(are[0]![1], ...are.map(([, , about]) => about));
+}
+
+/** How far a point is from a box or a circle. 0 inside. */
+const toBox = (p: Vec, at: Vec, w: number, h: number) => Math.hypot(Math.max(0, Math.abs(p.x - at.x) - w / 2), Math.max(0, Math.abs(p.y - at.y) - h / 2));
+const toCircle = (p: Vec, at: Vec, r: number) => Math.max(0, Math.hypot(p.x - at.x, p.y - at.y) - r);
+
+/** What is at a point, or the closest thing within `slack` of it. Small things come first when two are as close. */
+export function explain(round: Round, p: Vec, slack: number): Explained | null {
+  const { stage, level } = round;
+  let found: Explained | null = null;
+  let nearest = slack;
+  const offer = (d: number, thing: Explained) => {
+    if (d < nearest) [found, nearest] = [thing, d];
+  };
+  const ball = (at: Vec, r: number, name: string, about: string) => offer(toCircle(p, at, r), { name, about, at, size: { r } });
+
+  round.specks.forEach((at, i) => {
+    if (!round.dust.has(i)) ball(at, 10, "Stardust", "Fly a pup through it to pick it up. It buys items in the shop.");
+  });
+  const all = level.goals.length > 1;
+  for (const at of level.goals) {
+    if (at.part) ball(at, PUP.RADIUS + 10, PARTS[at.part].name, `${PARTS[at.part].about} Link pups all the way from the sling to collect it.${all ? " All the parts here have to be linked at once." : ""}`);
+    else ball(at, PUP.RADIUS + 8, "Sleeping pup", `Rescue it by linking pups all the way from the sling.${all ? " Everyone asleep with pink Zs has to be linked at once." : ""}`);
+  }
+  for (const at of round.pups) if (at.asleep) ball(at, PUP.RADIUS + 8, "Helper pup", "It wakes up when you link to it, and becomes part of the line.");
+  for (const h of level.holes ?? []) ball(h, h.radius + 8, "Black hole", "Bends the path of pups nearby. Touch it and they get a dizzy ride down.");
+  for (const at of (level.wormholes ?? []).flat()) ball(at, FLIGHT.WORMHOLE_RADIUS, "Wormhole", "Pups that fly in come out of the other one, just as fast.");
+  for (const m of level.magnets ?? []) ball(m, 26, "Magnet", "Pulls in pups with a collar of its own colour and pushes the others away.");
+  stage.surfaces.forEach((s) => {
+    if (s.type === "asteroid") offer(toCircle(p, s, s.radius ?? 40), { ...surface(s), at: s, size: { r: s.radius ?? 40 } });
+    else if (s.type === "home") {
+      const at = { x: level.launcher.x, y: level.launcher.y + 20 };
+      offer(toBox(p, at, 104, 82), { ...surface(s), at, size: { w: 104, h: 82 } });
+    } else {
+      const [w, h] = [hangs(s) ? 16 : s.width ?? 100, s.height ?? 20];
+      offer(toBox(p, s, w, h), { ...surface(s), at: s, size: { w, h } });
+    }
+  });
+  level.beams?.forEach(({ from, to }) => offer(toSegment(p, from, to), {
+    name: "Tickle beam", about: "Pups that link through it get the giggles and let go.", at: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
+  }));
+  level.comets?.forEach(({ from, to }, i) => {
+    const comet = { name: "Comet", about: "Passes along this path now and then. Links it brushes let go, then join up again.", at: { ...p } };
+    const at = stage.comet(i);
+    offer(Math.min(toSegment(p, from, to), at ? toCircle(p, at, 14) : Infinity), comet);
+  });
+  // The cushions only count when the tap is on them, since platforms often reach the side.
+  if (!found && p.y < WORLD.GROUND_Y && Math.min(p.x, WORLD.WIDTH - p.x) < 14) {
+    found = { name: "Springy side", about: "Pups bounce off both sides of the screen.", at: { ...p } };
+  }
+  return found;
+}

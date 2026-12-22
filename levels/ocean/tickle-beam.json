@@ -1,0 +1,22 @@
+{
+  "name": "Tickle Beam",
+  "hint": "The beam tickles, so pups can't link through it. Find a way round.",
+  "helmets": 6,
+  "par": 5,
+  "goals": [
+    { "x": 170, "y": 460 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 450, "y": 965, "width": 150, "height": 20 },
+    { "type": "wall", "x": 425, "y": 868, "width": 190, "height": 24 },
+    { "type": "platform", "x": 220, "y": 820, "width": 130, "height": 20 },
+    { "type": "asteroid", "x": 480, "y": 785, "radius": 36 },
+    { "type": "platform", "x": 490, "y": 610, "width": 130, "height": 20 },
+    { "type": "platform", "x": 320, "y": 565, "width": 130, "height": 20 },
+    { "type": "platform", "x": 180, "y": 495, "width": 130, "height": 20 }
+  ],
+  "beams": [
+    { "from": { "x": 12, "y": 690 }, "to": { "x": 400, "y": 690 } }
+  ],
+  "gravity": { "x": 0, "y": 0.32 }
+}

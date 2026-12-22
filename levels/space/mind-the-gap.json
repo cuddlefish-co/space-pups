@@ -1,0 +1,15 @@
+{
+  "name": "Mind the Gap",
+  "hint": "Pups walk over to link when they can. You can also drag them. Tap a dragged pup to let it roam again.",
+  "helmets": 8,
+  "par": 4,
+  "goals": [
+    { "x": 390, "y": 530 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 120, "height": 20 },
+    { "type": "platform", "x": 370, "y": 825, "width": 140, "height": 20 },
+    { "type": "platform", "x": 190, "y": 695, "width": 140, "height": 20 },
+    { "type": "platform", "x": 380, "y": 565, "width": 170, "height": 20 }
+  ]
+}

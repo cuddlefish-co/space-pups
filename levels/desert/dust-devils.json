@@ -1,0 +1,18 @@
+{
+  "name": "Dust Devils",
+  "hint": "The wind comes in gusts. Launch when it is calm, or use it.",
+  "helmets": 7,
+  "par": 6,
+  "goals": [
+    { "x": 410, "y": 400, "part": "dome" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 450, "y": 965, "width": 150, "height": 20 },
+    { "type": "wall", "x": 425, "y": 868, "width": 190, "height": 24 },
+    { "type": "asteroid", "x": 250, "y": 830, "radius": 40 },
+    { "type": "platform", "x": 430, "y": 700, "width": 130, "height": 20 },
+    { "type": "asteroid", "x": 230, "y": 565, "radius": 38 },
+    { "type": "platform", "x": 410, "y": 435, "width": 140, "height": 20 }
+  ],
+  "gust": { "x": -0.5, "calm": 200, "blow": 200 }
+}

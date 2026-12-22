@@ -1,0 +1,15 @@
+{
+  "name": "Rock Hop",
+  "helmets": 9,
+  "par": 7,
+  "goals": [
+    { "x": 220, "y": 350 }
+  ],
+  "surfaces": [
+    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
+    { "type": "asteroid", "x": 370, "y": 815, "radius": 44 },
+    { "type": "asteroid", "x": 200, "y": 670, "radius": 40 },
+    { "type": "asteroid", "x": 390, "y": 545, "radius": 44 },
+    { "type": "platform", "x": 220, "y": 385, "width": 130, "height": 20 }
+  ]
+}

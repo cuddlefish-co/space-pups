@@ -1,0 +1,16 @@
+{
+  "name": "Hanging Vines",
+  "hint": "Aim for the vines. A pup can climb as far as the vine goes.",
+  "helmets": 8,
+  "par": 6,
+  "goals": [
+    { "x": 220, "y": 295 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 330, "y": 935, "width": 120, "height": 20 },
+    { "type": "vine", "x": 330, "y": 770, "height": 240 },
+    { "type": "vine", "x": 195, "y": 600, "height": 240 },
+    { "type": "vine", "x": 330, "y": 460, "height": 200 },
+    { "type": "platform", "x": 220, "y": 330, "width": 130, "height": 20 }
+  ]
+}

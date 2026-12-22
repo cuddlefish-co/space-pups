@@ -1,0 +1,14 @@
+{
+  "name": "First Steps",
+  "hint": "Press anywhere, pull back and let go. Pups fly the opposite way, and further if you pull further. Link your pups together to reach the sleeping one. Tap anything to see what it is.",
+  "helmets": 7,
+  "par": 3,
+  "goals": [
+    { "x": 330, "y": 630 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 430, "y": 940, "width": 180, "height": 20 },
+    { "type": "platform", "x": 240, "y": 805, "width": 180, "height": 20 },
+    { "type": "platform", "x": 330, "y": 665, "width": 200, "height": 20 }
+  ]
+}

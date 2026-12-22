@@ -1,0 +1,22 @@
+{
+  "name": "Whirlpool",
+  "hint": "The whirlpool bends your path. Touch it and you get a dizzy ride down.",
+  "gravity": { "x": 0, "y": 0.32 },
+  "helmets": 7,
+  "par": 6,
+  "goals": [
+    { "x": 180, "y": 340 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 500, "y": 1005, "width": 110, "height": 20 },
+    { "type": "platform", "x": 530, "y": 895, "width": 100, "height": 20 },
+    { "type": "platform", "x": 360, "y": 830, "width": 130, "height": 20 },
+    { "type": "platform", "x": 170, "y": 695, "width": 140, "height": 20 },
+    { "type": "asteroid", "x": 330, "y": 575, "radius": 40 },
+    { "type": "platform", "x": 170, "y": 510, "width": 130, "height": 20 },
+    { "type": "platform", "x": 180, "y": 375, "width": 150, "height": 20 }
+  ],
+  "holes": [
+    { "x": 490, "y": 675, "radius": 24, "pull": 0.3 }
+  ]
+}
