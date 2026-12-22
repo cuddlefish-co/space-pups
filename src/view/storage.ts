@@ -1,6 +1,12 @@
 import { LEVELS } from "../core/levels.ts";
 import { GIFTS, GIFT_AFTER, ITEMS, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
 
+export const PREFIX = "space-pups:";
+
+/** Somewhere else that progress is written to as well. */
+let copy: ((key: string, value: string) => void) | null = null;
+export const alsoSave = (to: typeof copy) => { copy = to; };
+
 /** Used for the rest of the visit when the browser blocks storage. */
 const memory = new Map<string, unknown>();
 
@@ -8,7 +14,7 @@ const memory = new Map<string, unknown>();
 export function load<T>(key: string, fallback: T): T {
   if (memory.has(key)) return memory.get(key) as T;
   try {
-    const raw = localStorage.getItem(`space-pups:${key}`);
+    const raw = localStorage.getItem(PREFIX + key);
     return raw === null ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
@@ -16,8 +22,9 @@ export function load<T>(key: string, fallback: T): T {
 }
 
 export function save(key: string, value: unknown) {
+  copy?.(PREFIX + key, JSON.stringify(value));
   try {
-    localStorage.setItem(`space-pups:${key}`, JSON.stringify(value));
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
     memory.delete(key);
   } catch {
     memory.set(key, value);

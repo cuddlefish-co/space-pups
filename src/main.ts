@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import { WORLD } from "./core/rules.ts";
 import { COLORS, RES, loadLettering } from "./view/theme.ts";
+import { keepProgress } from "./view/native.ts";
+import { quickShapes } from "./view/quick.ts";
 import { MenuScene } from "./scenes/MenuScene.ts";
 import { GameScene } from "./scenes/GameScene.ts";
 import { ShopScene } from "./scenes/ShopScene.ts";
@@ -8,8 +10,10 @@ import { StoryScene } from "./scenes/StoryScene.ts";
 import { BuilderScene } from "./builder/BuilderScene.ts";
 import { bench } from "./view/library.ts";
 
+quickShapes();
+
 // The game still works in plain lettering if the drippy kind won't load.
-loadLettering().catch(() => {}).then(() => {
+Promise.allSettled([loadLettering(), keepProgress()]).then(() => {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     width: WORLD.WIDTH * RES,
