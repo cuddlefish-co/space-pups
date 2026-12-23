@@ -1,15 +1,15 @@
 import Phaser from "phaser";
 import { PARTS, PART_IDS, type PartId } from "../core/parts.ts";
-import { PUP, WORLD } from "../core/rules.ts";
+import { WORLD } from "../core/rules.ts";
 import type { Vec } from "../core/types.ts";
-import { PupView } from "../view/PupView.ts";
+import { PupView, STAND } from "../view/PupView.ts";
 import { drawHulk } from "../view/crash.ts";
 import { CRASH_WORLD, worlds } from "../view/library.ts";
 import { drawBackdrop, look, useLook } from "../view/looks.ts";
 import { playMusic } from "../view/music.ts";
 import { drawFitted, drawPart } from "../view/parts.ts";
-import { FULL_CREW, drawVisor, drawWholeSaucer } from "../view/saucer.ts";
-import { sound } from "../view/sound.ts";
+import { FULL_CREW, drawWholeSaucer } from "../view/saucer.ts";
+import { context, sound } from "../view/sound.ts";
 import { save } from "../view/storage.ts";
 import { button, gooTitle, label, setupCamera } from "../view/theme.ts";
 
@@ -18,13 +18,13 @@ type Act = "crash" | "launch";
 const { WIDTH, HEIGHT, GROUND_Y } = WORLD;
 /** Where the ship comes to rest, and how big it is up close. */
 const REST = { x: 300, y: 815, scale: 1.9, tilt: 0.16 };
-const CREW_SIZE = 1.3;
-const FLOOR = GROUND_Y - (PUP.RADIUS + PUP.LIFT) * CREW_SIZE;
-/** Where each of the crew ends up. The one in the middle wears the visor, and the last is the smallest. */
-const SPOTS = [80, 188, 300, 412, 520] as const;
-const [ANT, BEE, VISOR, DOT, TINY] = [0, 1, 2, 3, 4] as const;
+const CREW_SIZE = 0.9;
+const FLOOR = GROUND_Y - STAND * CREW_SIZE;
+/** Where each of the crew ends up. The last is the smallest. */
+const SPOTS = [120, 210, 300, 390, 476] as const;
+const TINY = SPOTS.length - 1;
 
-/** The story of the ship: how it came down in Baja, and how it takes off again. A tap moves it along. */
+/** The story of the ship, told without words: how it came down in Baja, and how it takes off again. A tap pauses it. */
 export class StoryScene extends Phaser.Scene {
   private act: Act = "crash";
   /** The level to play afterwards. Without one it goes back to the menu. */
@@ -37,9 +37,8 @@ export class StoryScene extends Phaser.Scene {
   private crew: PupView[] = [];
   /** Only there while the story is running. */
   private controls: Array<{ destroy(): void }> = [];
-  private bubble: Phaser.GameObjects.Container | null = null;
-  /** Ends the line being said. */
-  private next: (() => void) | null = null;
+  /** Time in the story, which stands still while it is paused. */
+  private clock = 0;
 
   constructor() {
     super("StoryScene");
@@ -52,8 +51,7 @@ export class StoryScene extends Phaser.Scene {
     this.fitted = new Set(PART_IDS);
     this.puffs = [];
     this.crew = [];
-    this.bubble = null;
-    this.next = null;
+    this.clock = 0;
   }
 
   create() {
@@ -62,12 +60,16 @@ export class StoryScene extends Phaser.Scene {
     drawBackdrop(this, { wreck: false });
     this.art = this.add.graphics().setDepth(2);
     this.air = this.add.graphics().setDepth(8);
-    this.input.on("pointerup", (_p: unknown, over: unknown[]) => over.length || this.next?.());
-    for (const key of ["SPACE", "ENTER"]) this.input.keyboard?.on(`keydown-${key}`, () => this.next?.());
+    this.input.on("pointerup", (_p: unknown, over: unknown[]) => over.length || this.hold());
+    this.input.keyboard?.on("keydown-SPACE", () => this.hold());
+    const hint = label(this, WIDTH / 2, HEIGHT - 14, "Tap to pause", 13, "#ffe6cc").setAlpha(0.6).setDepth(40);
     this.controls = [
       button(this, WIDTH - 60, 40, 96, 46, "Skip", () => this.leave()).setDepth(40),
-      label(this, WIDTH / 2, HEIGHT - 14, "Tap to carry on", 13, "#ffe6cc").setAlpha(0.6).setDepth(40),
+      hint,
     ];
+    this.events.on("pause", () => hint.setVisible(false));
+    this.events.on("resume", () => hint.active && hint.setVisible(true));
+    this.events.once("shutdown", () => this.events.off("pause").off("resume"));
     playMusic(this.act === "crash" ? look().theme : "theme");
     if (this.act === "crash") {
       save("story", true);
@@ -75,7 +77,8 @@ export class StoryScene extends Phaser.Scene {
     } else void this.launch();
   }
 
-  override update(time: number, delta: number) {
+  override update(_time: number, delta: number) {
+    const time = (this.clock += delta);
     const { x, y, scale, turn, shake, smoke, broken, shown } = this.ship;
     this.art.clear();
     if (shown) {
@@ -108,7 +111,15 @@ export class StoryScene extends Phaser.Scene {
     this.puffs.push({ ...at, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: r * (0.6 + Math.random() * 0.7), age: 0, life, color });
   }
 
-  private leave() {
+  /** Everything stops where it is until the next tap. */
+  private hold() {
+    if (!this.controls.length) return;
+    void context()?.suspend();
+    this.scene.pause();
+    this.scene.launch("PausedScene");
+  }
+
+  leave() {
     if (this.index === undefined) this.scene.start("MenuScene");
     else this.scene.start("GameScene", { index: this.index });
   }
@@ -123,38 +134,9 @@ export class StoryScene extends Phaser.Scene {
     return new Promise<void>((onComplete) => this.tweens.add({ targets, ...to, duration, ease, onComplete: () => onComplete() }));
   }
 
-  /** Words in a bubble over whoever chirps them. They stay up long enough to read, or until a tap. */
-  private async say(who: number | "ship", text: string, { pitch = 1, part }: { pitch?: number; part?: PartId } = {}) {
-    const pup = who === "ship" ? null : this.crew[who]!;
-    const at = pup ? { x: pup.x, y: pup.y - 58 } : { x: this.ship.x, y: this.ship.y - 70 * this.ship.scale };
-    const words = label(this, 0, 0, text, 23, "#2a1c3c", false).setWordWrapWidth(300);
-    const w = Math.max(90, words.width + 36, part ? 120 : 0);
-    const h = words.height + 24 + (part ? 62 : 0);
-    const x = Phaser.Math.Clamp(at.x, w / 2 + 12, WIDTH - w / 2 - 12);
-    const g = this.add.graphics();
-    g.fillStyle(0x2a1c3c, 0.35).fillRoundedRect(-w / 2 + 2, -h + 4, w, h, 18);
-    g.fillStyle(0xfff6e4).fillRoundedRect(-w / 2, -h, w, h, 18).fillTriangle(at.x - x - 11, -2, at.x - x + 11, -2, at.x - x, 17);
-    words.setY(-h + 12 + words.height / 2);
-    const box = this.add.container(x, at.y - 16, [g, words]).setDepth(30);
-    if (part) {
-      const icon = this.add.graphics({ x: 0, y: -36 });
-      drawPart(icon, part);
-      box.add(icon);
-    }
-    this.bubble = box;
-    this.tweens.add({ targets: box, scale: { from: 0.4, to: 1 }, duration: 170, ease: "Back.out" });
-    if (pup) pup.chirp({ pitch, volume: 0.6 });
-    else [0, 1, 2].forEach((i) => this.time.delayedCall(i * 110, () => sound.chirp("gurgle", i * 5 + 2, { pitch: pitch * (1 + i * 0.08), volume: 0.35 })));
-    await new Promise<void>((done) => {
-      const timer = this.time.delayedCall(1100 + text.length * 55, done);
-      this.next = () => {
-        timer.remove();
-        done();
-      };
-    });
-    this.next = null;
-    box.destroy();
-    if (this.bubble === box) this.bubble = null;
+  /** The whole crew at once, from inside the ship. */
+  private chorus(pitch: number) {
+    [0, 1, 2].forEach((i) => this.time.delayedCall(i * 110, () => sound.chirp("gurgle", i * 5 + 2, { pitch: pitch * (1 + i * 0.08), volume: 0.35 })));
   }
 
   /** A piece comes off and sails away over the dunes. */
@@ -181,8 +163,8 @@ export class StoryScene extends Phaser.Scene {
     sound.hum(180, 240, 1.6);
     this.tweens.add({ targets: ship, turn: { from: -0.06, to: 0.06 }, duration: 900, yoyo: true, repeat: 2, ease: "Sine.inOut" });
     await this.move(ship, { x: 285, y: 330 }, 2200, "Sine.out");
-    await this.say("ship", "La la la! Best road trip ever!", { pitch: 1.15 });
-    await this.say("ship", "Ooh, look! Sand!", { pitch: 1.2 });
+    this.chorus(1.15);
+    await this.wait(1500);
 
     sound.pop();
     this.tweens.killTweensOf(ship);
@@ -190,12 +172,14 @@ export class StoryScene extends Phaser.Scene {
     ship.smoke = 0.25;
     this.lose("antenna", -420, -60);
     await this.move(ship, { y: 300, turn: 0.22 }, 420, "Back.out");
-    await this.say("ship", "Was that bit important?", { pitch: 0.95 });
+    this.chorus(0.95);
+    await this.wait(1200);
     ship.shake = 6;
     ship.smoke = 0.5;
     this.lose("engine", 460, 260);
     sound.hum(260, 70, 1.3);
-    await this.say("ship", "Yes. Hold on to something squashy!", { pitch: 1.3 });
+    this.chorus(1.3);
+    await this.wait(1200);
 
     // Down it spins, shedding the rest on the way
     const rest = PART_IDS.filter((id) => this.fitted.has(id));
@@ -216,22 +200,20 @@ export class StoryScene extends Phaser.Scene {
     SPOTS.forEach((x, i) => this.time.delayedCall(260 + i * 170, () => this.bounceOut(x, i)));
     await this.wait(3700);
 
-    await this.come(BEE, "Ooooh. Who is spinning the desert?", 0.9);
-    await this.come(ANT, "Is everyone all right?");
-    await this.come(DOT, "Four, five, six. All my tentacles are here!", 1.05);
-    await this.come(TINY, "Again! Again!", 1.25);
-    await this.come(VISOR, "Who turned the lights out? Oh. My visor.", 0.95);
+    // One by one the swirls stop, the smallest last of all
+    for (const [who, pitch] of [[1, 0.9], [0, 1], [3, 1.05], [2, 0.95], [TINY, 1.25]] as const) {
+      this.crew[who]!.comeTo();
+      this.crew[who]!.chirp({ pitch, volume: 0.6 });
+      await this.wait(520);
+    }
+    await this.wait(500);
 
+    // They look up at what is left of the ship, can't bear it, and then make up their minds
     this.crew.forEach((pup) => pup.look(-Math.PI / 2));
-    await this.say(ANT, "Um. The ship looks shorter.", { pitch: 0.95 });
+    await this.wait(900);
     this.crew.forEach((pup) => pup.feel("hide"));
-    await this.wait(1100);
-    await this.say(DOT, "The antenna is gone!", { part: "antenna", pitch: 1.1 });
-    await this.say(BEE, "So is the engine!", { part: "engine", pitch: 1.15 });
-    await this.say(TINY, "And the squashy seat!", { part: "seat", pitch: 1.3 });
-    await this.say(VISOR, `I count ${PART_IDS.length} parts. They broke loose on the way down.`);
-    await this.say(ANT, "We can't take off without them.", { pitch: 0.9 });
-    await this.say(TINY, "Then let's go and get them!", { pitch: 1.3 });
+    this.crew[0]!.chirp({ pitch: 0.85, volume: 0.6 });
+    await this.wait(1700);
     this.party();
     await this.wait(900);
     this.mission();
@@ -261,16 +243,10 @@ export class StoryScene extends Phaser.Scene {
     });
   }
 
-  /** The swirls stop, and it has something to say. */
-  private async come(who: number, text: string, pitch = 1) {
-    const pup = this.crew[who]!;
-    pup.comeTo();
-    if (who === VISOR) {
-      const visor = this.add.graphics();
-      drawVisor(visor);
-      pup.wear(visor);
-    }
-    await this.say(who, text, { pitch });
+  /** From here on there is nothing left to pause or skip. */
+  private endControls() {
+    this.controls.forEach((c) => c.destroy());
+    this.controls = [];
   }
 
   private party() {
@@ -282,7 +258,7 @@ export class StoryScene extends Phaser.Scene {
 
   /** What to look for, before setting off. */
   private mission() {
-    this.controls.forEach((c) => c.destroy());
+    this.endControls();
     const [cx, cy] = [WIDTH / 2, 370];
     const g = this.add.graphics();
     g.fillStyle(0x17103a, 0.94).fillRoundedRect(-250, -190, 500, 380, 22);
@@ -310,16 +286,10 @@ export class StoryScene extends Phaser.Scene {
       this.crew[i] = pup;
       pup.sitWith({ x, y: FLOOR });
       pup.comeTo();
-      if (i !== VISOR) return;
-      const visor = this.add.graphics();
-      drawVisor(visor);
-      pup.wear(visor);
     });
-    await this.wait(700);
-    await this.say(VISOR, `${PART_IDS.length} parts. That is all of them!`);
-    await this.say(DOT, "I tightened every bolt. Twice!", { pitch: 1.1 });
-    await this.say(TINY, "I'm sitting in the squashy seat!", { pitch: 1.3 });
-    await this.say(ANT, "All aboard!", { pitch: 1.1 });
+    await this.wait(1100);
+    this.party();
+    await this.wait(2100);
     this.crew.forEach((pup, i) => this.time.delayedCall(i * 170, () => {
       sound.boing();
       pup.hopTo({ x: REST.x - 12, y: REST.y - 70 }, () => pup.destroy());
@@ -331,15 +301,41 @@ export class StoryScene extends Phaser.Scene {
     for (let i = 0; i < 40; i++) this.puff({ x: REST.x + (Math.random() - 0.5) * 300, y: REST.y + 60 }, 0xecc07c, 34, 1500, 90 + Math.random() * 220);
     await this.move(ship, { y: 560, turn: 0 }, 1900);
     ship.shake = 0;
-    await this.say("ship", "It flies! It flies!", { pitch: 1.25 });
-    await this.say("ship", "Where to next?", { pitch: 1.1 });
+    this.chorus(1.25);
+    await this.wait(1400);
     sound.hum(240, 900, 1.4);
     await this.move(ship, { x: 760, y: 120, scale: 0.5, turn: -0.35 }, 1500, "Quad.in");
     ship.shown = false;
-    this.controls.forEach((c) => c.destroy());
+    this.endControls();
     sound.win();
     gooTitle(this, WIDTH / 2, 360, "Baja blasts off!", 72).setDepth(35);
     label(this, WIDTH / 2, 440, "The whole crew is back in the sky.", 24, "#ffe6cc").setDepth(35);
     button(this, WIDTH / 2, 530, 210, 58, "Levels", () => this.scene.start("MenuScene"), true).setDepth(36);
+  }
+}
+
+/** Laid over the story while it is paused. A tap anywhere carries on. */
+export class PausedScene extends Phaser.Scene {
+  constructor() {
+    super("PausedScene");
+  }
+
+  create() {
+    setupCamera(this);
+    // The picture stays in full view behind the words
+    this.cameras.main.setBackgroundColor("rgba(0,0,0,0)");
+    label(this, WIDTH / 2, 112, "Paused", 52).setStroke("#0a0a1e", 7);
+    label(this, WIDTH / 2, 160, "Tap to carry on", 22, "#ffe6cc").setStroke("#0a0a1e", 5);
+    const carryOn = () => {
+      void context()?.resume();
+      this.scene.resume("StoryScene");
+      this.scene.stop();
+    };
+    button(this, WIDTH - 60, 40, 96, 46, "Skip", () => {
+      carryOn();
+      (this.scene.get("StoryScene") as StoryScene).leave();
+    });
+    this.input.on("pointerup", (_p: unknown, over: unknown[]) => over.length || carryOn());
+    this.input.keyboard?.on("keydown-SPACE", carryOn);
   }
 }

@@ -39,7 +39,7 @@ The Trace button (or T) shows or hides exactly where a pup will land and whether
 - `src/view/saucer.ts`: the flying saucer itself, whole with pups inside, and the parts of it that the crashed one shares.
 - `src/view/crash.ts`: the crashed flying saucer in the desert, and the pups repairing it.
 - `src/core/parts.ts`, `src/view/parts.ts`: the pieces of the ship to collect in Baja Blastoff, and how they are drawn. Found ones go back on the wreck. A goal in a level file with a `part`, such as `{ "x": 300, "y": 417, "part": "engine" }`, is one of these and not a sleeping pup.
-- `src/scenes/StoryScene.ts`: the crash cutscene, shown before the first level played in Baja Blastoff, and the take-off once every part is found.
+- `src/scenes/StoryScene.ts`: the crash cutscene, shown before the first level played in Baja Blastoff, and the take-off once every part is found. Both are told without words, and a tap pauses them.
 - `src/view/looks.ts`: what each world looks like. Add an entry to `LOOKS` for a new kind of place, and the builder offers it.
 - To lock levels until the one before is won, set `ALL_OPEN` to false in `src/scenes/MenuScene.ts`.
 - `tools/winning-shots.ts`: prints launches (tick, aim, pull) that win a level.

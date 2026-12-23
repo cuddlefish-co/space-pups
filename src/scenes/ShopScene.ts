@@ -89,9 +89,9 @@ export class ShopScene extends Phaser.Scene {
       const y = 460 + Math.floor(i / 2) * 200;
       const open = totalStars() >= o.stars;
       const worn = outfit() === o.id;
-      const pup = new PupView(this, { color: i }, 1.5, false, o.id);
+      const pup = new PupView(this, { color: i }, 1.3, false, o.id);
       pup.stand({ type: "platform", x, y: y + 60, width: 150, height: 20 });
-      pup.moveTo(x, y);
+      pup.moveTo(x, y + 5);
       if (open) {
         button(this, x, y + 90, 176, 48, worn ? "Wearing" : o.name, () => (setOutfit(o.id), sound.grab(), this.show()), worn);
       } else {

@@ -199,7 +199,7 @@ export class MenuScene extends Phaser.Scene {
 
   private drawPupLine(cx: number, y: number) {
     const pups = [0, 1, 2, 3, 4].map((i) => {
-      const pup = new PupView(this, { color: i }, 0.85);
+      const pup = new PupView(this, { color: i }, 0.7);
       pup.look(0);
       return pup;
     });
@@ -210,8 +210,8 @@ export class MenuScene extends Phaser.Scene {
       for (let i = 0; i < 4; i++) {
         const [a, b] = [pups[i]!, pups[i + 1]!];
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 8 };
-        drawTentacle(arms, { x: a.x + 11, y: a.y + 5 }, { x: a.x + 28, y: a.y + 20 }, mid, a.color, 9, 3, false, COLORS.GLORP);
-        drawTentacle(arms, { x: b.x - 11, y: b.y + 5 }, { x: b.x - 28, y: b.y + 20 }, mid, b.color, 9, 3, false, COLORS.GLORP);
+        drawTentacle(arms, { x: a.x + 7, y: a.y + 4 }, { x: a.x + 26, y: a.y + 18 }, mid, a.color, 7.5, 3, false, COLORS.GLORP);
+        drawTentacle(arms, { x: b.x - 7, y: b.y + 4 }, { x: b.x - 26, y: b.y + 18 }, mid, b.color, 7.5, 3, false, COLORS.GLORP);
       }
     };
     place(0);

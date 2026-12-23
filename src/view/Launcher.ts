@@ -211,7 +211,7 @@ export class Launcher {
     const grips = this.crew.map((c, i) => {
       const strain = this.grip ? Math.sin(this.scene.time.now / 45 + i * 2) * effort * 0.8 : 0;
       c.haul(WHEEL.x - CREW.first - i * CREW.gap - hauled + strain, floor, -0.2 * effort);
-      return { x: c.x + 4, y: c.y + 10 };
+      return { x: c.torso.x + 4, y: c.torso.y + 8 };
     });
     const rope = (points: Vec[]) => {
       for (const [width, color] of [[3.6, WOOD_DARK], [2.2, ROPE]] as const) {
@@ -228,14 +228,14 @@ export class Launcher {
       if (c.moody) return;
       const grip = grips[i]!;
       for (const s of [-1, 1]) {
-        drawTentacle(g, { x: c.x + s * 7, y: c.y + 4 }, { x: c.x + s * 10, y: c.y + 11 }, { x: grip.x + s * 3, y: grip.y }, c.color, 5, 3.6, false, COLORS.GLORP);
+        drawTentacle(g, { x: c.torso.x + s * 5, y: c.torso.y + 3 }, { x: c.torso.x + s * 8, y: c.torso.y + 9 }, { x: grip.x + s * 3, y: grip.y }, c.color, 4.4, 3.2, false, COLORS.GLORP);
       }
     });
 
     // The pup who holds the first link keeps a grip on the post.
     if (!holder.moody) {
       const post = { x: rest.x + POST.apart + 3, y: rest.y - 2 };
-      drawTentacle(g, { x: holder.x - 6, y: holder.y + 4 }, { x: (holder.x + post.x) / 2, y: holder.y + 9 }, post, holder.color, 5, 3.6, false, COLORS.GLORP);
+      drawTentacle(g, { x: holder.torso.x - 5, y: holder.torso.y + 3 }, { x: (holder.x + post.x) / 2, y: holder.torso.y + 6 }, post, holder.color, 4.4, 3.2, false, COLORS.GLORP);
     }
 
     // Elastic from each post to the pouch, thinner the further it stretches.

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { drawHead } from "./PupView.ts";
+import { SLIM, drawHead } from "./PupView.ts";
 import { drawTentacle } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
 
@@ -40,18 +40,18 @@ const ABOARD = [
   { x: 13.5, y: -28.5, beat: 2.1, visor: false },
   { x: -6, y: -32, beat: 4.2, visor: true },
 ] as const;
-const SIZE = 0.38;
+const SIZE = 0.33;
 /** Everyone, when there is somewhere to go: two more at the back. */
 export const FULL_CREW = [
-  { x: -16, y: -35, beat: 1.1, visor: false },
-  { x: 5, y: -35, beat: 3.3, visor: false },
-  { x: -26.5, y: -25, beat: 0, visor: false },
-  { x: 14.5, y: -25, beat: 2.1, visor: false },
-  { x: -6, y: -25, beat: 4.2, visor: true },
+  { x: -16, y: -35, beat: 1.1 },
+  { x: 5, y: -35, beat: 3.3 },
+  { x: -26.5, y: -25, beat: 0 },
+  { x: 14.5, y: -25, beat: 2.1 },
+  { x: -6, y: -25, beat: 4.2 },
 ] as const;
 
 /** The same saucer as the one that came down in the desert, in one piece and with its pups inside. Drawn around 0,0. */
-export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: number; y: number; beat: number; visor: boolean }> = ABOARD) {
+export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: number; y: number; beat: number; visor?: boolean }> = ABOARD) {
   const s = time / 1000;
   drawCabin(g);
   for (const { x, y, beat, visor } of crew) {
@@ -59,7 +59,7 @@ export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: num
     // Tentacles curl down to the floor, all of them inside the glass
     for (const side of [-1, 1, -0.4, 0.4]) {
       const sway = Math.sin(s * 1.5 + beat + side * 2) * 0.7;
-      drawTentacle(g, { x: x + side * 4, y: y + up + 3 }, { x: x + side * 8.5 + sway, y: y + up + 7 }, { x: x + side * 7 + sway, y: -15.5 }, COLORS.GLORP, 4.4, 2);
+      drawTentacle(g, { x: x + side * 2.8, y: y + up + 3 }, { x: x + side * 4.6 + sway, y: y + up + 7 }, { x: x + side * 4 + sway, y: -15.5 }, COLORS.GLORP, 3.6, 1.8);
     }
     g.save().translateCanvas(x, y + up).rotateCanvas(Math.sin(s * 0.9 + beat) * 0.06).scaleCanvas(SIZE, SIZE);
     drawHead(g, null, false, visor ? "none" : "open");
@@ -79,7 +79,8 @@ export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: num
 }
 
 /** A gold band with fine slats that wraps right round the eyes and past the ears, on a head around 0,0. */
-export function drawVisor(g: G) {
+function drawVisor(g: G) {
+  g.save().scaleCanvas(SLIM, 1);
   g.fillStyle(0x3a2c14).fillRoundedRect(-23, -8.5, 46, 14, 5);
   g.fillStyle(0xf0c04a).fillRoundedRect(-22, -7.5, 44, 12, 4.4);
   // Thin dark gaps between the slats, so that it doesn't look like teeth
@@ -87,4 +88,5 @@ export function drawVisor(g: G) {
   for (let x = -15; x <= 15; x += 3.75) g.fillRect(x - 0.6, -4.2, 1.2, 7);
   g.fillStyle(0xfff0b8).fillRoundedRect(-19, -6.8, 38, 1.9, 0.9);
   g.fillStyle(0xc9d2ea).fillCircle(-21, -1.5, 3.4).fillCircle(21, -1.5, 3.4);
+  g.restore();
 }
