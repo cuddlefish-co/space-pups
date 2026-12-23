@@ -1,15 +1,18 @@
 {
   "name": "First Contact",
   "hint": "Pups stick anywhere on an asteroid, even underneath.",
-  "helmets": 9,
+  "sides": [85, 545],
+  "find": "rewind",
+  "helmets": 14,
   "par": 5,
   "goals": [
-    { "x": 200, "y": 435 }
+    { "x": 200, "y": 700, "crew": "long" }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "platform", "x": 220, "y": 820, "width": 150, "height": 20 },
-    { "type": "asteroid", "x": 380, "y": 645, "radius": 52 },
-    { "type": "platform", "x": 210, "y": 470, "width": 180, "height": 20 }
+    { "type": "asteroid", "x": 380, "y": 823, "radius": 31 },
+    { "type": "platform", "x": 210, "y": 732, "width": 180, "height": 14 },
+    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
+    { "type": "platform", "x": 390, "y": 924, "width": 80, "height": 14 },
+    { "type": "platform", "x": 290, "y": 775, "width": 80, "height": 14 }
   ]
 }

@@ -36,7 +36,9 @@ export const COLORS = {
   /** Every pup is green all over. Only the shade differs a little. */
   PUPS: [0x7fb850, 0x6fab4c, 0x8fc45a, 0x74b264],
   /** Magnets, and the collars of the pups they pull. */
-  MAGNETS: [0x44ddff, 0xff66aa],
+  MAGNETS: [0x44ddff, 0xff4646],
+  /** The skin of the pups that wear those collars. */
+  MAGNET_PUPS: [0x4fa8ee, 0xe2574f],
 };
 
 /** Drippy lettering for anything big enough to read in it, and a plain face for small print. */

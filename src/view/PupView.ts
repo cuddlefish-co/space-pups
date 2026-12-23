@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { PupKind, SurfaceDef, Vec } from "../core/types.ts";
 import { PUP, WORLD, hangs, has } from "../core/rules.ts";
 import type { OutfitId } from "../core/shop.ts";
+import { drawForge, drawScouter, drawVulpine } from "./gear.ts";
 import { outfit } from "./storage.ts";
 import { angleDiff, dist } from "../core/Round.ts";
 import { drawTentacle, mix } from "./tentacle.ts";
@@ -11,7 +12,7 @@ import { drawHelmet } from "./helmet.ts";
 import { COLORS, label } from "./theme.ts";
 
 const LEGS = 6;
-const STANCE = 14; // how far the outer feet stand from the middle
+const STANCE = 10; // how far the outer feet stand from the middle
 const GROUND: SurfaceDef = {
   type: "platform", x: WORLD.WIDTH / 2, y: WORLD.GROUND_Y + 10, width: WORLD.WIDTH * 2, height: 20,
 };
@@ -19,37 +20,63 @@ const WALK_SPEED = 85; // pixels per second
 /** Dizzy pups sit still this long, in ms, then walk over to the others at this speed. */
 const DIZZY_FOR = 1500;
 const WANDER_SPEED = 55;
-/** Every ordinary pup is this big, wherever it is. */
-export const PUP_SIZE = 0.54;
+/** How far a dizzy pup sinks on its tentacles, for a pup of size 1: in a heap when it sits, and still a bit low when it walks. */
+const HEAP = 20;
+const STOOP = 10;
+/** Every ordinary pup is this big, wherever it is: the size of the repair crew in Baja. */
+export const PUP_SIZE = 0.474;
 /** How high the middle of a pup of size 1 sits above whatever it stands on. */
-export const STAND = 35;
+export const STAND = 36;
 /** How much narrower everything about the head is than it would otherwise be. */
 export const SLIM = 0.8;
 
 /** How big the head is next to the tentacles. */
 const HEAD_SCALE = 0.78;
+/** How much wider a heavy pup is. */
+const HEAVY = 1.32;
 /** Babies are smaller. */
 const BABY = { size: 0.74 };
 
 /** How waiting pups feel about the last launch. */
-export type Mood = "wave" | "hide" | "party";
-const MOODS = {
+export const MOODS = {
   wave: { duration: 650, hops: 1, height: 5 },
   hide: { duration: 1500, hops: 0, height: 0 },
-  party: { duration: 1900, hops: 5, height: 34 },
+  // Both are the same dance, for a small joy and for a big one.
+  cheer: { duration: 1300, hops: 0, height: 0 },
+  party: { duration: 3380, hops: 0, height: 0 },
+  // How they celebrated before they learned to dance. Only the gallery shows it for now.
+  jump: { duration: 1900, hops: 5, height: 34 },
 };
+export type Mood = keyof typeof MOODS;
+/** How many times over a mood that stays would have run by the end, which nobody waits for. */
+const FOR_GOOD = 2000;
+/** How long the dance stays on one side, in ms, give or take a little for each pup. */
+const BEAT = 260;
+
+/** Every pup made in this scene from now on is out in space or not, which decides whether helmets can come off. */
+export const goOutside = (scene: Phaser.Scene, space: boolean) => void scene.data.set("space", space);
+const outside = (scene: Phaser.Scene): boolean => scene.data.get("space") === true;
 
 /** One pup: a green alien cat on six tentacles. */
 export class PupView {
-  readonly color: number;
+  /** The colour of its tentacles, which are green like the rest of it unless its type says otherwise. */
+  get color(): number {
+    if (has(this.kind, "sticky")) return COLORS.GOO;
+    if (this.collar !== null) return mix(this.skin, 0xffffff, 0.12);
+    return COLORS.PUPS[this.kind.color % COLORS.PUPS.length]!;
+  }
+  /** The colour of its head and body. */
+  get skin(): number {
+    return this.collar === null ? COLORS.GLORP : COLORS.MAGNET_PUPS[this.kind.color] ?? COLORS.GLORP;
+  }
   kind: PupKind;
   /** Which of the chirps is its own. */
   voice = Math.floor(Math.random() * VOICES);
   private outfit: OutfitId;
-  private helmet: { steerable: boolean } | null = null;
+  private helmet: { steerable: boolean } | null;
   /** Where it is in the game, which counts every pup as the same height above its surface. */
   private at: Vec = { x: 0, y: 0 };
-  /** The colour of its snores. */
+  /** The colour of its snores, or of its question mark. */
   dream = "#b8c4ff";
   /** In the middle of a hop to somewhere. */
   hopping = false;
@@ -61,6 +88,13 @@ export class PupView {
   private mood: Phaser.Tweens.Tween | null = null;
   /** How far off the ground a hop has taken it. */
   private hop = 0;
+  /** How far a dance has swung the body away from its feet. */
+  private swing: Vec = { x: 0, y: 0 };
+  /** Its own rhythm: how long it stays on one side, and how far into the dance it starts. */
+  private beat = BEAT * (0.88 + Math.random() * 0.26);
+  private offbeat = Math.random() * BEAT * 2;
+  /** Which way its face points in a dance: -1 left, 1 right, 0 ahead. */
+  private facing = 0;
   private scene: Phaser.Scene;
   private body: Phaser.GameObjects.Container;
   private legs: Phaser.GameObjects.Graphics;
@@ -72,7 +106,11 @@ export class PupView {
   private surface: SurfaceDef | null = null;
   /** Where it stands relative to the surface, so it rides along when that moves. */
   private rel: Vec = { x: 0, y: 0 };
+  private parted = false;
   private asleep = false;
+  /** Awake, but it doesn't know where to go. */
+  private lost = false;
+  private searching: Phaser.Time.TimerEvent | null = null;
   /** The bubble a black hole sends it down in. */
   private bubble: Phaser.GameObjects.Graphics | null = null;
   private breath: Phaser.Tweens.Tween | null = null;
@@ -80,6 +118,10 @@ export class PupView {
   private stride = 0;
   private size = PUP_SIZE;
   private swirls: Phaser.GameObjects.Graphics[] = [];
+  private spell: Phaser.Time.TimerEvent | null = null;
+  /** How far it has sunk because it is dizzy. */
+  private slump = 0;
+  private slumping: Phaser.Tweens.Tween | null = null;
   /** It has left the scene. */
   gone = false;
   private walk: Phaser.Tweens.Tween | null = null;
@@ -92,15 +134,15 @@ export class PupView {
 
   constructor(scene: Phaser.Scene, kind: PupKind, size = PUP_SIZE, collared = false, wearing: OutfitId = outfit()) {
     this.outfit = wearing;
+    this.helmet = outside(scene) ? { steerable: false } : null;
     this.scene = scene;
     this.kind = kind;
-    this.color = COLORS.PUPS[kind.color % COLORS.PUPS.length]!;
     this.collar = collared ? COLORS.MAGNETS[kind.color]! : null;
     this.legs = scene.add.graphics().setDepth(4);
     this.head = scene.add.graphics();
     this.redraw();
     this.glint = scene.add.graphics();
-    this.glint.fillStyle(0xffffff, 0.95).fillCircle(-7.9 * SLIM, -0.3, 0.65).fillCircle(8.9 * SLIM, -0.3, 0.65);
+    this.drawGlint();
     this.arms = scene.add.graphics();
     this.flames = scene.add.graphics();
     this.body = scene.add.container(0, 0, [this.flames, this.head, this.glint, this.arms]).setDepth(6);
@@ -113,13 +155,13 @@ export class PupView {
     this.setSize(has(kind, "baby") ? size * BABY.size : size);
   }
 
-  /** How far the body is drawn from where it is in the game: down on to its legs, and lower still when asleep. */
+  /** How far the body is drawn from where it is in the game: down on to its legs, and lower still when asleep or dizzy. */
   private get sink(): Vec {
     const { surface } = this;
     if (!surface || hangs(surface)) return { x: 0, y: 0 };
     const foot = footing(surface, this.at, 0);
     const far = Math.hypot(foot.x - this.at.x, foot.y - this.at.y) || 1;
-    const by = Math.max(0, PUP.RADIUS + PUP.LIFT - STAND * this.size) + (this.asleep ? 10 * this.size : 0);
+    const by = Math.max(0, PUP.RADIUS + PUP.LIFT - STAND * this.size) + ((this.asleep ? 7 : 0) + this.slump) * this.size;
     return { x: ((foot.x - this.at.x) / far) * by, y: ((foot.y - this.at.y) / far) * by };
   }
 
@@ -145,16 +187,22 @@ export class PupView {
     return { x: this.body.x, y: this.body.y };
   }
 
-  get sleeping(): boolean {
-    return this.asleep;
+  /** Where a tentacle that reaches out starts: under the chin, below the collar of a helmet. */
+  get under(): Vec {
+    return { x: this.body.x, y: this.body.y + 17 * HEAD_SCALE * this.size };
+  }
+
+  /** Asleep or lost, until someone links to it. */
+  get waiting(): boolean {
+    return this.asleep || this.lost;
   }
 
   moveTo(x: number, y: number) {
     if (this.surface) this.rel = { x: x - this.surface.x, y: y - this.surface.y };
     this.at = { x, y };
     const { sink } = this;
-    this.body.setPosition(x + sink.x, y - this.hop + sink.y);
-    this.zzz?.setPosition(this.body.x + 15, this.body.y - 20);
+    this.body.setPosition(x + sink.x + this.swing.x, y - this.hop + sink.y + this.swing.y);
+    this.zzz?.setPosition(this.body.x + 15, this.body.y - 20 - (this.lost ? 6 : 0));
     this.drawLegs();
   }
 
@@ -181,8 +229,33 @@ export class PupView {
     } else {
       this.breath?.remove();
       this.setSize(this.size);
-      this.cheer(0);
+      this.feel("cheer");
     }
+  }
+
+  /** Lost pups look about, and wave now and then in case somebody sees them. */
+  setLost(lost: boolean) {
+    if (this.lost === lost) return;
+    this.lost = lost;
+    this.zzz?.destroy();
+    this.zzz = null;
+    this.searching?.remove();
+    this.searching = null;
+    if (!lost) {
+      if (!this.mood) this.turn(0);
+      this.feel("cheer");
+      return;
+    }
+    this.zzz = label(this.scene, this.x, this.y, "?", 19, this.dream).setDepth(6);
+    this.scene.tweens.add({ targets: this.zzz, alpha: { from: 0.45, to: 1 }, duration: 900, yoyo: true, repeat: -1 });
+    this.moveTo(this.x, this.y);
+    let n = Math.floor(Math.random() * 8);
+    this.searching = this.scene.time.addEvent({ delay: 1000 + Math.random() * 300, loop: true, callback: () => {
+      if (this.mood) return;
+      n = (n + 1) % 8;
+      if (n === 7) this.feel("wave");
+      else this.turn([-1, -1, 0, 1, 1, 0, 0][n]!);
+    } });
   }
 
   /** The one size all pups share, except mega pups and babies. */
@@ -190,9 +263,9 @@ export class PupView {
     return has(this.kind, "mega") ? PUP_SIZE * 1.4 : has(this.kind, "baby") ? PUP_SIZE * BABY.size : PUP_SIZE;
   }
 
-  /** Pups put a helmet on to be launched, and keep it on once they have landed. */
+  /** Pups put a helmet on to be launched, and keep it on once they have landed. Out in space it never comes off. */
   setHelmet(on: boolean, steerable = false) {
-    this.helmet = on ? { steerable } : null;
+    this.helmet = on || outside(this.scene) ? { steerable: on && steerable } : null;
     this.redraw();
   }
 
@@ -201,47 +274,106 @@ export class PupView {
     this.kind = kind;
     this.setSize(this.full);
     this.moveTo(x, y);
+    this.drawGlint();
     this.redraw();
+  }
+
+  /** Where its heads are: a splitter has two small ones side by side, and a heavy pup a wide one. */
+  private get heads(): Array<{ x: number; y: number; turn: number; wide: number; tall: number }> {
+    if (has(this.kind, "split") && !this.parted) return [-1, 1].map((s) => ({ x: s * 9.8, y: 2, turn: s * 0.14, wide: 0.7, tall: 0.7 }));
+    return [{ x: 0, y: 0, turn: 0, wide: has(this.kind, "heavy") ? HEAVY : 1, tall: 1 }];
+  }
+
+  /** A splitter has come apart, and each of the two keeps one head. */
+  part() {
+    if (this.parted || !has(this.kind, "split")) return;
+    this.parted = true;
+    this.drawGlint();
+    this.redraw();
+  }
+
+  private drawGlint() {
+    this.glint.clear().fillStyle(0xffffff, 0.95);
+    for (const { x, y, wide, tall } of this.heads) this.glint.fillCircle(x - 7.9 * SLIM * wide, y - 0.3, 0.65 * tall).fillCircle(x + 8.9 * SLIM * wide, y - 0.3, 0.65 * tall);
   }
 
   private redraw() {
     this.head.clear();
     if (has(this.kind, "rocket")) drawJets(this.head);
     if (has(this.kind, "glide")) drawPack(this.head);
-    drawHead(this.head, this.collar, this.dim, this.swirls.length ? "none" : this.asleep ? "asleep" : "open");
+    const inside = INSIDE.has(this.outfit);
+    const { heads } = this;
+    const onEach = (draw: () => void) => {
+      for (const { x, y, turn, wide, tall } of heads) {
+        this.head.save().translateCanvas(x, y).rotateCanvas(turn).scaleCanvas(wide, tall);
+        draw();
+        this.head.restore();
+      }
+    };
+    onEach(() => drawHead(this.head, this.collar, this.dim, this.swirls.length ? "none" : this.asleep ? "asleep" : "open", this.facing, this.skin));
     drawBadge(this.head, this.kind, this.color, this.collar);
+    // Headsets and visors go under the glass, and hats on top of it
+    if (inside) onEach(() => drawOutfit(this.head, this.outfit, 0, this.facing));
     if (this.helmet) drawHelmet(this.head, 0, -4, 26.5, this.helmet.steerable);
-    drawOutfit(this.head, this.outfit, this.helmet ? 13 : 0);
+    if (!inside && (this.helmet || this.outfit === "bow")) drawOutfit(this.head, this.outfit, this.helmet ? 13 : 0);
+    else if (!inside) onEach(() => drawOutfit(this.head, this.outfit, 0));
   }
 
-  /** Show how it feels, after a moment. A new mood replaces the last. */
-  feel(mood: Mood, delay = 0) {
+  /** Show how it feels, after a moment. A new mood replaces the last. With `stay` it goes on until `calm`. */
+  feel(mood: Mood, delay = 0, stay = false) {
     this.calm();
     const { duration, hops, height } = MOODS[mood];
     this.mood = this.scene.tweens.addCounter({
       from: 0,
-      to: 1,
-      duration,
+      to: stay ? FOR_GOOD : 1,
+      duration: stay ? duration * FOR_GOOD : duration,
       delay,
       onUpdate: (tween) => {
         const t = tween.getValue() ?? 1;
         const y = this.y;
         this.hop = hops ? Math.abs(Math.sin(t * Math.PI * hops)) * height * this.size : 0;
         // Arms come up quickly and go down again at the end.
-        const up = Math.min(1, t * 7, (1 - t) * 7);
+        const up = Math.min(1, t * 7, stay ? 1 : (1 - t) * 7);
         this.arms.clear();
         if (mood === "hide") {
           this.glint.setVisible(up < 0.6);
-          this.tilt(Math.sin(t * 40) * 0.05 * up);
-          coverEyes(this.arms, up, this.color);
+          this.tilt(Math.sin(t * (stay ? 7 : 40)) * 0.05 * up);
+          coverEyes(this.arms, up, this.color, this.skin);
+        } else if (mood === "cheer" || mood === "party") {
+          this.dance(up);
         } else {
-          this.tilt(Math.sin(t * Math.PI * hops * 2) * (mood === "party" ? 0.4 : 0.12));
-          raiseArms(this.arms, up, Math.sin(t * Math.PI * hops * 4), this.color);
+          this.tilt(Math.sin(t * Math.PI * hops * 2) * (mood === "jump" ? 0.4 : 0.12));
+          raiseArms(this.arms, up, Math.sin(t * Math.PI * hops * 4), this.color, this.skin);
         }
         this.moveTo(this.x, y);
       },
       onComplete: () => this.calm(),
     });
+  }
+
+  /**
+   * One arm points out to the side it looks at and the other is bent up beside its
+   * head, which dips; then all of it flips to the other side. Every pup has a
+   * rhythm of its own, so a crowd is never in step.
+   */
+  private dance(up: number) {
+    const beats = (this.scene.time.now + this.offbeat) / this.beat;
+    const side = Math.floor(beats) % 2 ? -1 : 1;
+    const t = beats % 1;
+    // It flips over fast, and dips slowly.
+    const over = side * (Math.min(1, t * 5) * 2 - 1);
+    const dip = Phaser.Math.Easing.Sine.InOut(t);
+    this.swing = { x: (over * 3 + side * dip * 3) * this.size * up, y: dip * 3 * this.size * up };
+    this.tilt(side * (dip * 0.42 - 0.2) * up);
+    if (this.facing !== side) this.turn(side);
+    danceArms(this.arms, up, side, dip, this.color, this.skin);
+  }
+
+  /** Turn its face to one side, or ahead with 0. */
+  private turn(side: number) {
+    this.facing = side;
+    this.redraw();
+    this.glint.setPosition(side * TURN * SLIM, 0);
   }
 
   /** Slap tentacles with the neighbour on one side: 1 is right, -1 is left. */
@@ -261,7 +393,7 @@ export class PupView {
         const reach = Phaser.Math.Clamp((t - 0.3) / 0.15, 0, 1);
         const tip = { x: side * (18 + (meet - 18) * reach), y: 8 - up * 42 };
         this.arms.clear();
-        drawTentacle(this.arms, { x: side * 11, y: 6 }, { x: side * 22, y: 4 - up * 12 }, tip, this.color, 9, 5.5, false, COLORS.GLORP);
+        drawTentacle(this.arms, { x: side * 6, y: 14 }, { x: side * 22, y: 10 - up * 12 }, tip, this.color, 6.5, 4, false, this.skin);
         if (side > 0 && t > 0.45 && t < 0.62) {
           this.arms.lineStyle(2.5, 0xfff3b0);
           for (let i = 0; i < 6; i++) {
@@ -281,6 +413,8 @@ export class PupView {
     this.mood = null;
     const y = this.y;
     this.hop = 0;
+    this.swing = { x: 0, y: 0 };
+    if (this.facing) this.turn(0);
     this.arms.clear();
     this.glint.setVisible(!this.asleep);
     this.tilt(0);
@@ -351,6 +485,7 @@ export class PupView {
     this.flames.clear();
     if (!on) return;
     const back = (this.flying ?? 0) + Math.PI;
+    const k = Math.min(1, this.size / PUP_SIZE);
     const [cos, sin] = [Math.cos(back), Math.sin(back)];
     for (const s of [-1, 1]) {
       const [x, y] = [s * 20, 12];
@@ -359,7 +494,7 @@ export class PupView {
       this.flames.fillStyle(0xffe27a).fillTriangle(x - sin * 3, y + cos * 3, x + sin * 3, y - cos * 3, x + cos * long * 0.55, y + sin * long * 0.55);
     }
     const puff = this.scene.add
-      .circle(this.x + cos * 40, this.y + 8 + sin * 40, 4 + Math.random() * 4, 0xd5dbee, 0.4)
+      .circle(this.x + cos * 40 * k, this.y + (8 + sin * 40) * k, (4 + Math.random() * 4) * k, 0xd5dbee, 0.4)
       .setDepth(3.5);
     this.scene.tweens.add({ targets: puff, scale: 2.4, alpha: 0, duration: 650, onComplete: () => puff.destroy() });
   }
@@ -422,6 +557,8 @@ export class PupView {
     this.surface = null;
     this.setPlaced(false);
     this.setAsleep(false);
+    this.setLost(false);
+    this.calm();
     this.setHelmet(false);
     const floor = WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT;
     const from = Math.min(this.y, floor);
@@ -450,7 +587,8 @@ export class PupView {
 
   /** Sit with the other dizzy pups, swaying a little. */
   sitWith(at: Vec) {
-    this.stand(GROUND);
+    // Some sit on the step behind the front row.
+    this.stand({ ...GROUND, y: at.y + PUP.RADIUS + PUP.LIFT + 10 });
     this.setHelmet(false);
     this.setDizzy(true);
     this.moveTo(at.x, at.y);
@@ -464,8 +602,15 @@ export class PupView {
   }
 
   private wander(to: Vec | null) {
+    const out = to ? to.x : this.x < WORLD.WIDTH / 2 ? -50 : WORLD.WIDTH + 50;
+    this.stagger(out, () => (to ? this.sitWith(to) : this.destroy()));
+  }
+
+  /** Walk slowly while dizzy, not quite upright, and sit down in a heap at the end. */
+  stagger(out: number, done = () => this.sag(HEAP)) {
+    this.walk?.remove();
+    this.sag(STOOP);
     const { x, y } = this;
-    const out = to ? to.x : x < WORLD.WIDTH / 2 ? -50 : WORLD.WIDTH + 50;
     this.walk = this.scene.tweens.addCounter({
       from: x,
       to: out,
@@ -476,18 +621,44 @@ export class PupView {
         this.tilt(Math.sin(this.stride / 16) * 0.07);
         this.moveTo(now, y);
       },
-      onComplete: () => (to ? this.sitWith(to) : this.destroy()),
+      onComplete: done,
     });
   }
 
-  /** Swirls for eyes, turning slowly. */
+  /** Sink down on to its tentacles, or push itself up again. */
+  private sag(slump: number) {
+    this.slumping?.remove();
+    this.slumping = this.scene.tweens.addCounter({
+      from: this.slump,
+      to: slump,
+      duration: 280,
+      ease: "Sine.out",
+      onUpdate: (tween) => {
+        this.slump = tween.getValue() ?? slump;
+        this.moveTo(this.x, this.y);
+      },
+    });
+  }
+
+  /** Swirls for eyes after a moment, for this long, or until it is told otherwise if that is 0. */
+  spin(delay: number, ms: number) {
+    this.spell?.remove();
+    this.spell = this.scene.time.delayedCall(delay, () => {
+      this.setDizzy(true);
+      if (ms) this.spell = this.scene.time.delayedCall(ms, () => this.setDizzy(false));
+    });
+  }
+
+  /** Swirls for eyes, turning slowly, and it can't hold itself up. */
   setDizzy(dizzy: boolean) {
+    if (!dizzy) this.spell?.remove();
+    if (dizzy || this.slump) this.sag(dizzy ? HEAP : 0);
     if (dizzy === this.swirls.length > 0) return;
     for (const s of this.swirls) s.destroy();
     this.swirls = [];
     if (dizzy) {
-      for (const s of [-1, 1]) {
-        const g = this.scene.add.graphics({ x: s * 8.4 * SLIM * HEAD_SCALE, y: -0.5 * HEAD_SCALE }).setScale(HEAD_SCALE * 0.95);
+      for (const [s, head] of this.heads.flatMap((h) => [[-1, h], [1, h]] as const)) {
+        const g = this.scene.add.graphics({ x: (head.x + s * 8.4 * SLIM * head.wide) * HEAD_SCALE, y: (head.y - 0.5) * HEAD_SCALE }).setScale(HEAD_SCALE * 0.95 * head.tall);
         drawSwirl(g);
         this.body.add(g);
         this.swirls.push(g);
@@ -503,7 +674,7 @@ export class PupView {
     this.walk?.remove();
     this.tilt(0);
     this.setDizzy(false);
-    this.cheer(0);
+    this.feel("cheer");
   }
 
   /** Stuck in goo: wriggle without getting anywhere. */
@@ -593,12 +764,19 @@ export class PupView {
     });
   }
 
-  cheer(delay: number) {
-    this.scene.tweens.add({ targets: this.body, scale: 1.25 * this.size, angle: 14, yoyo: true, repeat: 3, duration: 130, delay });
+  /** Pop up out of nothing. */
+  hello() {
+    this.scene.tweens.add({ targets: this.body, scale: { from: 0, to: this.size }, duration: 240, ease: "Back.out" });
   }
 
+  /** Swell and tip from side to side, as pups in a line did when it was finished. Only the gallery shows it for now. */
+  bounce() {
+    this.scene.tweens.add({ targets: this.body, scale: 1.25 * this.size, angle: 14, yoyo: true, repeat: 3, duration: 130 });
+  }
+
+  /** Its arms are busy, or not up to anything. */
   get moody(): boolean {
-    return this.mood !== null;
+    return this.mood !== null || this.swirls.length > 0;
   }
 
   /** Shift along the ground while hauling on a rope, leaning back. */
@@ -610,10 +788,13 @@ export class PupView {
 
   destroy() {
     this.gone = true;
+    this.spell?.remove();
     this.mood?.remove();
     this.walk?.remove();
+    this.slumping?.remove();
     this.body.destroy();
     this.legs.destroy();
+    this.searching?.remove();
     this.zzz?.destroy();
   }
 
@@ -622,7 +803,10 @@ export class PupView {
     g.clear();
     g.setY(-this.hop);
     const { x, y, size, surface } = this;
-    const [skin, color] = [shade(COLORS.GLORP, this.dim), shade(this.color, this.dim)];
+    const [skin, color] = [shade(this.skin, this.dim), shade(this.color, this.dim)];
+    const wide = has(this.kind, "heavy") ? HEAVY * 1.12 : 1;
+    const thick = 5.4 * wide * size;
+    const sticky = has(this.kind, "sticky");
     if (surface && hangs(surface)) {
       // Wrapped round a vine or a rope, half of them above and half below, and hand over hand when it climbs.
       for (let i = 0; i < LEGS; i++) {
@@ -630,7 +814,7 @@ export class PupView {
         const step = this.stride > 0 ? Math.sin(this.stride / 6 + i * 2.1) * 4 : 0;
         const grip = { x: surface.x + side * 2, y: y + up * (21 + Math.floor(i / 2) * 7) * size + step };
         const root = { x: x + side * 7 * size, y: y + up * 5 * size };
-        drawTentacle(g, root, { x: x + side * 14 * size, y: (root.y + grip.y) / 2 }, grip, color, 8 * size, 3.6 * size, false, skin);
+        drawTentacle(g, root, { x: x + side * 14 * size, y: (root.y + grip.y) / 2 }, grip, color, 5.4 * size, 2.8 * size, false, skin);
       }
       return;
     }
@@ -639,38 +823,70 @@ export class PupView {
     const below = surface && footing(surface, { x, y }, 0);
     const down = below ? Math.atan2(below.y - y, below.x - x) : (this.heading ?? -Math.PI / 2) + Math.PI;
     const [dx, dy] = [Math.cos(down), Math.sin(down)];
+    const middle = { x: x + sink.x + this.swing.x, y: y + sink.y + this.swing.y };
+    drawTrunk(g, middle, size, skin, dx, dy, below ? Math.max(0, Math.hypot(below.x - middle.x, below.y - middle.y) - 2 * size) : undefined, wide);
     // Outer tentacles first, so the middle ones overlap them.
     for (const i of [0, 5, 1, 4, 2, 3]) {
       const side = (i / (LEGS - 1)) * 2 - 1;
       const flip = surface ? 1 : -1;
       // Roots sit side by side along the lower rim of the body.
-      const spread = side * flip * 7.5 * size;
-      const depth = (7 - Math.abs(side) * 5) * size;
-      const root = { x: x + sink.x + dx * depth + dy * spread, y: y + sink.y + dy * depth - dx * spread };
+      const spread = side * flip * 6 * wide * size;
+      const depth = (10 - Math.abs(side) * 2) * size;
+      const root = { x: middle.x + dx * depth + dy * spread, y: middle.y + dy * depth - dx * spread };
+      if (Math.abs(side) === 1 && has(this.kind, "long")) {
+        // Its long outer ones are rolled up at the end
+        drawCurl(g, root, middle, { dx, dy }, side * flip, size, color, skin);
+        continue;
+      }
       if (surface) {
         const step = this.stride > 0 ? Math.sin(this.stride / 6 + i * 2.1) * 4 * size : 0;
-        const foot = footing(surface, { x, y }, side * STANCE * size + step);
+        const foot = footing(surface, { x, y }, side * STANCE * wide * size + step);
         const bulge = side * (this.asleep ? 9 : 4) * size;
         const bend = {
           x: root.x + (foot.x - root.x) * 0.55 + dy * bulge,
           y: root.y + (foot.y - root.y) * 0.55 - dx * bulge,
         };
-        drawTentacle(g, root, bend, foot, color, 8 * size, 2.8 * size, false, skin);
+        drawTentacle(g, root, bend, foot, color, thick, 2.4 * wide * size, false, skin);
+        // Each one stands in a blob of goo
+        if (sticky) g.fillStyle(color).fillCircle(foot.x, foot.y - (below!.y > y ? 1.4 * size : 0), (2.9 + (i % 3) * 0.6) * size);
       } else {
         const back = down + side * 0.32;
         const wave = Math.sin((x + y) / 22 + i * 1.7) * 7 * size;
         const cos = Math.cos(back);
         const sin = Math.sin(back);
-        const reach = (30 - Math.abs(side) * 5) * size;
+        const reach = (22 - Math.abs(side) * 4) * size;
         drawTentacle(
           g, root,
           { x: root.x + cos * reach * 0.55 - sin * wave, y: root.y + sin * reach * 0.55 + cos * wave },
           { x: root.x + cos * reach + sin * wave, y: root.y + sin * reach - cos * wave },
-          color, 8 * size, 2.2 * size, false, skin,
+          color, thick, 2 * wide * size, false, skin,
         );
       }
     }
   }
+}
+
+/**
+ * A long tentacle that ends in a spiral, out to one side of the body. `down` is
+ * which way the body hangs from `middle`.
+ */
+function drawCurl(g: Phaser.GameObjects.Graphics, root: Vec, middle: Vec, { dx, dy }: { dx: number; dy: number }, side: number, size: number, color: number, skin: number) {
+  const at = (across: number, below: number) => new Phaser.Math.Vector2(middle.x + (dy * across * side + dx * below) * size, middle.y + (-dx * across * side + dy * below) * size);
+  const [cx, cy, r] = [19.5, 22.5, 9.2];
+  const reach = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(root.x, root.y), at(9, 32), at(cx, cy + r)).getPoints(9);
+  const roll = Array.from({ length: 30 }, (_, i) => {
+    const a = Math.PI / 2 - ((i + 1) / 30) * Math.PI * 2.9;
+    const far = r * (1 - ((i + 1) / 30) * 0.86);
+    return at(cx + Math.cos(a) * far, cy + Math.sin(a) * far);
+  });
+  const line = [...reach, ...roll];
+  line.forEach((p, i) => {
+    const t = i / (line.length - 1);
+    const width = (4.8 - 3 * t) * size;
+    const next = line[i + 1];
+    g.fillStyle(mix(skin, color, t)).fillCircle(p.x, p.y, width / 2);
+    if (next) g.lineStyle(width, mix(skin, color, t)).lineBetween(p.x, p.y, next.x, next.y);
+  });
 }
 
 /** The point on a surface that is `along` pixels to one side of a pup. */
@@ -717,15 +933,25 @@ function drawSail(g: Phaser.GameObjects.Graphics) {
   g.fillStyle(0xffe6cc).fillEllipse(0, -63, 18, 30);
 }
 
-/** Hats go on top of a helmet, which lifts them by `up`. */
-function drawOutfit(g: Phaser.GameObjects.Graphics, wearing: OutfitId, up: number) {
-  g.save().translateCanvas(0, wearing === "bow" ? 0 : -up).scaleCanvas(wearing === "bow" ? 1 : SLIM, 1);
+/** What is worn on the ears or the eyes, and so fits in a helmet. */
+const INSIDE: ReadonlySet<OutfitId> = new Set(["vulpine", "db9000", "forge"]);
+
+/** Hats go on top of a helmet, which lifts them by `up`. What fits in a helmet turns with the face. */
+export function drawOutfit(g: Phaser.GameObjects.Graphics, wearing: OutfitId, up: number, facing = 0) {
+  const turn = INSIDE.has(wearing) ? facing * TURN * SLIM * 0.6 : 0;
+  const size = wearing === "vulpine" || wearing === "forge" ? 0.87 : 1;
+  // The headset sits well clear of the eyes
+  const wide = wearing === "vulpine" ? 1.05 : size;
+  g.save().translateCanvas(turn, wearing === "bow" ? 0 : -up).scaleCanvas(wearing === "bow" ? 1 : SLIM * wide, size);
   drawWorn(g, wearing);
   g.restore();
 }
 
 function drawWorn(g: Phaser.GameObjects.Graphics, wearing: OutfitId) {
-  if (wearing === "party") {
+  if (wearing === "vulpine") drawVulpine(g);
+  else if (wearing === "db9000") drawScouter(g);
+  else if (wearing === "forge") drawForge(g);
+  else if (wearing === "party") {
     g.fillStyle(0xff66aa).fillTriangle(-9, -13, 9, -13, 0, -37);
     g.fillStyle(0xffe27a).fillCircle(0, -37, 3.6).fillCircle(-3, -18, 1.8).fillCircle(3.5, -22, 1.6).fillCircle(-0.5, -28, 1.4);
   } else if (wearing === "bow") {
@@ -749,11 +975,18 @@ const headHalf = (y: number) => {
   return HEAD.half * (1 - Math.abs(v) ** 2.4) ** (1 / 2.2);
 };
 
-/** Pale on top and deeper green towards the chin, with sleepy slits for eyes. */
-export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, dim = false, eyes: "open" | "asleep" | "none" = "open") {
-  const skin = shade(COLORS.GLORP, dim);
-  const dark = shade(COLORS.GLORP_DARK, dim);
-  const light = shade(COLORS.GLORP_LIGHT, dim);
+/** How far the face slides when the head turns. */
+const TURN = 4.5;
+
+/** How a face looks. The last ones change the mouth too: `sweat` is scared stiff, `grimace` shows its teeth, and `angry` grits them. */
+export type Eyes = "open" | "asleep" | "none" | "wide" | "sweat" | "grimace" | "angry";
+
+/** Pale on top, and at the chin the same green as the body it runs into, with sleepy slits for eyes. */
+export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, dim = false, eyes: Eyes = "open", facing = 0, tint: number = COLORS.GLORP) {
+  const green = tint === COLORS.GLORP;
+  const skin = shade(tint, dim);
+  const dark = shade(green ? COLORS.GLORP_DARK : mix(tint, 0x2a1030, 0.42), dim);
+  const light = shade(green ? COLORS.GLORP_LIGHT : mix(tint, 0xffffff, 0.5), dim);
   g.save().scaleCanvas(SLIM, 1);
   // Antennae grow out of the head, wide at the base, with only a small knob
   for (const s of [-1, 1]) {
@@ -769,7 +1002,7 @@ export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, di
   for (let y = HEAD.top; y < HEAD.bottom; y++) {
     const t = (y - HEAD.top) / (HEAD.bottom - HEAD.top);
     const half = headHalf(y + 0.5);
-    g.fillStyle(t < 0.45 ? mix(light, skin, t / 0.45) : mix(skin, dark, (t - 0.45) * 0.9)).fillRect(-half, y, half * 2, 1.4);
+    g.fillStyle(t < 0.45 ? mix(light, skin, t / 0.45) : mix(skin, dark, 0.2 * Math.sin((Math.PI * (t - 0.45)) / 0.55))).fillRect(-half, y, half * 2, 1.4);
   }
   // A thin rim on top tells pups apart in a crowd.
   const rim: Phaser.Math.Vector2[] = [];
@@ -778,21 +1011,84 @@ export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, di
     rim.push(new Phaser.Math.Vector2(Math.sign(i) * headHalf(y), y));
   }
   g.lineStyle(1.3, dark, 0.9).strokePoints(rim);
-  // Shaded muzzle
+  // The face, which slides over when the head turns
+  g.save().translateCanvas(facing * TURN, 0);
   g.fillStyle(dark, 0.22).fillEllipse(0, 7.5, 17, 11).fillEllipse(0, 8, 12, 8);
   for (const s of eyes === "none" ? [] : [-1, 1]) {
     if (eyes === "asleep") {
       g.lineStyle(1.6, COLORS.EYE).beginPath().arc(s * 8.4, -2.5, 4, 0.3, Math.PI - 0.3).strokePath();
       continue;
     }
+    if (eyes === "wide") {
+      g.fillStyle(dark).fillCircle(s * 8.2, -2, 4.9).fillStyle(0xf8fdf0).fillCircle(s * 8.2, -2, 4.1);
+      g.fillStyle(0x10240f).fillCircle(s * 8, -1.9, 1.6);
+      continue;
+    }
+    if (eyes === "sweat") {
+      // Round, white and close together, looking sideways
+      g.fillStyle(0x24401c).fillEllipse(s * 6.9, -2, 13.4, 10.6).fillStyle(0xffffff).fillEllipse(s * 6.9, -2, 12, 9.2);
+      const look = s * 6.9 + (facing || 1) * 2;
+      g.fillStyle(0x0d0d12).fillCircle(look, -1.8, 2.3).fillStyle(0xffffff).fillCircle(look - 0.7, -2.7, 0.75).fillCircle(look + 0.8, -1, 0.45);
+      g.lineStyle(1, dark, 0.8).lineBetween(s * 3, 5, s * 9.5, 4.4);
+      continue;
+    }
+    if (eyes === "grimace") {
+      g.fillStyle(0x10240f).fillEllipse(s * 6.6, -3, 4, 5.4);
+      continue;
+    }
+    if (eyes === "angry") {
+      drawSquint(g, s, dark, 8.2, 0, 0.42);
+      g.lineStyle(2.6, 0x24401c).lineBetween(s * 2.6, -2.4, s * 13, -7.6);
+      continue;
+    }
     drawSquint(g, s, dark);
   }
+  if (eyes === "sweat") {
+    for (const [x, y] of [[-12, -10.4], [10.5, -11.4], [-16, 3.5]] as const) g.fillStyle(0xe8f8ff).fillCircle(x, y, 1.7).fillTriangle(x - 1.5, y - 0.7, x + 1.5, y - 0.7, x, y - 4);
+  }
   // Small dull nose and a flat, unimpressed mouth
-  g.fillStyle(shade(0x8b8048, dim)).fillTriangle(-1.9, 4.6, 1.9, 4.6, 0, 6.6);
-  g.lineStyle(1, 0x2f4a24, 0.9).lineBetween(0, 6.6, 0, 8.4);
-  g.lineBetween(0, 8.4, -3.4, 9.3).lineBetween(0, 8.4, 3.4, 9.3);
-  g.restore();
+  if (eyes !== "grimace") g.fillStyle(shade(0x8b8048, dim)).fillTriangle(-1.9, 4.6, 1.9, 4.6, 0, 6.6);
+  if (eyes === "wide") {
+    g.fillStyle(0x2f4a24).fillEllipse(0, 10.2, 5, 5.4);
+  } else if (eyes === "sweat") {
+    // Thick lips pressed into a wobbly line
+    const lips = Array.from({ length: 13 }, (_, i) => new Phaser.Math.Vector2(i * 1.5 - 9, 10.4 - Math.sin((i / 12) * Math.PI) * 0.9 + Math.sin(i * 0.8) * 0.35));
+    g.lineStyle(5.2, 0x3a2410).strokePoints(lips).fillStyle(0x3a2410).fillCircle(-9, 10.4, 2.6).fillCircle(9, lips[12]!.y, 2.6);
+    g.lineStyle(3.8, 0xb0622a).strokePoints(lips).fillStyle(0xb0622a).fillCircle(-9, 10.4, 1.9).fillCircle(9, lips[12]!.y, 1.9);
+    g.lineStyle(0.9, 0x3a2410).strokePoints(lips);
+  } else if (eyes === "angry") {
+    g.fillStyle(0x2f3a1c).fillRoundedRect(-6.6, 7.4, 13.2, 5.2, 2).fillStyle(0xffffff).fillRoundedRect(-5.8, 8.2, 11.6, 3.6, 1.2);
+    g.lineStyle(0.8, 0x4a4a4a);
+    for (const x of [-3, 0, 3]) g.lineBetween(x, 8.2, x, 11.8);
+  } else if (eyes === "grimace") {
+    g.fillStyle(0x2f3a1c).fillRoundedRect(-10.2, 3, 20.4, 9.6, 4.6).fillStyle(0xffffff).fillRoundedRect(-9.2, 4, 18.4, 7.6, 3.7);
+    g.lineStyle(0.8, 0x4a4a4a).lineBetween(-9.2, 7.8, 9.2, 7.8);
+    for (const x of [-6, -2, 2, 6]) g.lineBetween(x, 4, x, 11.6);
+  } else {
+    g.lineStyle(1, 0x2f4a24, 0.9).lineBetween(0, 6.6, 0, 8.4);
+    g.lineBetween(0, 8.4, -3.4, 9.3).lineBetween(0, 8.4, 3.4, 9.3);
+  }
+  g.restore().restore();
 }
+
+/** How wide the body is, either side of its middle, at some distance below the middle of the head. */
+const TRUNK = [[0, 11.4], [5, 11.1], [9, 9.6], [12, 8.2], [15, 7.7], [17, 7.4]] as const;
+
+/**
+ * The body between the head and the tentacles, in one piece with both. `dx, dy`
+ * is which way it hangs, and it is never longer than `long`. Draw it before the head.
+ */
+export function drawTrunk(g: Phaser.GameObjects.Graphics, { x, y }: Vec, size: number, color: number, dx = 0, dy = 1, long = Infinity, wide = 1) {
+  const side = (k: number) => TRUNK.map(([d, w]) => {
+    const depth = Math.min(d * size, long);
+    return new Phaser.Math.Vector2(x + dx * depth - dy * w * wide * size * k, y + dy * depth + dx * w * wide * size * k);
+  });
+  g.fillStyle(color).fillPoints([...side(-1), ...side(1).reverse()], true);
+}
+
+/** The same body under a head that is drawn at some scale of its own. */
+export const drawTrunkUnder = (g: Phaser.GameObjects.Graphics, at: Vec, scale: number, long?: number) =>
+  drawTrunk(g, at, scale / HEAD_SCALE, COLORS.GLORP, 0, 1, long);
 
 /**
  * One sleepy slit of an eye: `s` is -1 for the left and 1 for the right. The
@@ -825,35 +1121,39 @@ function drawSwirl(g: Phaser.GameObjects.Graphics) {
   g.lineStyle(1.5, 0x10240f).strokePoints(line);
 }
 
+/** One tentacle straight out to the side, and the other bent up on the far side of the head. */
+function danceArms(g: Phaser.GameObjects.Graphics, up: number, side: number, dip: number, color: number, skin: number) {
+  const out = { x: side * (12 + 29 * up), y: 17 - (6 - dip * 5) * up };
+  drawTentacle(g, { x: side * 6, y: 14 }, { x: side * 24, y: 19 }, out, color, 6.5, 3.4, false, skin);
+  const bent = { x: -side * (12 + 15 * up), y: 18 - (22 + dip * 5) * up };
+  drawTentacle(g, { x: -side * 6, y: 14 }, { x: -side * 31, y: 20 }, bent, color, 6.5, 3.4, false, skin);
+}
+
 /** Two tentacles waved overhead. */
-function raiseArms(g: Phaser.GameObjects.Graphics, up: number, wave: number, color: number) {
+function raiseArms(g: Phaser.GameObjects.Graphics, up: number, wave: number, color: number, skin: number) {
   for (const s of [-1, 1]) {
-    const tip = { x: s * (19 + wave * 5), y: 10 - up * 38 };
-    drawTentacle(g, { x: s * 11, y: 8 }, { x: s * 25, y: 8 - up * 8 }, tip, color, 8, 3, true, COLORS.GLORP);
+    const tip = { x: s * (21 + wave * 4), y: 16 - up * 26 };
+    drawTentacle(g, { x: s * 6, y: 14 }, { x: s * 28, y: 14 - up * 8 }, tip, color, 6.5, 3, false, skin);
   }
 }
 
 /** Two tentacles curled over the eyes: it can't look. */
-function coverEyes(g: Phaser.GameObjects.Graphics, up: number, color: number) {
+export function coverEyes(g: Phaser.GameObjects.Graphics, up: number, color: number, skin: number = COLORS.GLORP) {
+  const dark = skin === COLORS.GLORP ? COLORS.GLORP_DARK : mix(skin, 0x2a1030, 0.42);
   for (const s of [-1, 1]) {
     const tip = { x: s * (11.5 - up * 8.5), y: 11 - up * 11.5 };
-    drawTentacle(g, { x: s * 12, y: 11 }, { x: s * 18, y: 9 - up * 12 }, tip, COLORS.GLORP_DARK, 13.5, 14.5, false, COLORS.GLORP_DARK);
-    drawTentacle(g, { x: s * 12, y: 11 }, { x: s * 18, y: 9 - up * 12 }, tip, mix(color, COLORS.GLORP, 0.5), 10.5, 11.5, true);
+    drawTentacle(g, { x: s * 7, y: 14 }, { x: s * 22, y: 13 - up * 12 }, tip, dark, 10.5, 13.5);
+    drawTentacle(g, { x: s * 7, y: 14 }, { x: s * 22, y: 13 - up * 12 }, tip, mix(color, skin, 0.5), 7.5, 10.5, false);
   }
 }
 
 /** What marks a special pup out. */
 function drawBadge(g: Phaser.GameObjects.Graphics, kind: PupKind, own: number, collar: number | null) {
   if (collar !== null) {
+    // A dark edge, so it shows on a pup of nearly the same colour
+    g.lineStyle(6, 0x241a45).beginPath().arc(0, -1, 16, Math.PI * 0.18, Math.PI * 0.82).strokePath();
     g.lineStyle(3.5, collar).beginPath().arc(0, -1, 16, Math.PI * 0.2, Math.PI * 0.8).strokePath();
-    g.fillStyle(collar).fillCircle(0, 17.5, 3.4);
-  }
-  if (has(kind, "long")) {
-    // Two extra arms, curled up and ready
-    for (const s of [-1, 1]) {
-      drawTentacle(g, { x: s * 14, y: 5 }, { x: s * 34, y: 6 }, { x: s * 31, y: -16 }, own, 7, 3.5, true, COLORS.GLORP);
-      drawTentacle(g, { x: s * 31, y: -16 }, { x: s * 27, y: -25 }, { x: s * 23, y: -16 }, own, 3.5, 2);
-    }
+    g.fillStyle(0x241a45).fillCircle(0, 17.5, 4.6).fillStyle(collar).fillCircle(0, 17.5, 3.4);
   }
   if (has(kind, "baby")) {
     // A dummy to suck on, and one curl of hair
@@ -864,19 +1164,25 @@ function drawBadge(g: Phaser.GameObjects.Graphics, kind: PupKind, own: number, c
   }
   if (has(kind, "heavy")) {
     // A brass diving collar and a lead weight
-    g.fillStyle(0x6b7390).fillRoundedRect(-12, 13, 24, 13, 4);
-    g.fillStyle(0xaab6d6).fillRoundedRect(-12, 13, 24, 4, 2);
-    g.lineStyle(3.5, 0xd9a441).beginPath().arc(0, -1, 16, Math.PI * 0.18, Math.PI * 0.82).strokePath();
+    g.fillStyle(0x6b7390).fillRoundedRect(-17, 13, 34, 13, 4);
+    g.fillStyle(0xaab6d6).fillRoundedRect(-17, 13, 34, 4, 2);
+    g.lineStyle(3.5, 0xd9a441).beginPath();
+    for (let i = 0; i <= 16; i++) {
+      const a = Math.PI * (0.16 + 0.68 * (i / 16));
+      if (i) g.lineTo(Math.cos(a) * 20, Math.sin(a) * 16 - 1);
+      else g.moveTo(Math.cos(a) * 20, Math.sin(a) * 16 - 1);
+    }
+    g.strokePath();
   }
   if (has(kind, "sticky")) {
-    // Goo dripping over its head
-    g.fillStyle(COLORS.GOO).fillEllipse(0, -13, 21, 9);
-    for (const [x, long] of [[-8, 9], [-2.5, 5], [4, 10], [8.5, 6]] as const) g.fillRoundedRect(x - 2.5, -13, 5, long, 2.5);
-    g.fillStyle(0xffffff, 0.6).fillEllipse(-5, -15, 6, 2.4);
-  }
-  if (has(kind, "split")) {
-    // A dotted line down the middle, ready to come apart
-    g.lineStyle(2, COLORS.GLORP_DARK);
-    for (let y = -15; y < 15; y += 6) g.lineBetween(0, y, 0, y + 3);
+    // Covered in goo, which runs down its face between and beside the eyes
+    g.fillStyle(COLORS.GOO).fillEllipse(0, -13.5, 23, 10);
+    for (let y = -16; y < -7; y++) g.fillRect(-headHalf(y + 0.5) * SLIM - 1.2, y, headHalf(y + 0.5) * SLIM * 2 + 2.4, 1.4);
+    for (const [x, end, w] of [[-14, 11, 5], [-9, -3.5, 4.6], [0, 3, 4.6], [8.6, -4, 4.6], [13.6, 7, 5]] as const) g.fillRoundedRect(x - w / 2, -11, w, end + 11, w / 2);
+    g.fillCircle(-14, 9.5, 3.1).fillCircle(13.6, 5.6, 3);
+    // More of it hangs from the chin
+    g.fillEllipse(0, 16.5, 20, 6);
+    for (const [x, end] of [[-6.5, 24], [0.5, 21], [6, 26]] as const) g.fillRoundedRect(x - 2.2, 15, 4.4, end - 15, 2.2);
+    g.fillStyle(0xffffff, 0.6).fillEllipse(-5, -15, 7, 2.6).fillEllipse(-14.4, 6, 1.6, 4).fillEllipse(5.4, 22, 1.4, 3);
   }
 }

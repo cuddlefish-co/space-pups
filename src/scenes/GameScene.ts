@@ -1,50 +1,48 @@
 import Phaser from "phaser";
 import { PARTS, PART_IDS } from "../core/parts.ts";
 import type { LevelData, Vec } from "../core/types.ts";
-import { type LevelFile, readLevel } from "../core/levelFile.ts";
-import { FREE_TRACE, ITEMS, type Item, type ItemId, PERKS, type PerkId, equip, item } from "../core/shop.ts";
-import { FLIGHT, LAUNCH, REACH, WORLD, hangs, has } from "../core/rules.ts";
+import { type LevelFile, inSpace, readLevel } from "../core/levelFile.ts";
+import { ITEMS, type Item, type ItemId, type PerkId, equip, item } from "../core/shop.ts";
+import { FLIGHT, LAUNCH, REACH, WORLD, hangs, has, sidesOf, under } from "../core/rules.ts";
 import { ORIGIN, type Link, Round, dist, isGoal, restingPoint } from "../core/Round.ts";
 import { explain } from "../core/explain.ts";
+import { TYPES, jobOf, typeOf, typesAmong } from "../core/pupTypes.ts";
 import { type Flight, type Shot, startFlight, stepFlight } from "../core/flight.ts";
 import { type GoalView, showGoal } from "../view/GoalView.ts";
+import { goop } from "../view/goo.ts";
 import { drawHelmet } from "../view/helmet.ts";
-import { drop, goop } from "../view/goo.ts";
 import { Launcher } from "../view/Launcher.ts";
 import { Lineup } from "../view/Lineup.ts";
-import { PupView } from "../view/PupView.ts";
-import { drawTentacle } from "../view/tentacle.ts";
+import { PupView, goOutside } from "../view/PupView.ts";
+import { LINK_GROW, drawLink } from "../view/link.ts";
 import { Scenery } from "../view/scenery.ts";
 import { sound } from "../view/sound.ts";
 import { type TrackName, playMusic } from "../view/music.ts";
-import { addDust, claimGift, countTry, give, load, newlyUnlocked, owned, perkOn, recordStars, save, totalStars, unlocked } from "../view/storage.ts";
+import { addDust, caught, claimGift, countTry, discovered, give, keepFind, load, meet, met, newlyUnlocked, owned, perkOn, recordStars, setPerk, totalStars, unlocked } from "../view/storage.ts";
 import { Bag } from "../view/Bag.ts";
+import { meetPups } from "../view/NewPups.ts";
+import { Roster } from "../view/Roster.ts";
+import { despair, recover } from "../view/reactions.ts";
+import { drawBox } from "../view/boxes.ts";
+import { showFound } from "../view/FoundItem.ts";
+import { lookAt, onScreen, pointerIn, toScreen, viewOf } from "../view/screen.ts";
 import { InfoCard } from "../view/InfoCard.ts";
 import { dustLabel } from "../view/ItemCard.ts";
-import { drawSpeck } from "../view/icons.ts";
-import { type WorldEntries, entries, foundParts, keepParts, worlds } from "../view/library.ts";
+import { drawCog, drawSpeck } from "../view/icons.ts";
+import { type WorldEntries, CREW_WORLD, entries, foundParts, keepParts, openWorlds, shipCrew, worlds } from "../view/library.ts";
 import { drawBackdrop, look, useLook } from "../view/looks.ts";
 import { COLORS, button, label, setupCamera, starShape } from "../view/theme.ts";
 
 /** How close a pointer must be to pick a landed pup up. Fingers get more. */
 const GRAB = { mouse: 24, touch: 36 };
-/** Told to the player when a special pup is next. */
-const ABOUT = {
-  long: "Long arms: links from further away.",
-  heavy: "Heavy: wind and pulls can't move it.",
-  sticky: "Sticky: clings to anything, even walls.",
-  split: "Splitter: lands as two pups.",
-  rocket: "Rocket: flies in a straight line at first.",
-  baby: "Baby: flies far and bounces a lot, but has short arms.",
-  mega: "Mega: links from twice as far.",
-  glide: "Parasail: once it falls, hold left or right of the pup to steer.",
-};
 /** The longest the next pup waits for the others to finish walking, in ms. */
 const LAND_PAUSE = 700;
 const linkKey = (l: Link) => [...l].sort((a, b) => a - b).join(":");
-const LINK_GROW = 320;
 const LINK_GAP = 260;
 const LIGHT_STEP = 260;
+/** Where its button is. */
+const COG = { x: WORLD.WIDTH - 129, y: 34 };
+const KIT = { x: WORLD.WIDTH - 57, y: 34 };
 
 /** Draws a Round and feeds it the player's shots. The rules live in core/. */
 export class GameScene extends Phaser.Scene {
@@ -84,6 +82,12 @@ export class GameScene extends Phaser.Scene {
   private counter!: Phaser.GameObjects.Text;
   private hint: Phaser.GameObjects.Text | null = null;
   private bag!: Bag;
+  /** Shown on levels with more than one type of pup. */
+  private roster: Roster | null = null;
+  /** New types of pup are being introduced. */
+  private meeting = false;
+  /** A present of an item the player never had, to be shown once the level is ready. */
+  private present: ItemId | null = null;
   /** What the next pup is wearing that hasn't been used up yet. */
   private trying: ItemId | null = null;
   /** The level just before the last launch, and the item that pup wore. */
@@ -101,6 +105,9 @@ export class GameScene extends Phaser.Scene {
   private clock!: Phaser.GameObjects.Text;
   private frost!: Phaser.GameObjects.Rectangle;
   private specks!: Phaser.GameObjects.Graphics;
+  /** The item hidden in this level, until it is caught. */
+  private parcel: { id: ItemId; view: Phaser.GameObjects.Graphics } | null = null;
+  private kit: Phaser.GameObjects.Container | null = null;
   private keys: { left: Phaser.Input.Keyboard.Key[]; right: Phaser.Input.Keyboard.Key[] } | null = null;
 
   constructor() {
@@ -115,8 +122,11 @@ export class GameScene extends Phaser.Scene {
     const perk = (id: PerkId) => !this.test && perkOn(id);
     this.resumed = data.round !== undefined;
     this.counted = data.counted ?? false;
-    this.round = data.round ?? new Round(equip(readLevel(this.test?.file ?? entry!.file), { lineup: perk("lineup"), steer: perk("steer") }));
+    this.round = data.round ?? new Round(equip(readLevel(this.test?.file ?? entry!.file, inSpace(this.test?.look ?? this.world!.look)), { lineup: perk("lineup"), steer: perk("steer") }));
     this.level = this.round.level;
+    this.roster = null;
+    this.meeting = false;
+    this.present = null;
     this.trying = null;
     this.undo = null;
     this.placing = null;
@@ -134,46 +144,59 @@ export class GameScene extends Phaser.Scene {
     this.banner = null;
     this.card = null;
     this.press = null;
+    this.parcel = null;
+    this.kit = null;
   }
 
   create() {
     setupCamera(this);
+    lookAt(this, sidesOf(this.level));
     useLook(this.test?.look ?? this.world!.look);
-    drawBackdrop(this);
+    drawBackdrop(this, { level: true, view: viewOf(this) });
+    const space = this.level.space === true;
+    goOutside(this, space);
     this.scenery = new Scenery(this, this.round.stage);
     this.reach = this.add.graphics().setDepth(2);
-    this.tip = label(this, 0, 0, "", 17).setDepth(30);
+    this.tip = onScreen(this, () => label(this, 0, 0, "", 17).setDepth(30));
     this.lines = this.add.graphics().setDepth(5);
     this.specks = this.add.graphics().setDepth(2.5);
     this.frost = this.add.rectangle(0, 0, WORLD.WIDTH, WORLD.HEIGHT, COLORS.ICE, 0.09).setOrigin(0).setDepth(0.5).setVisible(false);
     this.lineup = new Lineup(this, this.level, this.round.queue);
-    this.goals = this.level.goals.map((at, i) => showGoal(this, at, this.level.surfaces, i, this.level.bubble !== undefined));
+    this.goals = this.level.goals.map((at, i) => showGoal(this, { ...at, ...where(this.round.at(this.round.goalIds[i]!)) }, space ? this.round.surfaces : this.level.surfaces, i, { bubble: this.level.bubble !== undefined, space }));
     this.dizzy = this.round.dizzy.map((kind, i) => {
       const view = new PupView(this, kind);
       view.sitWith(this.lineup.dizzySpot(i));
       return view;
     });
     for (const p of this.round.pups) {
+      if (isGoal(p.id)) {
+        const { pup } = this.goals[this.round.goalIds.indexOf(p.id)]!;
+        pup!.setPlaced(p.placed === true);
+        this.views.set(p.id, pup!);
+        continue;
+      }
       const view = this.addView(p.id, p);
-      if (p.asleep) view.setAsleep(true);
+      if (p.asleep) this.keepWaiting(view, true);
       view.setPlaced(p.placed === true);
       if (!p.stray) view.setHelmet(true, this.level.steerable);
       view.setLinked(p.asleep === true || this.round.neighbours(p.id).length > 0);
     }
     // Links that were there before a rewind are there at once.
     for (const link of this.round.links) this.shown.set(linkKey(link), { link, from: -1e5 });
-    this.offscreen = this.add.triangle(0, 122, 0, 18, 11, 0, 22, 18, COLORS.GLORP).setDepth(20).setVisible(false);
+    this.offscreen = onScreen(this, () => this.add.triangle(0, 122, 0, 18, 11, 0, 22, 18, COLORS.GLORP).setDepth(20).setVisible(false));
+    this.hideParcel();
     this.launcher = new Launcher(this, this.round.stage, (p) => this.pupUnder(p) !== null, (pup, shot, from) => this.launch(pup, shot, from));
     this.listenForDrags();
     this.listenForBridge();
     this.listenForTaps();
-    this.createHud();
+    onScreen(this, () => this.createHud());
     playMusic((this.level.music as TrackName | undefined) ?? look().music);
     // Now and then someone in the line has something to say.
     this.time.addEvent({ delay: 9000, loop: true, callback: () => {
       if (this.round.status === "playing" && !this.bag.open && Math.random() < 0.7) this.lineup.chirp({ volume: 0.2 }, true);
     } });
     this.loadNextPup();
+    this.introduce();
   }
 
   update(time: number, delta: number) {
@@ -199,37 +222,45 @@ export class GameScene extends Phaser.Scene {
       this.timer = null;
     }
     if (this.timer) {
+      const { x, y } = toScreen(this, this.goals[0]!.torso);
+      if (this.level.space) this.timer.setPosition(x, y - 78 * viewOf(this).zoom);
       for (const s of this.goals) s.setAir(this.round.bubble / this.level.bubble!);
       this.timer.setText(`${Math.ceil(this.round.bubble / 60)}`);
     }
     this.scenery.update(time);
     this.showFlight();
-    this.launcher.drawBand(this.lineup.holder);
+    this.launcher.drawBand();
     this.drawReach(time);
     if (this.card && (this.busy || this.wonAt !== null || !this.card.update(this.time.now))) this.hideCard();
     this.drawLinks(time);
     if (this.round.status === "won" && !this.flying && !this.drag && this.time.now >= this.quietAt) this.win();
   }
 
-  /** Pups brighten, and sleepers wake, when the arms have met and not before. */
+  /** Pups brighten, and those who waited for someone are glad, when the arms have met and not before. */
   private showLinked() {
     const grown = [...this.shown.values()].filter(({ from }) => this.time.now >= from + LINK_GROW).map(({ link }) => link);
     const joined = new Set(grown.flat());
-    // Someone to rescue wakes up when a whole line of arms reaches back to the lineup.
+    // Someone to rescue is found when a whole line of arms reaches back to the lineup.
     const home = new Set([ORIGIN]);
     for (const at of home) for (const [a, b] of grown) if (a === at || b === at) home.add(a === at ? b : a);
     this.goals.forEach((s, i) => s.setAwake(home.has(this.round.goalIds[i]!)));
     for (const p of this.round.pups) {
       const v = this.views.get(p.id);
-      if (!v) continue;
+      if (!v || isGoal(p.id)) continue;
       v.setLinked(joined.has(p.id));
-      v.setAsleep(p.asleep === true || (v.sleeping && !joined.has(p.id)));
+      this.keepWaiting(v, p.asleep === true || (v.waiting && !joined.has(p.id)));
     }
   }
 
-  /** The bag is open or a bridge is being placed, so the game waits. */
+  /** Helpers sleep until someone links to them, or are lost if this is space. */
+  private keepWaiting(view: PupView, waiting: boolean) {
+    if (this.level.space) view.setLost(waiting);
+    else view.setAsleep(waiting);
+  }
+
+  /** The bag is open, a bridge is being placed or new pups are being introduced, so the game waits. */
   private get busy(): boolean {
-    return this.bag.open || this.placing !== null;
+    return this.bag.open || this.placing !== null || this.meeting;
   }
 
   private tick() {
@@ -266,12 +297,13 @@ export class GameScene extends Phaser.Scene {
     const view = new PupView(this, pup.kind, undefined, this.level.magnets !== undefined);
     view.stand(this.round.surfaces[pup.surface]!);
     view.moveTo(at.x, at.y);
+    view.part();
     this.views.set(id, view);
     return view;
   }
 
   private say(text: string) {
-    return label(this, WORLD.WIDTH / 2, 150, text, 20, "#e6ecff", false).setWordWrapWidth(530).setOrigin(0.5, 0).setDepth(30);
+    return onScreen(this, () => label(this, WORLD.WIDTH / 2, this.types.length > 1 ? 216 : 150, text, 20, "#e6ecff", false).setWordWrapWidth(530).setOrigin(0.5, 0).setDepth(30));
   }
 
   /** A short message where the hint goes. It stays if `ms` is 0. */
@@ -289,8 +321,12 @@ export class GameScene extends Phaser.Scene {
       this.showBanner();
       return;
     }
-    const pup = this.lineup.take();
+    this.board(this.lineup.take());
     this.updateCounter();
+  }
+
+  /** Into the launcher. */
+  private board(pup: PupView) {
     pup.hopTo(this.level.launcher, () => {
       pup.setHelmet(true, this.level.steerable);
       this.launcher.load(pup);
@@ -299,8 +335,92 @@ export class GameScene extends Phaser.Scene {
   }
 
   private describeNext() {
-    const { special, boost } = this.round.queue[0] ?? {};
-    this.about.setText([boost, special].flatMap((s) => (s ? [ABOUT[s]] : [])).join("\n"));
+    const next = this.round.queue[0];
+    const types = next ? [...(next.boost ? [TYPES[next.boost]] : []), typeOf(next, this.level)] : [];
+    this.about.setText(types.filter(({ id }) => id !== "regular").map(({ name, about }) => `${name}: ${about}`).join("\n"));
+    this.showRoster();
+  }
+
+  /** Every type of pup this level gives out, whether or not any are left. */
+  private get types() {
+    return typesAmong([...this.round.queue, ...this.round.dizzy, ...this.round.pups.filter((p) => !p.stray).map((p) => p.kind)], this.level);
+  }
+
+  /** A card for each type of pup nobody has met before. */
+  private introduce() {
+    const { types } = this;
+    const fresh = this.test || this.resumed ? [] : types.filter(({ type: { id } }) => id !== "regular" && !met(id));
+    const collared = this.level.magnets !== undefined;
+    if (types.length > 1) {
+      this.roster = onScreen(this, () => new Roster(this, types, new Set(fresh.map(({ type }) => type.id)), collared, (id) => this.choose(this.round.queue.findIndex((k) => typeOf(k, this.level).id === id))));
+      this.showRoster();
+    }
+    const present = () => {
+      if (this.present) this.showItem(this.present, "A present!");
+      this.present = null;
+    };
+    if (!fresh.length) return present();
+    this.meeting = true;
+    this.launcher.pause(true);
+    onScreen(this, () => meetPups(this, fresh, collared, types.length > 1, () => {
+      meet(fresh.map(({ type }) => type.id));
+      this.meeting = false;
+      this.launcher.pause(false);
+      present();
+    }));
+  }
+
+  private showRoster() {
+    const left = new Map<string, number>();
+    for (const kind of this.round.queue) {
+      const { id } = typeOf(kind, this.level);
+      left.set(id, (left.get(id) ?? 0) + 1);
+    }
+    const next = this.round.queue[0];
+    this.roster?.update(left, next ? typeOf(next, this.level).id : null);
+  }
+
+  /** The player wants another type of pup to go next. It trades places with the one in the launcher, if there is one. */
+  private choose(i: number) {
+    const { round, launcher, lineup } = this;
+    if (i < 1 || round.status !== "playing" || this.busy || this.drag || launcher.aiming || !this.differs(i)) return;
+    // One that is still hopping in has to sit down first.
+    const seated = launcher.loaded;
+    if (!seated && lineup.waiting < round.queue.length) return;
+    if (seated) {
+      if (this.trying) {
+        // The item goes back in the bag.
+        this.trying = null;
+        round.wear();
+        launcher.dress(round.queue[0]!);
+      }
+      const back = launcher.unload();
+      lineup.toFront(i - 1);
+      const view = lineup.take();
+      lineup.rejoin(back, 0);
+      this.board(view);
+    } else {
+      lineup.toFront(i);
+    }
+    round.pick(i);
+    this.forecast = null;
+    this.describeNext();
+    this.updateCounter();
+    sound.grab();
+  }
+
+  /** Whether this one of the queue is another type than the one that goes next. */
+  private differs(i: number): boolean {
+    const { queue } = this.round;
+    return typeOf(queue[i]!, this.level).id !== typeOf(queue[0]!, this.level).id;
+  }
+
+  /** Which of the queue a pointer is on, if it is a pup that could trade places with the next one. */
+  private waitingUnder(p: Phaser.Input.Pointer): number {
+    const at = this.lineup.at(pointerIn(this, p));
+    if (at < 0 || !this.roster) return -1;
+    const i = at + this.round.queue.length - this.lineup.waiting;
+    return i > 0 && this.differs(i) ? i : -1;
   }
 
   private launch(view: PupView, shot: Shot, from: Vec) {
@@ -312,13 +432,14 @@ export class GameScene extends Phaser.Scene {
     this.undo = { round: before, worn: this.trying };
     this.trying = null;
     this.round.launch();
+    this.showRoster();
     this.updateCounter();
     this.hint?.destroy();
     this.hint = null;
     sound.sling(shot.speed / LAUNCH.MAX_SPEED);
     if (has(view.kind, "rocket")) sound.rocket();
     view.chirp({ pitch: 1.15 });
-    this.about.setText(has(view.kind, "glide") ? ABOUT.glide : this.level.steerable ? "Hold left or right of the pup to nudge it." : "");
+    this.about.setText(has(view.kind, "glide") ? `${TYPES.glide.name}: ${TYPES.glide.about}` : this.level.steerable ? "Hold left or right of the pup to nudge it." : "");
     this.lineup.wave();
     this.flying = { flight: startFlight(this.level.launcher, shot, view.kind), view, from };
   }
@@ -329,7 +450,10 @@ export class GameScene extends Phaser.Scene {
     flight.steer = has(view.kind, "glide") || this.level.steerable ? this.steering(flight.x) : 0;
     const was = { x: flight.x, y: flight.y };
     const event = stepFlight(flight, this.round.stage);
-    if (event?.type !== "warp") for (const i of this.round.gather(was, flight)) this.collect(i);
+    if (event?.type !== "warp") {
+      for (const i of this.round.gather(was, flight)) this.collect(i);
+      if (this.round.catches(was, flight)) this.catchParcel();
+    }
     if (event?.type === "bounce") {
       const s = this.round.surfaces[event.surface]!;
       if (s.bouncy) sound.boing();
@@ -363,13 +487,14 @@ export class GameScene extends Phaser.Scene {
     if (has(view.kind, "rocket")) view.burn(flight.ticks <= FLIGHT.ROCKET_BURN);
     if (has(view.kind, "glide")) view.glide(flight.vy > 0 && flight.sliding === null, flight.steer);
     else if (this.level.steerable) view.tilt(flight.steer * 0.14);
-    this.offscreen.setVisible(flight.y < -10).setX(Phaser.Math.Clamp(flight.x, 20, WORLD.WIDTH - 20));
+    const seen = toScreen(this, flight);
+    this.offscreen.setVisible(seen.y < -10).setX(Phaser.Math.Clamp(seen.x, 20, WORLD.WIDTH - 20));
   }
 
   /** Which way the player is steering: arrow keys, or holding to one side of the pup. */
   private steering(x: number): number {
     const p = this.input.activePointer;
-    if (p.isDown && Math.abs(p.worldX - x) > 14) return Math.sign(p.worldX - x);
+    if (p.isDown && Math.abs(pointerIn(this, p).x - x) > 14) return Math.sign(pointerIn(this, p).x - x);
     const down = (keys?: Phaser.Input.Keyboard.Key[]) => Number(keys?.some((k) => k.isDown) ?? false);
     return down(this.keys?.right) - down(this.keys?.left);
   }
@@ -378,7 +503,7 @@ export class GameScene extends Phaser.Scene {
   private collect(i: number) {
     const n = this.round.dust.size;
     sound.dust(n);
-    const g = this.add.graphics({ ...this.round.specks[i]! }).setDepth(31);
+    const g = onScreen(this, () => this.add.graphics({ ...toScreen(this, this.round.specks[i]!) }).setDepth(31));
     drawSpeck(g, 0, 0, 12);
     this.tweens.add({
       targets: g, x: 222, y: 88, scale: 0.8, duration: 520, ease: "Sine.in",
@@ -387,6 +512,43 @@ export class GameScene extends Phaser.Scene {
         this.showDust();
       },
     });
+  }
+
+  /** Puts the item this level hides in place, unless the player has caught it before. */
+  private hideParcel() {
+    const { find } = this.level;
+    if (!find || this.test || caught(find)) this.round.parcel = null;
+    const at = this.round.parcel;
+    if (!find || !at) return;
+    const view = this.add.graphics({ ...at }).setDepth(2.6);
+    drawBox(view, look().box);
+    this.tweens.add({ targets: view, y: at.y - 6, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.tweens.add({ targets: view, rotation: { from: -0.09, to: 0.09 }, duration: 1700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.parcel = { id: find, view };
+  }
+
+  /** It is the player's at once, whether or not the level is won. */
+  private catchParcel() {
+    const { id, view } = this.parcel!;
+    const isNew = !discovered(id);
+    this.parcel = null;
+    view.destroy();
+    keepFind(id);
+    sound.buy();
+    this.showItem(id, isNew ? "New item!" : "Another one!");
+  }
+
+  /** The level waits until this is closed. */
+  private showItem(id: ItemId, title: string) {
+    this.hideCard();
+    this.meeting = true;
+    this.launcher.pause(true);
+    onScreen(this, () => showFound(this, item(id), title, (toKit) => {
+      this.meeting = false;
+      this.launcher.pause(false);
+      this.drawKit();
+      if (toKit) this.bag.show(id);
+    }));
   }
 
   private showDust() {
@@ -402,8 +564,7 @@ export class GameScene extends Phaser.Scene {
 
   private showClock() {
     const { hug, stage } = this.round;
-    const left = [["Big hug", hug], ["Time freeze", stage.frozen]] as const;
-    this.clock.setText(this.round.status === "won" ? "" : left.flatMap(([name, t]) => (t > 0 ? [`${name}: ${Math.ceil(t / 60)}`] : [])).join("   "));
+    this.clock.setText(this.round.status === "won" ? "" : [...(hug ? ["Big hug: long links"] : []), ...(stage.frozen > 0 ? [`Time freeze: ${Math.ceil(stage.frozen / 60)}`] : [])].join("   "));
     this.frost.setVisible(stage.frozen > 0);
   }
 
@@ -412,7 +573,7 @@ export class GameScene extends Phaser.Scene {
     const { round } = this;
     if (round.status !== "playing") return;
     if (boost) {
-      if (!this.launcher.loaded) return this.flash("Wait until the next pup is in the slingshot.");
+      if (!this.launcher.loaded) return this.flash("Wait until the next pup is ready to launch.");
       const worn = round.queue[0]!.boost;
       if (worn && !this.trying) return this.flash("This pup is already wearing something.");
       if (round.queue[0]!.special === boost) return this.flash("This pup can already do that.");
@@ -440,6 +601,7 @@ export class GameScene extends Phaser.Scene {
       if (!kinds.length) return this.flash("Nobody is dizzy right now.");
       sound.revive();
       const wasOut = this.banner !== null;
+      if (wasOut) recover([this.lineup.holder, ...this.launcher.crew]);
       this.banner?.destroy();
       this.banner = null;
       this.dizzy.forEach((view, i) => {
@@ -448,6 +610,7 @@ export class GameScene extends Phaser.Scene {
         this.lineup.rejoin(view);
       });
       this.dizzy = [];
+      this.showRoster();
       this.updateCounter();
       if (wasOut) this.time.delayedCall(900, () => this.loadNextPup());
     }
@@ -457,6 +620,7 @@ export class GameScene extends Phaser.Scene {
       sound.freeze();
     }
     if (id === "hug") {
+      if (round.hug) return this.flash("Links already stretch further on this level.");
       round.bigHug();
       sound.hug();
       this.catchUp(0);
@@ -474,9 +638,9 @@ export class GameScene extends Phaser.Scene {
   private startBridge() {
     this.launcher.pause(true);
     const ghost = this.add.graphics().setDepth(8);
-    this.placing = { at: { x: WORLD.WIDTH / 2, y: 450 }, ghost, armed: false };
+    this.placing = { at: { x: WORLD.WIDTH / 2, y: under(this.level, 450) }, ghost, armed: false };
     this.moveBridge(this.placing.at);
-    this.flash("Tap where the bridge should go. Press Bag to cancel.", 0);
+    this.flash("Tap where the bridge should go. Press Kit to cancel.", 0);
   }
 
   private moveBridge(at: Vec) {
@@ -497,7 +661,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private listenForBridge() {
-    const at = (p: Phaser.Input.Pointer) => ({ x: p.worldX, y: p.worldY });
+    const at = (p: Phaser.Input.Pointer) => pointerIn(this, p);
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.moveBridge(at(p)));
     this.input.on("pointerdown", (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (!this.placing || over.length) return;
@@ -526,17 +690,19 @@ export class GameScene extends Phaser.Scene {
       this.hideCard();
       // Holding steers some pups in the air, and tapping one that has landed lets it roam.
       const id = this.pupUnder(p);
-      const theirs = id !== null && !this.round.pup(id).asleep;
+      const theirs = id !== null && !isGoal(id) && !this.round.pup(id).asleep;
       const steers = this.flying && (this.level.steerable || has(this.flying.view.kind, "glide"));
-      this.press = over.length || this.busy || this.round.status !== "playing" || theirs || steers ? null : { pointer: p.id, at: { x: p.worldX, y: p.worldY } };
+      this.press = over.length || this.busy || this.round.status !== "playing" || theirs || steers ? null : { pointer: p.id, at: pointerIn(this, p) };
     });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (this.press?.pointer === p.id && dist(this.press.at, { x: p.worldX, y: p.worldY }) >= LAUNCH.MIN_PULL) this.press = null;
+      if (this.press?.pointer === p.id && dist(this.press.at, pointerIn(this, p)) >= LAUNCH.MIN_PULL) this.press = null;
     });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       const { press } = this;
       this.press = null;
-      if (press?.pointer !== p.id || dist(press.at, { x: p.worldX, y: p.worldY }) >= LAUNCH.MIN_PULL) return;
+      if (press?.pointer !== p.id || dist(press.at, pointerIn(this, p)) >= LAUNCH.MIN_PULL) return;
+      const waiting = this.waitingUnder(p);
+      if (waiting > 0) return this.choose(waiting);
       const about = explain(this.round, press.at, p.wasTouch ? 20 : 10);
       if (about) this.card = new InfoCard(this, about);
     });
@@ -551,6 +717,7 @@ export class GameScene extends Phaser.Scene {
     const s = this.round.surfaces[surface]!;
     if (s.type === "home") {
       this.round.rejoin(view.kind);
+      this.showRoster();
       this.updateCounter();
       this.lineup.rejoin(view);
       sound.land();
@@ -567,6 +734,7 @@ export class GameScene extends Phaser.Scene {
     const doors = this.round.surfaces.filter((d) => d.open).length;
     const id = this.round.land(at.x, at.y, surface, view.kind);
     if (this.round.surfaces.filter((d) => d.open).length > doors) sound.door();
+    view.part();
     this.views.set(id, view);
     for (const p of this.round.pups) if (!this.views.has(p.id)) this.addView(p.id, view);
     const wait = this.catchUp(id);
@@ -604,7 +772,7 @@ export class GameScene extends Phaser.Scene {
   /** The landed pup under a pointer, if any. */
   private pupUnder(p: Phaser.Input.Pointer): number | null {
     if (this.flying || this.busy || this.round.status !== "playing") return null;
-    const at = { x: p.worldX, y: p.worldY };
+    const at = pointerIn(this, p);
     let best: number | null = null;
     let nearest = p.wasTouch ? GRAB.touch : GRAB.mouse;
     for (const [id, view] of this.views) {
@@ -623,7 +791,7 @@ export class GameScene extends Phaser.Scene {
         this.views.get(id)!.struggle();
         return;
       }
-      this.drag = { id, pointer: p.id, from: { x: p.worldX, y: p.worldY }, moved: false };
+      this.drag = { id, pointer: p.id, from: pointerIn(this, p), moved: false };
       this.launcher.pause(true);
       this.views.get(id)!.setDepth(9);
       this.views.get(id)!.chirp({ pitch: 1.1 });
@@ -631,12 +799,12 @@ export class GameScene extends Phaser.Scene {
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       if (!this.drag) {
         const under = p.wasTouch ? null : this.pupUnder(p);
-        this.input.setDefaultCursor(under === null ? "default" : this.round.canDrag(under) ? "grab" : "not-allowed");
+        this.input.setDefaultCursor(under === null ? !p.wasTouch && this.waitingUnder(p) > 0 ? "pointer" : "default" : this.round.canDrag(under) ? "grab" : "not-allowed");
         return;
       }
       const { id, pointer, from } = this.drag;
       if (p.id !== pointer) return;
-      const to = { x: p.worldX, y: p.worldY };
+      const to = pointerIn(this, p);
       if (!this.drag.moved && dist(from, to) < 6) return;
       this.drag.moved = true;
       this.input.setDefaultCursor("grabbing");
@@ -693,7 +861,7 @@ export class GameScene extends Phaser.Scene {
 
   private miss(view: PupView, whirled: boolean, at: Vec) {
     this.round.miss(view.kind);
-    this.lineup.feel("hide");
+    this.lineup.react("coverFace");
     this.updateCounter();
     if (whirled) {
       sound.whirl();
@@ -714,22 +882,28 @@ export class GameScene extends Phaser.Scene {
     this.banner?.destroy();
     if (this.bag.open) this.bag.hide();
     const had = totalStars();
+    const wereOpen = openWorlds();
+    const before = shipCrew();
+    // Sorts of pup nobody had found until now
+    const joined = this.test || this.world!.id !== CREW_WORLD ? [] : [...new Set(this.level.goals.filter(({ crew, part }) => crew && !part).map(jobOf))].filter((job) => !before.back(job));
     if (!this.test) {
       recordStars(this.level.name, this.round.stars);
       countTry(this.level.name, true);
     }
     const fresh = newlyUnlocked(had, totalStars());
+    const opened = openWorlds().filter((name) => !wereOpen.includes(name));
     const parts = this.level.goals.flatMap(({ part }) => part ?? []);
     const complete = !this.test && parts.length > 0 && keepParts(parts);
     const dust = this.test ? 0 : this.round.dust.size;
     addDust(dust);
-    // A light runs along the line to every sleeping pup, and each pup cheers as it passes.
+    // A light runs along the line to everyone rescued, and each pup starts to dance as it passes.
     this.wonAt = this.time.now;
+    recover([this.lineup.holder, ...this.launcher.crew]);
     this.lineup.feel("party");
     this.launcher.feel("party");
     const paths = this.round.paths();
     const order = new Map(paths.flatMap((path) => path.map((id, i) => [id, i] as const)));
-    for (const [id, i] of order) this.views.get(id)?.cheer(i * LIGHT_STEP);
+    for (const [id, i] of order) if (!isGoal(id)) this.views.get(id)?.feel("party", i * LIGHT_STEP);
     paths.forEach((path, i) => this.time.delayedCall((path.length - 1) * LIGHT_STEP, () => {
       this.goals[i]!.rescue();
       this.goals[i]!.chirp({ pitch: 1.2 });
@@ -738,37 +912,44 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(arrives, () => sound.win());
     this.time.delayedCall(arrives + 1500, () => {
       const last = this.world?.entries.at(-1)?.id === entries()[this.index]?.id;
-      const saved = this.round.remaining;
-      const note = this.round.newBubbles
-        ? "Finish before the bubble runs out for three stars"
-        : this.round.stars === 3
-        ? `${saved} ${saved === 1 ? "helmet" : "helmets"} to spare`
-        : `Use ${this.level.par} helmets or fewer for three stars`;
+      // What cost a star is for the player to work out
+      const note = this.round.stars === 3 ? ["Everything, with the fewest pups"] : [];
       const found = parts.length > 1 ? `${parts.length} parts found!` : parts.length ? `${PARTS[parts[0]!].name} found!` : "";
-      const lines = [note, ...(parts.length && !this.test ? [`${foundParts().size} of ${PART_IDS.length} ship parts`] : []), ...(dust ? [`+${dust} stardust`] : [])];
-      this.showPanel(this.test ? "It works!" : found ? found : last ? `${this.world!.name} rescued!` : paths.length > 1 ? "Pups rescued!" : "Pup rescued!", lines.join("\n"), this.round.stars, this.test
+      const crew = !this.test && this.world?.id === CREW_WORLD ? shipCrew() : null;
+      const reunited = crew && crew.found >= crew.all && before.found < crew.all;
+      const lines = [...note, ...(crew ? [`${crew.found} of ${crew.all} of the crew found`] : []), ...(parts.length && !this.test ? [`${foundParts().size} of ${PART_IDS.length} ship parts`] : []), ...(dust ? [`+${dust} stardust`] : [])];
+      onScreen(this, () => this.showPanel(this.test ? "It works!" : found ? found : reunited ? "The whole crew is back!" : last ? `${this.world!.name} rescued!` : crew ? "Crew recovered!" : paths.length > 1 ? "Pups rescued!" : "Pup rescued!", lines.join("\n"), this.round.stars, this.test
         ? ["Keep building", () => this.scene.start("BuilderScene")]
         : complete
         ? ["Take off!", () => this.scene.start("StoryScene", { act: "launch" })]
         : last
-        ? ["Levels", () => this.scene.start("MenuScene")]
-        : ["Next level", () => this.scene.start("GameScene", { index: this.index + 1 })]);
-      if (fresh.length) label(this, WORLD.WIDTH / 2, 742, `New in the shop: ${fresh.join(", ")}`, 20, "#ffd700").setDepth(51);
+        ? ["Acts", () => this.scene.start("MenuScene", { index: true })]
+        : ["Next level", () => this.scene.start("GameScene", { index: this.index + 1 })]));
+      const news = [...(joined.length ? [`New crew: ${joined.join(" and ")}!${last ? "" : " Ready to help in the next level."}`] : []), ...opened.map((name) => `${name} is open!`), ...(fresh.length ? [`New in the shop: ${fresh.join(", ")}`] : [])];
+      if (news.length) onScreen(this, () => label(this, WORLD.WIDTH / 2, 760, news.join("\n"), 22, "#ffd700").setOrigin(0.5, 0).setWordWrapWidth(540).setStroke("#0a0a1e", 5).setDepth(51));
     });
   }
 
-  /** Out of helmets, but dragging might still close the gap, so don't end it. */
+  /** Nobody left to launch, but dragging might still close the gap, so don't end it. */
   private showBanner() {
     if (this.banner) return;
     sound.fail();
     if (!this.counted && !this.test) countTry(this.level.name);
     this.counted = true;
+    this.hint?.destroy();
+    this.hint = null;
+    despair([this.lineup.holder, ...this.launcher.crew]);
+    onScreen(this, () => this.addBanner());
+  }
+
+  private addBanner() {
     const more = Math.max(1, Math.ceil(this.round.gap() / REACH));
     const g = this.add.graphics();
-    panel(g, 540, 120);
-    const text = label(this, -250, 0, `Out of helmets, about ${more} short. Drag pups, use your bag, or`, 21).setOrigin(0, 0.5).setAlign("left").setWordWrapWidth(310);
+    panel(g, 540, 130);
+    const title = label(this, -250, -34, "Out of Pups to launch", 30, "#ffb27a").setOrigin(0, 0.5);
+    const text = label(this, -250, 18, `About ${more} short. Drag pups, use your kit, or try again.`, 19).setOrigin(0, 0.5).setAlign("left").setWordWrapWidth(320);
     this.banner = this.add
-      .container(WORLD.WIDTH / 2, 200, [g, text, button(this, 170, 0, 150, 54, "Try again", () => this.restart(), true)])
+      .container(WORLD.WIDTH / 2, 200, [g, title, text, button(this, 178, 14, 150, 54, "Try again", () => this.restart(), true)])
       .setDepth(40);
   }
 
@@ -781,65 +962,84 @@ export class GameScene extends Phaser.Scene {
     const cy = WORLD.HEIGHT / 2 - 30;
     const g = this.add.graphics();
     g.fillStyle(0x05051a, 0.6).fillRect(-cx - 200, -cy - 200, WORLD.WIDTH + 400, WORLD.HEIGHT + 400);
-    panel(g, 480, 310);
-    const box = this.add.container(cx, cy, [g, label(this, 0, -105, title, Math.min(42, 800 / title.length), "#a6ee6c")]).setDepth(50);
+    // Taller for a longer note
+    const more = Math.max(0, note.split("\n").length - 2) * 13;
+    panel(g, 480, 310 + more * 2);
+    const box = this.add.container(cx, cy, [g, label(this, 0, -105 - more, title, Math.min(42, 800 / title.length), "#a6ee6c")]).setDepth(50);
     box.add(label(this, 0, 38, note, 19, "#d6dcff").setWordWrapWidth(430));
 
     for (let i = 0; i < 3; i++) {
-      const star = this.add.graphics({ x: (i - 1) * 80, y: -32 });
+      const star = this.add.graphics({ x: (i - 1) * 80, y: -32 - more });
       star.fillStyle(i < stars ? COLORS.STAR : 0x000000, i < stars ? 1 : 0.35);
       starShape(star, 0, 0, 34);
       box.add(star);
       if (i < stars) this.tweens.add({ targets: star, scale: { from: 0, to: 1 }, duration: 320, delay: 150 + i * 160, ease: "Back.out" });
     }
-    box.add(button(this, -110, 98, 180, 54, "Play again", () => this.restart()));
-    box.add(button(this, 110, 98, 180, 54, main[0], main[1], true));
+    box.add(button(this, -110, 98 + more, 180, 54, "Play again", () => this.restart()));
+    box.add(button(this, 110, 98 + more, 180, 54, main[0], main[1], true));
   }
 
   private createHud() {
-    button(this, 56, 34, 92, 44, this.test ? "Builder" : "Levels", () => this.scene.start(this.test ? "BuilderScene" : "MenuScene")).setDepth(30);
+    button(this, 56, 34, 92, 44, this.test ? "Builder" : "Back", () => this.scene.start(this.test ? "BuilderScene" : "MenuScene")).setDepth(30);
+    const cog = button(this, COG.x, COG.y, 42, 44, "", () => this.openSettings()).setDepth(30);
+    const teeth = this.add.graphics();
+    drawCog(teeth, 0, 0, 14);
+    cog.addAt(teeth, 1);
     label(this, WORLD.WIDTH / 2, 34, this.test ? this.level.name || "New level" : `${this.world!.entries.findIndex(({ id }) => id === entries()[this.index]!.id) + 1}. ${this.level.name}`, 25, "#e8f7cf").setDepth(30);
-    button(this, WORLD.WIDTH - 60, 34, 100, 44, "Restart", () => this.restart()).setDepth(30);
     drawHelmet(this.add.graphics().setDepth(30), 30, 87, 14, this.level.steerable, true);
     this.counter = label(this, 52, 88, "", 27, "#ffb27a").setOrigin(0, 0.5).setDepth(30);
     this.updateCounter();
-    this.about = label(this, WORLD.WIDTH / 2, 128, "", 18, "#a6ee6c").setDepth(30);
-    if (this.level.bubble) this.timer = label(this, this.level.goals[0]!.x, this.level.goals[0]!.y - 78, "", 22, "#dff4ff").setDepth(30);
-    this.clock = label(this, WORLD.WIDTH / 2, 234, "", 21, "#a9e8ff").setDepth(30);
+    this.about = label(this, WORLD.WIDTH / 2, this.types.length > 1 ? 194 : 128, "", 18, "#a6ee6c").setDepth(30);
+    if (this.level.bubble) this.timer = label(this, toScreen(this, this.level.goals[0]!).x, toScreen(this, this.level.goals[0]!).y - 78, "", 22, "#dff4ff").setDepth(30);
+    this.clock = label(this, WORLD.WIDTH / 2, this.types.length > 1 ? 284 : 234, "", 21, "#a9e8ff").setDepth(30);
     this.dustText = dustLabel(this, 222, 88, "", 22).setDepth(30).getData("text") as Phaser.GameObjects.Text;
     this.showDust();
+    const had = new Set(ITEMS.flatMap(({ id }) => (discovered(id) ? [id] : [])));
     const gift = this.resumed || this.test ? null : claimGift(this.level.name);
-    if (gift) {
-      this.flash(`A present for trying again: ${item(gift).name}. It is in your bag.`, 6000);
+    if (gift && !had.has(gift)) this.present = gift;
+    else if (gift) {
+      this.flash(`A present for trying again: ${item(gift).name}. It is in your kit.`, 6000);
       sound.buy();
     } else if (this.level.hint && !this.resumed) this.hint = this.say(this.level.hint);
-    this.bag = new Bag(this, () => (this.trying ? item(this.trying).boost : undefined), (it) => this.use(it), (open) => this.launcher.pause(open || this.placing !== null || this.round.status !== "playing"));
-    const openBag = () => {
-      if (this.placing) this.endBridge();
-      else if (this.bag.open) this.bag.hide();
-      else if (this.round.status === "playing" && !this.drag && !this.launcher.aiming) this.bag.show();
+    // Everyone can see where pups will land in the first act
+    const free = this.test !== null || this.world!.id === worlds()[0]!.id || unlocked("trace");
+    this.launcher.trace = free && load("trace", true) && (this.test !== null || this.world!.id === worlds()[0]!.id || perkOn("trace"));
+    const setTrace = () => {
+      this.launcher.setTrace(!this.launcher.trace);
+      setPerk("trace", this.launcher.trace);
     };
-    button(this, WORLD.WIDTH - 55, 90, 90, 44, "Bag", openBag, ITEMS.some(({ id }) => owned(id) > 0)).setDepth(61);
-    this.input.keyboard?.on("keydown-B", openBag);
+    const trace = () => ({ on: this.launcher.trace, free });
+    this.bag = new Bag(this, () => (this.trying ? item(this.trying).boost : undefined), (it) => this.use(it), (open) => {
+      this.launcher.pause(open || this.placing !== null || this.round.status !== "playing");
+      this.drawKit();
+    }, trace, setTrace);
+    this.drawKit();
+    this.input.keyboard?.on("keydown-K", () => this.openKit());
+    this.input.keyboard?.on("keydown-T", () => free && setTrace());
     if (this.input.keyboard) {
       const key = (k: string) => this.input.keyboard!.addKey(k, false);
       this.keys = { left: [key("LEFT"), key("A")], right: [key("RIGHT"), key("D")] };
     }
+  }
 
-    const free = this.test !== null || this.index < FREE_TRACE || unlocked("trace");
-    const traceText = () => (!free ? "Trace: locked" : this.launcher.trace ? "Trace: on" : "Trace: off");
-    const toggle = () => {
-      if (!free) {
-        this.flash(`The landing trace unlocks at ${PERKS.find((p) => p.id === "trace")!.stars} stars. You have ${totalStars()}.`);
-        return;
-      }
-      this.launcher.setTrace(!this.launcher.trace);
-      save("trace", this.launcher.trace);
-      (trace.getData("caption") as Phaser.GameObjects.Text).setText(traceText());
-    };
-    this.launcher.trace = free && load("trace", true) && (this.test !== null || this.index < FREE_TRACE || perkOn("trace"));
-    const trace = button(this, WORLD.WIDTH - 180, 90, 140, 44, traceText(), toggle).setDepth(30);
-    this.input.keyboard?.on("keydown-T", toggle);
+  /** The level waits underneath until the settings are closed. */
+  private openSettings() {
+    this.scene.launch("SettingsScene", { over: "GameScene" });
+    this.scene.bringToTop("SettingsScene");
+    this.scene.pause();
+  }
+
+  private openKit() {
+    if (this.meeting) return;
+    if (this.placing) this.endBridge();
+    else if (this.bag.open) this.bag.hide();
+    else if (this.round.status === "playing" && !this.drag && !this.launcher.aiming) this.bag.show();
+  }
+
+  /** The button for the kit, which stands out when there is something in it. */
+  private drawKit() {
+    this.kit?.destroy();
+    this.kit = onScreen(this, () => button(this, KIT.x, KIT.y, 90, 44, "Kit", () => this.openKit(), ITEMS.some(({ id }) => owned(id) > 0)).setDepth(59));
   }
 
   private updateCounter() {
@@ -848,11 +1048,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Where things are on screen, which lags the rules while pups walk. */
-  private spot(id: number): Vec & { color: number } {
+  private spot(id: number): Vec & { color: number; skin?: number; under: Vec } {
     if (id === ORIGIN) return this.lineup.front;
-    if (isGoal(id)) return this.goals[this.round.goalIds.indexOf(id)]!.torso;
+    if (isGoal(id)) {
+      const goal = this.goals[this.round.goalIds.indexOf(id)]!;
+      return { ...goal.torso, under: goal.under };
+    }
     const v = this.views.get(id)!;
-    return { ...v.torso, color: v.color };
+    return { ...v.torso, under: v.under, color: v.color, skin: v.skin };
   }
 
   /**
@@ -868,7 +1071,7 @@ export class GameScene extends Phaser.Scene {
     const fromOrigin = this.round.group(ORIGIN);
     const { goalIds } = this.round;
     const fromGoal = new Set(goalIds.flatMap((id) => [...this.round.group(id)]));
-    for (const id of [ORIGIN, ...goalIds, ...this.views.keys()]) {
+    for (const id of new Set([ORIGIN, ...goalIds, ...this.views.keys()])) {
       const p = id === ORIGIN ? this.level.origin : this.spot(id);
       const color = fromOrigin.has(id) ? COLORS.ORIGIN : fromGoal.has(id) ? COLORS.GOAL : 0xb8c4ff;
       const reach = this.round.reachOf(id);
@@ -894,14 +1097,14 @@ export class GameScene extends Phaser.Scene {
     const walks = dist(rest, end) > 12;
     const walk = hangs(after.surfaces[target.surface]!) ? "climb" : "walk";
 
-    g.lineStyle(3, color, 0.9).strokeCircle(rest.x, rest.y, 16);
-    if (walks) g.fillStyle(color, 0.25).fillCircle(end.x, end.y, 16);
+    g.lineStyle(2.5, color, 0.9).strokeCircle(rest.x, rest.y, 13);
+    if (walks) g.fillStyle(color, 0.25).fillCircle(end.x, end.y, 13);
     for (const id of links) {
       const p = after.at(id);
       const length = dist(end, p);
-      for (let d = 22 + ((time / 40) % 14); d < length - 18; d += 14) {
+      for (let d = 16 + ((time / 40) % 10); d < length - 14; d += 10) {
         const at = (n: number) => [end.x + ((p.x - end.x) * n) / length, end.y + ((p.y - end.y) * n) / length] as const;
-        g.lineStyle(3, color, 0.9).lineBetween(...at(d), ...at(Math.min(d + 7, length)));
+        g.lineStyle(3, color, 0.9).lineBetween(...at(d), ...at(Math.min(d + 5, length)));
       }
     }
     const text = after.status === "won" ? goalIds.length > 1 ? "Reaches them all!" : `Reaches ${this.goals[0]!.called}!` : !links.length ? "Out of reach" : walks ? `Will ${walk} and link` : "Will link";
@@ -909,10 +1112,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showTip(text: string, at: Vec, color: string) {
+    const { x, y } = toScreen(this, at);
     this.tip
       .setText(text)
       .setColor(color)
-      .setPosition(Phaser.Math.Clamp(at.x, 90, WORLD.WIDTH - 90), at.y - 44)
+      .setPosition(Phaser.Math.Clamp(x, 90, WORLD.WIDTH - 90), y - 44 * viewOf(this).zoom)
       .setVisible(true);
   }
 
@@ -921,30 +1125,11 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     const now = this.time.now;
     for (const { link, from } of this.shown.values()) {
-      const grown = Phaser.Math.Clamp((now - from) / LINK_GROW, 0, 1);
-      if (grown === 0) continue;
+      if (now <= from) continue;
       const [a, b] = [this.spot(link[0]), this.spot(link[1])];
-      // Sleeping pups hardly reach out, so whoever links to one does most of the work.
       const arm = (id: number) => this.goals[this.round.goalIds.indexOf(id)]!.arm;
       const meet = isGoal(link[0]) ? arm(link[0]) : isGoal(link[1]) ? 1 - arm(link[1]) : 0.5;
-      const length = Math.max(1, dist(a, b));
-      const across = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
-      // Each side reaches out a tentacle and they grip in the middle.
-      for (const [id, p, q, side, share] of [[link[0], a, b, 1, meet], [link[1], b, a, -1, 1 - meet]] as const) {
-        if (!share) continue;
-        const far = (share + 0.03) * grown;
-        const sway = (side * 12 + Math.sin(time / 300 + link[0] + link[1]) * 5) * Math.min(1, share * 2);
-        const tip = { x: p.x + (q.x - p.x) * far, y: p.y + (q.y - p.y) * far };
-        const bend = { x: (p.x + tip.x) / 2 + across.x * sway, y: (p.y + tip.y) / 2 + across.y * sway };
-        drawTentacle(g, p, bend, tip, p.color, isGoal(id) ? 7 : 8.5, 4.5, true, COLORS.GLORP);
-      }
-      // Slime drips from where they grip.
-      const fall = ((now + link[0] * 700 + link[1] * 1100) % 2600) / 900;
-      if (grown === 1 && fall < 1) drop(g, a.x + (b.x - a.x) * meet, a.y + (b.y - a.y) * meet + 5 + fall * fall * 46, 2.6, COLORS.SLIME, 1 - fall);
-      const flash = Phaser.Math.Clamp(1 - (now - from - LINK_GROW) / 350, 0, 1);
-      if (grown === 1 && flash > 0) {
-        g.fillStyle(0xffffff, flash * 0.8).fillCircle(a.x + (b.x - a.x) * meet, a.y + (b.y - a.y) * meet, 8 + (1 - flash) * 18);
-      }
+      drawLink(g, { ...a, thick: isGoal(link[0]) ? 3 : 3.4 }, { ...b, thick: isGoal(link[1]) ? 3 : 3.4 }, { meet, age: now - from, time, beat: link[0] * 700 + link[1] * 1100 });
     }
 
     if (this.wonAt === null) return;
@@ -960,6 +1145,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 }
+
+/** Only the position of something. */
+const where = ({ x, y }: Vec): Vec => ({ x, y });
 
 /** A slimy box round 0,0 for messages. */
 function panel(g: Phaser.GameObjects.Graphics, w: number, h: number) {

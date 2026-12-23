@@ -8,18 +8,25 @@
  * show and say as well as what they do. `test/rules.test.ts` counts the pups.
  */
 
-import type { PupKind, Special, SurfaceDef } from "./types.ts";
+import type { LevelData, PupKind, Special, SurfaceDef } from "./types.ts";
 
 /** Tuning shared by the game, the aim preview and the level checker. */
 export const WORLD = { WIDTH: 600, HEIGHT: 1100, GROUND_Y: 1070 };
+/** The left and right side of a level. */
+export const sidesOf = ({ sides }: Pick<LevelData, "sides">): [number, number] => sides ?? [0, WORLD.WIDTH];
+/** The highest place in a level that is `y` or more down the screen, below the buttons and words at the top. */
+export const under = (level: Pick<LevelData, "sides">, y: number) => {
+  const [left, right] = sidesOf(level);
+  return WORLD.HEIGHT - ((WORLD.HEIGHT - y) * (right - left)) / WORLD.WIDTH;
+};
 
 /** The bottom of every level: a short sling standing on the ground, with the lineup to the right of it. */
 export const BASE = {
   LAUNCHER: { x: 300, y: 1015 },
   /** Half the width of the mat under the sling. */
   GAP: 40,
-  /** The body of the pup at the front of the lineup. */
-  ORIGIN: { x: 376, y: 1045 },
+  /** The body of the pup who holds the first link, up on a block next to the sling. */
+  ORIGIN: { x: 376, y: 1009 },
 };
 
 export const PUP = {
@@ -28,12 +35,17 @@ export const PUP = {
   LIFT: 13,
 };
 
-/** How far a tentacle stretches: anything this close links up. */
-export const REACH = 160;
-export const LONG_REACH = 240;
-export const MEGA_REACH = 320;
+/**
+ * How far apart two pups can be and still link. Each stretches one tentacle to the
+ * middle, so none gets much longer than the ones it stands on.
+ */
+export const REACH = 66;
+export const LONG_REACH = 100;
+export const MEGA_REACH = 132;
 /** Babies have short arms. Nobody can link to one from further away than this. */
-export const BABY_REACH = 110;
+export const BABY_REACH = 50;
+/** A piece of the ship can't reach out at all, so a pup has to get this close to hold it. */
+export const PART_REACH = 44;
 /** A big hug stretches every link by this much. */
 export const HUG_STRETCH = 1.4;
 
@@ -66,6 +78,11 @@ export const FLIGHT = {
   WALL_BOUNCE: 0.65,
   /** The cushions at the sides of the screen. */
   EDGE_BOUNCE: 0.6,
+  /** A hit slower than this doesn't bounce. Each one in a row off the same wall, or within BOUNCE_SOON ticks, has to be faster by as much again. */
+  BOUNCE_MIN: 1.2,
+  BOUNCE_SOON: 15,
+  /** Ticks a pup with no bounce left can lie on top of a wall before it tumbles off. */
+  BOUNCE_REST: 15,
   MAX_TICKS: 480,
   /** Babies: how much faster they set off, how little they slow down, and what a bounce leaves them. */
   BABY_SPEED: 1.15,
@@ -76,6 +93,8 @@ export const FLIGHT = {
   /** How far the gravity of heavy asteroids and black holes extends. */
   PULL_RANGE: 230,
   HEAVY_GRAVITY: 1.25,
+  /** How fast pups come down in space, compared with everywhere else. Speed goes with the square root of gravity. */
+  MOON_FALL: 0.5,
   /** Trampolines give at least MIN and at most MAX speed back. */
   BOUNCY_BOOST: 1.25,
   BOUNCY_MIN: 12.5,
@@ -99,5 +118,4 @@ export const TIMING = {
   /** How often pups look for a better place to stand while things move. */
   RETHINK: 30,
   FREEZE: 600,
-  HUG: 480,
 };

@@ -1,17 +1,19 @@
 {
   "name": "Heavy Rock",
-  "hint": "Heavy asteroids bend your path towards them.",
-  "helmets": 8,
-  "par": 7,
+  "hint": "A heavy asteroid bends your path towards it.",
+  "sides": [90, 580],
+  "find": "rocket",
+  "helmets": 13,
+  "par": 5,
   "goals": [
-    { "x": 200, "y": 390 }
+    { "x": 400, "y": 746 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 195, "y": 1010, "width": 110, "height": 20 },
-    { "type": "platform", "x": 115, "y": 900, "width": 100, "height": 20 },
-    { "type": "asteroid", "x": 360, "y": 815, "radius": 42, "pull": 0.4 },
-    { "type": "platform", "x": 170, "y": 685, "width": 120, "height": 20 },
-    { "type": "asteroid", "x": 390, "y": 545, "radius": 40, "pull": 0.4 },
-    { "type": "platform", "x": 200, "y": 425, "width": 140, "height": 20 }
+    { "type": "platform", "x": 390, "y": 983, "width": 100, "height": 14 },
+    { "type": "asteroid", "x": 200, "y": 850, "radius": 25, "pull": 0.4 },
+    { "type": "platform", "x": 410, "y": 932, "width": 120, "height": 14 },
+    { "type": "platform", "x": 430, "y": 880, "width": 120, "height": 14 },
+    { "type": "platform", "x": 400, "y": 829, "width": 120, "height": 14 },
+    { "type": "platform", "x": 400, "y": 778, "width": 140, "height": 14 }
   ]
 }

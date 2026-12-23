@@ -1,17 +1,17 @@
 {
   "name": "Bonk",
   "hint": "Anything pink is springy. Bounce off the walls and the sides of the screen, or go round.",
-  "helmets": 8,
-  "par": 6,
+  "sides": [60, 530],
+  "helmets": 14,
+  "par": 5,
   "goals": [
-    { "x": 450, "y": 520 }
+    { "x": 180, "y": 812 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "wall", "x": 430, "y": 800, "width": 340, "height": 24 },
-    { "type": "platform", "x": 190, "y": 875, "width": 150, "height": 20 },
-    { "type": "platform", "x": 100, "y": 755, "width": 130, "height": 20 },
-    { "type": "platform", "x": 270, "y": 670, "width": 170, "height": 20 },
-    { "type": "platform", "x": 440, "y": 555, "width": 180, "height": 20 }
+    { "type": "wall", "x": 196, "y": 917, "width": 272, "height": 24 },
+    { "type": "platform", "x": 388, "y": 978, "width": 120, "height": 14 },
+    { "type": "platform", "x": 460, "y": 919, "width": 104, "height": 14 },
+    { "type": "platform", "x": 324, "y": 887, "width": 136, "height": 14 },
+    { "type": "platform", "x": 188, "y": 844, "width": 144, "height": 14 }
   ]
 }

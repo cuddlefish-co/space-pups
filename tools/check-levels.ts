@@ -1,12 +1,23 @@
 // Proves every level can be won, and estimates how hard it is.
-//   best:  fewest helmets the search needed (it stops looking once par is met)
+//   best:  fewest helmets the search needed (it stops looking once par is met), or the way kept in
+//          levels/perfect.json if that takes fewer and still wins when it is played again
 //   bot:   win rate and average pups used by a player with shaky aim
+import { readFileSync } from "node:fs";
 import { LEVELS } from "../src/core/levels.ts";
 import { equip } from "../src/core/shop.ts";
 import { Round } from "../src/core/Round.ts";
 import type { LevelData } from "../src/core/types.ts";
 import { options, play, score } from "../src/core/sim.ts";
-import { fewest, rand, some } from "../src/core/solve.ts";
+import { fewest, rand, replay, some } from "../src/core/solve.ts";
+
+const WAYS = JSON.parse(readFileSync(new URL("../levels/perfect.json", import.meta.url), "utf8")) as Record<string, number[][]>;
+
+/** What the kept way takes, played again on the level as it is now. */
+function kept(level: LevelData): number {
+  const way = (WAYS[level.name] ?? []).map(([angle, speed, wait]) => ({ shot: { angle: angle!, speed: speed! }, wait: wait! }));
+  const r = replay(level, way);
+  return r.status === "won" ? r.used : Infinity;
+}
 
 const wobble = () => rand() + rand() - 1;
 
@@ -43,7 +54,8 @@ let ok = true;
 for (const [i, plain] of LEVELS.entries()) {
   const level = upgraded ? equip(plain, { lineup: true, steer: true }) : plain;
   if (only.length && !only.includes(i + 1)) continue;
-  const best = fewest(level);
+  const least = Math.min(fewest(level) ?? Infinity, kept(level));
+  const best = least === Infinity ? null : least;
   if (best === null || best > level.par) ok = false;
   console.log(
     `${i + 1}. ${level.name}: best ${best ?? "IMPOSSIBLE"}, par ${level.par}, given ${level.helmets}; bot ${bot(level)}`,

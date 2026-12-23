@@ -1,6 +1,6 @@
 import type { LevelData } from "./types.ts";
 import { Round } from "./Round.ts";
-import { options, play, score } from "./sim.ts";
+import { type Option, errands, options, play, score } from "./sim.ts";
 
 let seed = 7;
 /** Steady pseudo-random numbers, so a check gives the same answer each time. */
@@ -63,3 +63,63 @@ export function* solving(level: LevelData): Generator<void, number | null> {
   const best = yield* search(level);
   return best === null && quick === Infinity ? null : Math.min(quick, best ?? Infinity);
 }
+
+/**
+ * The fewest launches found that win a level with everything in it picked up, or null.
+ * It keeps the most promising rounds for each number of things still to pick up,
+ * so that neither the links nor the stardust are left too late.
+ */
+export function* perfecting(level: LevelData, width = 5): Generator<void, Option[] | null> {
+  type Try = { r: Round; way: Option[] };
+  const left = ({ r }: Try) => r.specks.length - r.dust.size + Number(r.parcel !== null);
+  const pick = (all: Try[]) => {
+    const seen = new Set<string>();
+    const kept = new Map<number, number>();
+    return all.map((t) => ({ t, s: score(t.r), n: left(t) })).sort((a, b) => a.s - b.s).filter(({ t: { r }, s, n }) => {
+      const key = [n, [...r.dust].sort().join(""), Math.round(s / 4), r.links.length].join("|");
+      if (seen.has(key) || (kept.get(n) ?? 0) >= width) return false;
+      seen.add(key);
+      kept.set(n, (kept.get(n) ?? 0) + 1);
+      return true;
+    }).map(({ t }) => t);
+  };
+  let beam: Try[] = [{ r: new Round(level), way: [] }];
+  for (let n = 1; n <= level.helmets && beam.length; n++) {
+    const next: Try[] = [];
+    // Pups that drop back in the net cost nothing, so a round can gain some of those first
+    for (let i = 0; i < beam.length; i++) {
+      const at = beam[i]!;
+      for (const o of errands(at.r)) {
+        const r = play(at.r, o.shot, o.wait);
+        const t = { r, way: [...at.way, o] };
+        yield;
+        if (r.status === "won") {
+          // A bubble that ran out costs a star
+          if (r.gathered && !r.newBubbles) return t.way;
+        } else if (r.used > at.r.used) next.push(t);
+        else if (left(t) < left(at) && beam.length < 60) beam.push(t);
+      }
+    }
+    beam = pick(next);
+  }
+  return null;
+}
+
+/** The same without pausing. */
+export function perfect(level: LevelData, width?: number): Option[] | null {
+  const work = perfecting(level, width);
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
+}
+
+/** Both answers for the level builder: helmets to win, and helmets to win with everything. */
+export function* checking(level: LevelData): Generator<void, { best: number | null; perfect: number | null }> {
+  const best = yield* solving(level);
+  const way = best === null ? null : yield* perfecting(level);
+  return { best, perfect: way && replay(level, way).used };
+}
+
+/** A whole game, launch by launch. */
+export const replay = (level: LevelData, way: Option[]): Round => way.reduce((r, { shot, wait }) => play(r, shot, wait), new Round(level));

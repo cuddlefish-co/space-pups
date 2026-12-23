@@ -1,22 +1,27 @@
 {
   "name": "The Drain",
   "hint": "Somebody pulled the plug. Touch the whirlpool and you get a dizzy ride down.",
-  "helmets": 6,
-  "par": 5,
+  "helmets": 15,
+  "par": 9,
   "goals": [
-    { "x": 340, "y": 410 },
-    { "x": 70, "y": 430 }
+    { "x": 260, "y": 653 },
+    { "x": 530, "y": 663 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "platform", "x": 370, "y": 835, "width": 130, "height": 20 },
-    { "type": "platform", "x": 180, "y": 720, "width": 130, "height": 20 },
-    { "type": "asteroid", "x": 200, "y": 575, "radius": 38 },
-    { "type": "platform", "x": 360, "y": 445, "width": 130, "height": 20 },
-    { "type": "platform", "x": 80, "y": 465, "width": 120, "height": 20 }
+    { "type": "asteroid", "x": 400, "y": 982, "radius": 23 },
+    { "type": "platform", "x": 230, "y": 904, "width": 130, "height": 14 },
+    { "type": "platform", "x": 420, "y": 839, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 400, "y": 757, "radius": 23 },
+    { "type": "platform", "x": 240, "y": 685, "width": 130, "height": 14 },
+    { "type": "platform", "x": 520, "y": 695, "width": 120, "height": 14 },
+    { "type": "platform", "x": 440, "y": 904, "width": 80, "height": 14 },
+    { "type": "platform", "x": 310, "y": 746, "width": 80, "height": 14 },
+    { "type": "platform", "x": 532, "y": 886, "width": 80, "height": 14 },
+    { "type": "platform", "x": 476, "y": 742, "width": 80, "height": 14 },
+    { "type": "platform", "x": 212, "y": 736, "width": 80, "height": 14 }
   ],
   "holes": [
-    { "x": 470, "y": 645, "radius": 24, "pull": 0.45 }
+    { "x": 130, "y": 784, "radius": 24, "pull": 0.45 }
   ],
   "gravity": { "x": 0, "y": 0.32 }
 }

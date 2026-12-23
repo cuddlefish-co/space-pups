@@ -199,7 +199,7 @@ const ambience = ({ swells, pads }: Ambience): Track => (out, start) => {
   };
 };
 
-const TRACKS = {
+export const TRACKS = {
   theme,
   themeLoud,
   ...SONGS,
@@ -280,6 +280,13 @@ export function playMusic(name: TrackName) {
       setTimeout(() => bus.disconnect(), FADE * 1000);
     },
   };
+}
+
+/** Fades out to silence, until some music is asked for again. */
+export function stopMusic() {
+  wanted = null;
+  playing?.stop();
+  playing = null;
 }
 
 onMute((muted) => {

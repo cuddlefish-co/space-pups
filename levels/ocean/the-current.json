@@ -1,18 +1,25 @@
 {
   "name": "The Current",
   "hint": "A current runs across the water. Aim into it.",
-  "gravity": { "x": 0.1, "y": 0.3 },
-  "helmets": 7,
-  "par": 6,
+  "gravity": { "x": -0.1, "y": 0.3 },
+  "helmets": 13,
+  "par": 10,
   "goals": [
-    { "x": 170, "y": 365 }
+    { "x": 430, "y": 506 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 195, "y": 1010, "width": 110, "height": 20 },
-    { "type": "platform", "x": 115, "y": 900, "width": 100, "height": 20 },
-    { "type": "asteroid", "x": 250, "y": 805, "radius": 42 },
-    { "type": "platform", "x": 430, "y": 675, "width": 140, "height": 20 },
-    { "type": "platform", "x": 230, "y": 540, "width": 140, "height": 20 },
-    { "type": "platform", "x": 180, "y": 400, "width": 150, "height": 20 }
+    { "type": "platform", "x": 405, "y": 989, "width": 110, "height": 14 },
+    { "type": "platform", "x": 485, "y": 908, "width": 100, "height": 14 },
+    { "type": "asteroid", "x": 350, "y": 832, "radius": 25 },
+    { "type": "platform", "x": 170, "y": 742, "width": 140, "height": 14 },
+    { "type": "platform", "x": 370, "y": 642, "width": 140, "height": 14 },
+    { "type": "platform", "x": 420, "y": 538, "width": 150, "height": 14 },
+    { "type": "platform", "x": 390, "y": 737, "width": 80, "height": 14 },
+    { "type": "platform", "x": 500, "y": 680, "width": 80, "height": 14 },
+    { "type": "platform", "x": 500, "y": 604, "width": 80, "height": 14 },
+    { "type": "platform", "x": 348, "y": 934, "width": 80, "height": 14 },
+    { "type": "platform", "x": 428, "y": 790, "width": 80, "height": 14 },
+    { "type": "platform", "x": 364, "y": 688, "width": 80, "height": 14 },
+    { "type": "platform", "x": 404, "y": 592, "width": 80, "height": 14 }
   ]
 }

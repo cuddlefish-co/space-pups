@@ -1,22 +1,25 @@
 {
   "name": "Wake Up Call",
   "hint": "Pups with blue Zs are asleep too. Link to one and it wakes up and helps.",
-  "helmets": 6,
-  "par": 4,
+  "helmets": 9,
+  "par": 6,
   "goals": [
-    { "x": 410, "y": 360 }
+    { "x": 190, "y": 600 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 450, "y": 965, "width": 150, "height": 20 },
-    { "type": "wall", "x": 425, "y": 868, "width": 190, "height": 24 },
-    { "type": "asteroid", "x": 240, "y": 820, "radius": 40 },
-    { "type": "platform", "x": 420, "y": 675, "width": 130, "height": 20 },
-    { "type": "asteroid", "x": 230, "y": 530, "radius": 40 },
-    { "type": "platform", "x": 410, "y": 395, "width": 140, "height": 20 }
+    { "type": "platform", "x": 150, "y": 973, "width": 150, "height": 14 },
+    { "type": "wall", "x": 175, "y": 903, "width": 190, "height": 24 },
+    { "type": "asteroid", "x": 360, "y": 884, "radius": 24 },
+    { "type": "platform", "x": 180, "y": 797, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 370, "y": 711, "radius": 24 },
+    { "type": "platform", "x": 190, "y": 632, "width": 140, "height": 14 },
+    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
+    { "type": "platform", "x": 330, "y": 814, "width": 80, "height": 14 },
+    { "type": "platform", "x": 270, "y": 677, "width": 80, "height": 14 }
   ],
   "sleepers": [
-    { "x": 240, "y": 730 },
-    { "x": 410, "y": 638 },
-    { "x": 260, "y": 415 }
+    { "x": 360, "y": 821 },
+    { "x": 190, "y": 766 },
+    { "x": 340, "y": 632 }
   ]
 }

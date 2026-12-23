@@ -31,12 +31,12 @@ export interface Kind {
   make(at: Vec): unknown;
 }
 
-const flat = (more: Partial<SurfaceDef> = {}) => (at: Vec): SurfaceDef => ({ type: "platform", ...at, width: 140, height: 20, ...more });
+const flat = (more: Partial<SurfaceDef> = {}) => (at: Vec): SurfaceDef => ({ type: "platform", ...at, width: 120, height: 14, ...more });
 const line = (at: Vec, half: number) => ({ from: { x: at.x - half, y: at.y }, to: { x: at.x + half, y: at.y } });
 
 /** Everything that can be added, in the order the builder shows it. */
 export const KINDS: Kind[] = [
-  { name: "Sleeping pup", list: "goals", make: (at) => at },
+  { name: "Pup to rescue", list: "goals", make: (at) => at },
   { name: "Ship part", list: "goals", make: (at) => ({ ...at, part: "engine" }) },
   { name: "Platform", list: "surfaces", make: flat() },
   { name: "Rock", list: "surfaces", make: (at) => ({ type: "asteroid", ...at, radius: 40 }) },
@@ -108,7 +108,7 @@ export function under(file: LevelFile, p: Vec, chosen: Thing | null, slack: numb
   return null;
 }
 
-/** Sleeping pups and helpers sitting on a surface, which go where it goes. */
+/** Pups to rescue and helpers sitting on a surface, which go where it goes. */
 export function riders(file: LevelFile, { list, i }: Thing): Thing[] {
   if (list !== "surfaces") return [];
   const s = file.surfaces[i]!;

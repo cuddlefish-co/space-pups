@@ -1,3 +1,4 @@
+import type { ItemId } from "./shop.ts";
 import type { PartId } from "./parts.ts";
 
 export interface Vec {
@@ -8,6 +9,8 @@ export interface Vec {
 /** What a level is about reaching: a sleeping pup, or a piece of the ship if `part` is set. */
 export interface Goal extends Vec {
   part?: PartId;
+  /** What sort of pup it is, if it isn't a regular one: a special, or the colour of its magnet collar. Once found, the next level should have some. */
+  crew?: Special | "blue" | "red";
 }
 
 /**
@@ -107,6 +110,10 @@ export interface PupKind {
 
 export interface LevelData {
   name: string;
+  /** Where its springy sides are, if they are closer together than the screen is wide. It is shown larger to match. */
+  sides?: [number, number];
+  /** An item hidden here until the player first catches it. */
+  find?: ItemId;
   hint?: string;
   gravity: Vec;
   launcher: Vec;
@@ -114,10 +121,12 @@ export interface LevelData {
   helmets: number;
   /** Helmets can be nudged left and right in the air. A lasting upgrade. */
   steerable?: boolean;
-  /** Finish using this many helmets or fewer for three stars. */
+  /** The fewest helmets that win it with all the stardust and the item. Worked out by tools/perfect.ts, and needed for three stars. */
   par: number;
   origin: Vec;
-  /** Sleeping pups to rescue, or ship parts to collect. All of them must be linked to the lineup at the same time. */
+  /** Out in space everyone wears a helmet, and pups to find are lost and awake: they walk over to link. Elsewhere they sleep where they are. */
+  space?: boolean;
+  /** Pups to rescue, or ship parts to collect. All of them must be linked to the lineup at the same time. */
   goals: Goal[];
   surfaces: SurfaceDef[];
   holes?: BlackHole[];
@@ -131,7 +140,7 @@ export interface LevelData {
   colors?: number[];
   /** Special pups, repeated along the lineup. */
   specials?: Array<Special | null>;
-  /** Pups already in the level, asleep until a pup links to them. */
+  /** Pups already in the level, asleep (or lost, in space) until a pup links to them. */
   sleepers?: Array<Vec & { surface: number }>;
   /** Background sound: a track name from `src/view/music.ts`. Deep space if missing. */
   music?: string;

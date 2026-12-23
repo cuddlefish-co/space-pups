@@ -17,6 +17,19 @@ export function context(): AudioContext | null {
   }
 }
 
+// An iPhone's silent switch mutes sound made this way unless the page says that sound is what it is for.
+const session = (navigator as { audioSession?: { type: string } }).audioSession;
+if (session) {
+  session.type = "playback";
+  // That also lists the game among what is playing, by its address if it has no name.
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Space Pups" });
+}
+
+/** Phones only let sound start during a touch, and a call can stop it, so every touch makes sure it is going. */
+for (const type of ["touchend", "mouseup", "keydown"]) {
+  document.addEventListener(type, () => void (muted || context()), { capture: true, passive: true });
+}
+
 /** Fall silent while the game is in the background. */
 document.addEventListener("visibilitychange", () => {
   if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume());
@@ -45,6 +58,47 @@ function tone(from: number, to: number, length: number, delay = 0, type: Oscilla
   } catch {
     // Sound is optional: never let it stop the game.
   }
+}
+
+/** "Ah-OO-gah": a short low bark, a swoop up that is held, and a drop, all with a rattle in it. */
+export function klaxon(ctx: BaseAudioContext) {
+  const at = ctx.currentTime + 0.01;
+  const out = ctx.createGain();
+  const loud: Array<[number, number]> = [[0, 0.0001], [0.03, 0.7], [0.13, 0.6], [0.17, 0.25], [0.26, 1], [0.86, 1], [1.12, 0.6], [1.3, 0.0001]];
+  loud.forEach(([t, v], i) => (i ? out.gain.linearRampToValueAtTime(v * 0.2, at + t) : out.gain.setValueAtTime(v * 0.2, at + t)));
+  // The horn it comes out of, and the teeth of the wheel that make the rattle
+  const horn = ctx.createBiquadFilter();
+  horn.type = "peaking";
+  horn.frequency.value = 1100;
+  horn.Q.value = 1.1;
+  horn.gain.value = 9;
+  const top = ctx.createBiquadFilter();
+  top.type = "lowpass";
+  top.frequency.value = 2900;
+  const rattle = ctx.createGain();
+  rattle.gain.value = 0.65;
+  const teeth = ctx.createOscillator();
+  const depth = ctx.createGain();
+  teeth.type = "square";
+  teeth.frequency.setValueAtTime(26, at);
+  teeth.frequency.linearRampToValueAtTime(44, at + 0.45);
+  teeth.frequency.linearRampToValueAtTime(22, at + 1.3);
+  depth.gain.value = 0.3;
+  teeth.connect(depth).connect(rattle.gain);
+  const pitch: Array<[number, number]> = [[0, 170], [0.1, 215], [0.17, 190], [0.42, 465], [0.84, 490], [1.3, 150]];
+  for (const [ratio, volume] of [[1, 0.5], [1.012, 0.4], [0.5, 0.3]] as const) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    gain.gain.value = volume;
+    pitch.forEach(([t, f], i) => (i ? osc.frequency.exponentialRampToValueAtTime(f * ratio, at + t) : osc.frequency.setValueAtTime(f * ratio, at + t)));
+    osc.connect(gain).connect(rattle);
+    osc.start(at);
+    osc.stop(at + 1.32);
+  }
+  rattle.connect(horn).connect(top).connect(out).connect(ctx.destination);
+  teeth.start(at);
+  teeth.stop(at + 1.32);
 }
 
 const chirps = new Map<string, AudioBuffer>();
@@ -102,7 +156,29 @@ export const sound = {
     tone(130, 32, 0.7, 0, "sine", 0.42);
     tone(90, 40, 0.5, 0.06, "sawtooth", 0.09);
   },
+  /** Something heavy comes down once, and stays there. */
+  thump: () => {
+    tone(78, 36, 0.26, 0, "sine", 0.6);
+    tone(130, 45, 0.09, 0, "triangle", 0.16);
+  },
+  /** A car horn, twice. */
+  honk: () => [0, 0.2].forEach((d) => [392, 494].forEach((f) => tone(f, f * 0.98, 0.15, d, "square", 0.05))),
   hum: (from: number, to: number, length: number) => tone(from, to, length, 0, "triangle", 0.1),
+  /** Something is badly wrong: an old submarine klaxon, about 1.3 seconds long. */
+  alarm: () => {
+    if (muted) return;
+    try {
+      const ctx = context();
+      if (ctx) klaxon(ctx);
+    } catch {
+      // Sound is optional: never let it stop the game.
+    }
+  },
+  /** One beep of a truck in reverse. */
+  reversing: () => {
+    // Held at one loudness and cut off, so it doesn't sound like a bell
+    for (let i = 0; i < 4; i++) tone(1240, 1240, 0.42 - i * 0.1, i * 0.1, "square", 0.022);
+  },
   letGo: () => tone(620, 480, 0.12, 0, "sine", 0.08),
   door: () => tone(200, 300, 0.3, 0, "triangle", 0.18),
   /** Off a wall or the side of the screen. */

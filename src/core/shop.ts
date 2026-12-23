@@ -22,27 +22,28 @@ export const ITEMS: Item[] = [
   { id: "revive", name: "Pick-me-up", about: "Every dizzy pup feels better and gets a helmet", price: 8 },
   { id: "freeze", name: "Time freeze", about: "Moving things stop for ten seconds", price: 5 },
   { id: "bridge", name: "Star bridge", about: "Put a small platform where you like", price: 9 },
-  { id: "hug", name: "Big hug", about: "All links stretch further for 8 seconds", price: 8 },
+  { id: "hug", name: "Big hug", about: "All links stretch further on this level", price: 8 },
 ];
 export const item = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
 
 /** Lasting upgrades, unlocked by the total number of stars won. */
 export type PerkId = "trace" | "steer" | "lineup";
 export const PERKS: Array<{ id: PerkId; name: string; about: string; stars: number }> = [
-  { id: "trace", name: "Landing trace", about: "See landings after level 10 too", stars: 10 },
+  { id: "trace", name: "Landing trace", about: "See landings after Act 1 too", stars: 10 },
   { id: "steer", name: "Steerable helmets", about: "Nudge every pup left or right as it flies", stars: 18 },
   { id: "lineup", name: "Spare helmet", about: "One more helmet on every level", stars: 45 },
 ];
-/** The trace is free for everyone on this many levels. */
-export const FREE_TRACE = 10;
-
-export type OutfitId = "none" | "party" | "bow" | "wool" | "crown";
-export const OUTFITS: Array<{ id: OutfitId; name: string; stars: number }> = [
-  { id: "none", name: "Nothing", stars: 0 },
-  { id: "party", name: "Party hat", stars: 3 },
-  { id: "bow", name: "Bow tie", stars: 16 },
-  { id: "wool", name: "Wool hat", stars: 32 },
-  { id: "crown", name: "Crown", stars: 60 },
+export type OutfitId = "none" | "party" | "bow" | "vulpine" | "wool" | "db9000" | "crown" | "forge";
+/** Each turns up in the shop once this many stars are won, and is then bought with stardust. */
+export const OUTFITS: Array<{ id: OutfitId; name: string; stars: number; price: number }> = [
+  { id: "none", name: "Nothing", stars: 0, price: 0 },
+  { id: "party", name: "Party hat", stars: 3, price: 10 },
+  { id: "bow", name: "Bow tie", stars: 16, price: 15 },
+  { id: "vulpine", name: "Vulpine Headset", stars: 24, price: 20 },
+  { id: "wool", name: "Wool hat", stars: 32, price: 20 },
+  { id: "db9000", name: "DB-9000", stars: 50, price: 30 },
+  { id: "crown", name: "Crown", stars: 60, price: 40 },
+  { id: "forge", name: "F.O.R.G.E.", stars: 75, price: 50 },
 ];
 
 /** Running out of helmets this often on one level earns a gift, one of these in turn. */

@@ -1,18 +1,22 @@
 {
   "name": "Sandstorm",
   "hint": "Wait for the storm to pass, or ride it.",
-  "helmets": 8,
-  "par": 7,
+  "helmets": 9,
+  "par": 6,
   "goals": [
-    { "x": 190, "y": 420, "part": "light" }
+    { "x": 410, "y": 665, "part": "light" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 500, "y": 1005, "width": 110, "height": 20 },
-    { "type": "platform", "x": 530, "y": 895, "width": 100, "height": 20 },
-    { "type": "platform", "x": 370, "y": 835, "width": 150, "height": 20 },
-    { "type": "asteroid", "x": 190, "y": 700, "radius": 42 },
-    { "type": "platform", "x": 390, "y": 585, "width": 140, "height": 20 },
-    { "type": "platform", "x": 190, "y": 455, "width": 150, "height": 20 }
+    { "type": "platform", "x": 100, "y": 999, "width": 110, "height": 14 },
+    { "type": "platform", "x": 70, "y": 940, "width": 100, "height": 14 },
+    { "type": "platform", "x": 230, "y": 905, "width": 150, "height": 14 },
+    { "type": "asteroid", "x": 410, "y": 832, "radius": 25 },
+    { "type": "platform", "x": 210, "y": 768, "width": 140, "height": 14 },
+    { "type": "platform", "x": 410, "y": 697, "width": 150, "height": 14 },
+    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
+    { "type": "platform", "x": 390, "y": 924, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 762, "width": 80, "height": 14 },
+    { "type": "platform", "x": 510, "y": 736, "width": 80, "height": 14 }
   ],
-  "gust": { "x": -0.5, "calm": 260, "blow": 180 }
+  "gust": { "x": 0.5, "calm": 260, "blow": 180 }
 }

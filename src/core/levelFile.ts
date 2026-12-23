@@ -1,5 +1,6 @@
 import type { LevelData, SurfaceDef, Vec } from "./types.ts";
 import { PART_IDS } from "./parts.ts";
+import { ITEMS } from "./shop.ts";
 import { BASE, PUP, WORLD, hangs } from "./rules.ts";
 import { dist, restingPoint } from "./Round.ts";
 
@@ -10,10 +11,10 @@ import { dist, restingPoint } from "./Round.ts";
  * level, so they are left out. Only `name`, `helmets`, `par`, `goals` and
  * `surfaces` are needed.
  */
-export interface LevelFile extends Omit<LevelData, "launcher" | "origin" | "steerable" | "gravity" | "sleepers"> {
+export interface LevelFile extends Omit<LevelData, "launcher" | "origin" | "steerable" | "gravity" | "sleepers" | "space"> {
   /** `y` pulls down (0.6 if missing) and `x` is a steady wind. */
   gravity?: Vec;
-  /** Helpers on the way, asleep until a pup links to them. They stay with the nearest surface. */
+  /** Helpers on the way, asleep (or lost, in space) until a pup links to them. They stay with the nearest surface. */
   sleepers?: Vec[];
 }
 
@@ -31,8 +32,11 @@ export const GRAVITY: Vec = { x: 0, y: 0.6 };
 /** Catches pups that drop straight back into the sling. */
 const NET: SurfaceDef = { type: "home", x: BASE.LAUNCHER.x, y: WORLD.GROUND_Y + 10, width: 2 * BASE.GAP, height: 20 };
 
+/** Whether a world with this look is out in space, where nobody sleeps and nobody goes without a helmet. */
+export const inSpace = (look: string) => look === "space";
+
 /** The level with everything the rules need filled in. */
-export function readLevel({ gravity, sleepers, ...file }: LevelFile): LevelData {
+export function readLevel({ gravity, sleepers, ...file }: LevelFile, space = false): LevelData {
   // Vines and ropes are only as wide as they look.
   const surfaces = [NET, ...file.surfaces.map((s) => (hangs(s) ? { ...s, width: 10 } : s))];
   const nearest = (at: Vec) => {
@@ -41,6 +45,7 @@ export function readLevel({ gravity, sleepers, ...file }: LevelFile): LevelData 
   };
   return {
     ...file,
+    ...(space && { space }),
     gravity: gravity ?? GRAVITY,
     launcher: BASE.LAUNCHER,
     origin: BASE.ORIGIN,
@@ -154,10 +159,12 @@ const ticks = number(1, 36000);
 const LEVEL = shape({
   name: text(40, true),
   hint: [text(200)],
+  sides: [list(number(0, WORLD.WIDTH), 2, 2)],
+  find: [oneOf(...ITEMS.map(({ id }) => id))],
   gravity: [shape({ x: number(-2, 2), y: number(0.05, 2) })],
   helmets: whole(1, 40),
   par: whole(1, 40),
-  goals: list(shape({ ...place, part: [oneOf(...PART_IDS)] }), 1, 6),
+  goals: list(shape({ ...place, part: [oneOf(...PART_IDS)], crew: [oneOf("long", "heavy", "sticky", "split", "rocket", "baby", "blue", "red")] }), 1, 6),
   surfaces: list(shape({
     type: oneOf("platform", "asteroid", "wall", "vine", "rope"),
     ...place,

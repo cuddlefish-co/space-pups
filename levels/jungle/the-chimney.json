@@ -4,15 +4,18 @@
   "helmets": 9,
   "par": 6,
   "goals": [
-    { "x": 300, "y": 285 }
+    { "x": 300, "y": 693 }
   ],
   "surfaces": [
-    { "type": "rope", "x": 255, "y": 870, "height": 190 },
-    { "type": "wall", "x": 430, "y": 620, "width": 24, "height": 420 },
-    { "type": "wall", "x": 170, "y": 620, "width": 24, "height": 420 },
-    { "type": "rope", "x": 300, "y": 770, "height": 170 },
-    { "type": "rope", "x": 370, "y": 570, "height": 160 },
-    { "type": "rope", "x": 230, "y": 440, "height": 150 },
-    { "type": "platform", "x": 300, "y": 320, "width": 120, "height": 20 }
+    { "type": "rope", "x": 345, "y": 936, "height": 80 },
+    { "type": "wall", "x": 170, "y": 832, "width": 24, "height": 175 },
+    { "type": "wall", "x": 430, "y": 832, "width": 24, "height": 175 },
+    { "type": "rope", "x": 300, "y": 894, "height": 70 },
+    { "type": "rope", "x": 230, "y": 811, "height": 65 },
+    { "type": "rope", "x": 370, "y": 756, "height": 65 },
+    { "type": "platform", "x": 300, "y": 725, "width": 120, "height": 14 },
+    { "type": "platform", "x": 290, "y": 774, "width": 80, "height": 14 },
+    { "type": "platform", "x": 236, "y": 886, "width": 80, "height": 14 },
+    { "type": "platform", "x": 350, "y": 832, "width": 80, "height": 14 }
   ]
 }

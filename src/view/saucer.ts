@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { SLIM, drawHead } from "./PupView.ts";
+import { drawHead, drawOutfit, drawTrunkUnder } from "./PupView.ts";
 import { drawTentacle } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
 
@@ -40,7 +40,7 @@ const ABOARD = [
   { x: 13.5, y: -28.5, beat: 2.1, visor: false },
   { x: -6, y: -32, beat: 4.2, visor: true },
 ] as const;
-const SIZE = 0.33;
+const SIZE = 0.37;
 /** Who can be seen through the glass in the story. The two others are below deck. */
 export const AT_WINDOW = [
   { x: -26.5, y: -25, beat: 0 },
@@ -54,14 +54,15 @@ export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: num
   drawCabin(g);
   for (const { x, y, beat, visor } of crew) {
     const up = Math.sin(s * 1.8 + beat) * 0.7;
+    drawTrunkUnder(g, { x, y: y + up }, SIZE);
     // Tentacles curl down to the floor, all of them inside the glass
     for (const side of [-1, 1, -0.4, 0.4]) {
       const sway = Math.sin(s * 1.5 + beat + side * 2) * 0.7;
-      drawTentacle(g, { x: x + side * 2.8, y: y + up + 3 }, { x: x + side * 4.6 + sway, y: y + up + 7 }, { x: x + side * 4 + sway, y: -15.5 }, COLORS.GLORP, 3.6, 1.8);
+      drawTentacle(g, { x: x + side * 2.8, y: y + up + 6 }, { x: x + side * 4.6 + sway, y: y + up + 9 }, { x: x + side * 4 + sway, y: -15.5 }, COLORS.GLORP, 2.4, 1.2);
     }
     g.save().translateCanvas(x, y + up).rotateCanvas(Math.sin(s * 0.9 + beat) * 0.06).scaleCanvas(SIZE, SIZE);
     drawHead(g, null, false, visor ? "none" : "open");
-    if (visor) drawVisor(g);
+    if (visor) drawOutfit(g, "forge", 0);
     g.restore();
   }
   drawGlass(g, 0.12);
@@ -74,17 +75,4 @@ export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: num
     if (lit) g.fillStyle(0x8dff9a, 0.25).fillCircle(x, 4, 7);
     g.fillStyle(lit ? 0xc9ffcf : 0x3f5a55).fillCircle(x, 4, 3);
   });
-}
-
-/** A gold band with fine slats that wraps right round the eyes and past the ears, on a head around 0,0. */
-function drawVisor(g: G) {
-  g.save().scaleCanvas(SLIM, 1);
-  g.fillStyle(0x3a2c14).fillRoundedRect(-23, -8.5, 46, 14, 5);
-  g.fillStyle(0xf0c04a).fillRoundedRect(-22, -7.5, 44, 12, 4.4);
-  // Thin dark gaps between the slats, so that it doesn't look like teeth
-  g.fillStyle(0x7a5416);
-  for (let x = -15; x <= 15; x += 3.75) g.fillRect(x - 0.6, -4.2, 1.2, 7);
-  g.fillStyle(0xfff0b8).fillRoundedRect(-19, -6.8, 38, 1.9, 0.9);
-  g.fillStyle(0xc9d2ea).fillCircle(-21, -1.5, 3.4).fillCircle(21, -1.5, 3.4);
-  g.restore();
 }

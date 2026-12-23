@@ -1,27 +1,20 @@
 import Phaser from "phaser";
 import type { LevelData, PupKind, Vec } from "../core/types.ts";
 import type { Stage } from "../core/Stage.ts";
-import { BASE, LAUNCH, PUP, WORLD } from "../core/rules.ts";
+import { LAUNCH, WORLD } from "../core/rules.ts";
 import { type Shot, pointAt, pullBack, startFlight, stepFlight } from "../core/flight.ts";
 import { sound } from "./sound.ts";
-import { COLORS } from "./theme.ts";
 import { type Mood, PupView } from "./PupView.ts";
-import { drawTentacle } from "./tentacle.ts";
+import { look } from "./looks.ts";
+import { pointerIn, toLevel } from "./screen.ts";
+import { CREW, SLINGS } from "./slings.ts";
 
 /** How far the pup is drawn back for each pixel pulled. */
 const DRAW_BACK = 0.15;
 const CLICKS = 10;
-/** The two posts the sling hangs between. */
-const POST = { apart: BASE.GAP + 5, above: 20 };
-/** The rope runs down behind the mat and round this wheel, so the crew can haul along the ground. */
-const WHEEL = { x: BASE.LAUNCHER.x, y: WORLD.GROUND_Y - 9, radius: 6 };
-/** The pups who haul on the rope: how far back the first one stands, and the gaps between them. */
-const CREW = { count: 4, first: 74, gap: 23 };
-const [WOOD, WOOD_DARK, WOOD_LIGHT, ROPE, BAND] = [0x9a6b43, 0x6d4729, 0xc49262, 0xe6cf9f, 0xe2645c];
-
 /**
- * A sling between two posts at the bottom of the screen. The next pup sits in it,
- * and a team of pups on the ground hauls it down on a rope. It points at the pointer until
+ * What launches the pups, at the bottom of the screen. The next pup sits in it and a team of
+ * pups on the ground works it. How it looks depends on the world (see slings.ts). It points at the pointer until
  * the player presses, pulls back and lets go: the pup flies the opposite way to the pull, and a longer pull flies further.
  * Letting go without pulling cancels.
  */
@@ -37,8 +30,10 @@ export class Launcher {
   private onLaunch: (pup: PupView, shot: Shot, from: Vec) => void;
   private scene: Phaser.Scene;
   private band: Phaser.GameObjects.Graphics;
-  /** The pups on the rope, nearest first. */
-  private crew: PupView[] = [];
+  /** The part of the launcher in front of the pup. */
+  private glass: Phaser.GameObjects.Graphics;
+  /** The pups who work it, nearest first. */
+  readonly crew: PupView[];
   /** When the slingshot was last let go, and from where, for the wobble after. */
   private snap: { at: number; from: Vec } | null = null;
   private preview: Phaser.GameObjects.Graphics;
@@ -58,24 +53,25 @@ export class Launcher {
     this.onLaunch = onLaunch;
     this.scene = scene;
     this.band = scene.add.graphics().setDepth(5.9);
+    this.glass = scene.add.graphics().setDepth(6.1);
     this.preview = scene.add.graphics().setDepth(3);
     drawPosts(scene, this.level.launcher);
-    this.standCrew();
+    this.crew = standCrew(scene);
 
     const input = scene.input;
     input.on("pointerdown", (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (over.length || this.paused || this.grip || !this.pup || taken(p)) return;
       this.point(p);
-      this.grip = { pointer: p.id, from: { x: p.worldX, y: p.worldY }, angle: this.angle };
+      this.grip = { pointer: p.id, from: pointerIn(scene, p), angle: this.angle };
       this.draw();
     });
     input.on("pointermove", (p: Phaser.Input.Pointer, over: unknown[]) => {
-      if (this.grip?.pointer === p.id) this.drag({ x: p.worldX, y: p.worldY });
+      if (this.grip?.pointer === p.id) this.drag(pointerIn(scene, p));
       else if (!this.grip && !p.wasTouch && !over.length && !this.paused && !taken(p)) this.point(p);
     });
     input.on("pointerup", (p: Phaser.Input.Pointer) => {
       if (this.grip?.pointer !== p.id) return;
-      this.drag({ x: p.worldX, y: p.worldY });
+      this.drag(pointerIn(scene, p));
       this.release();
     });
     input.on("pointerupoutside", (p: Phaser.Input.Pointer) => {
@@ -86,10 +82,10 @@ export class Launcher {
     const follow = (e: MouseEvent) => {
       if (!this.grip) return;
       const box = scene.game.canvas.getBoundingClientRect();
-      this.drag({
+      this.drag(toLevel(scene, {
         x: ((e.clientX - box.left) / box.width) * WORLD.WIDTH,
         y: ((e.clientY - box.top) / box.height) * WORLD.HEIGHT,
-      });
+      }));
     };
     window.addEventListener("mousemove", follow);
     scene.events.once("shutdown", () => window.removeEventListener("mousemove", follow));
@@ -131,8 +127,16 @@ export class Launcher {
     this.draw();
   }
 
+  /** The pup gets out again, to make way for another. */
+  unload(): PupView {
+    const pup = this.pup!;
+    this.pup = null;
+    this.draw();
+    return pup;
+  }
+
   private point(p: Phaser.Input.Pointer) {
-    this.angle = pointAt(this.level.launcher, { x: p.worldX, y: p.worldY }) ?? this.angle;
+    this.angle = pointAt(this.level.launcher, pointerIn(this.scene, p)) ?? this.angle;
     this.draw();
   }
 
@@ -188,67 +192,26 @@ export class Launcher {
     this.crew.forEach((c, i) => c.feel(mood, i * 45));
   }
 
-  /** The sling, the rope and the crew, every frame because they wobble after a launch. */
-  drawBand(holder: PupView) {
-    const g = this.band;
-    g.clear();
+  /** The launcher and its crew, every frame because they wobble after a launch. */
+  drawBand() {
+    const { band, glass, crew, angle, scene: { time: { now } } } = this;
+    band.clear();
+    glass.clear();
     const rest = this.level.launcher;
     let at = this.seat;
     let hauled = this.pull * DRAW_BACK;
+    const since = this.snap ? (now - this.snap.at) / 1000 : 9;
     if (!this.pup) {
       // Empty: twang back and forth, then hang slack.
-      const t = this.snap ? (this.scene.time.now - this.snap.at) / 1000 : 9;
-      const swing = Math.exp(-t * 6) * Math.cos(t * 38);
+      const swing = Math.exp(-since * 6) * Math.cos(since * 38);
       const from = this.snap?.from ?? rest;
       at = { x: rest.x + (from.x - rest.x) * swing, y: rest.y + 10 + (from.y - rest.y) * swing };
       // The crew stumbles forward again more gently.
-      hauled = Math.hypot(from.x - rest.x, from.y - rest.y) * Math.max(0, 1 - t * 2.2) ** 2;
+      hauled = Math.hypot(from.x - rest.x, from.y - rest.y) * Math.max(0, 1 - since * 2.2) ** 2;
     }
-
-    // Rope from the pouch, round the wheel, and through every pair of tentacles.
-    const effort = hauled / (LAUNCH.PULL * DRAW_BACK);
-    const floor = WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT;
-    const grips = this.crew.map((c, i) => {
-      const strain = this.grip ? Math.sin(this.scene.time.now / 45 + i * 2) * effort * 0.8 : 0;
-      c.haul(WHEEL.x - CREW.first - i * CREW.gap - hauled + strain, floor, -0.2 * effort);
-      return { x: c.torso.x + 4, y: c.torso.y + 8 };
+    SLINGS[look().sling].draw(band, glass, {
+      at, rest, angle, hauled, since, crew, effort: hauled / (LAUNCH.PULL * DRAW_BACK), loaded: this.pup !== null, time: now,
     });
-    const rope = (points: Vec[]) => {
-      for (const [width, color] of [[3.6, WOOD_DARK], [2.2, ROPE]] as const) {
-        g.lineStyle(width, color).strokePoints(points.map((p) => new Phaser.Math.Vector2(p.x, p.y)));
-      }
-    };
-    g.fillStyle(WOOD_DARK).fillRect(WHEEL.x - 3, WHEEL.y, 6, WORLD.GROUND_Y - WHEEL.y);
-    rope([{ x: at.x, y: at.y + 11 }, { x: WHEEL.x + WHEEL.radius, y: WHEEL.y }]);
-    const slack = 7 * (1 - effort);
-    const [low, first] = [{ x: WHEEL.x, y: WHEEL.y + WHEEL.radius }, grips[0]!];
-    rope([low, { x: (low.x + first.x) / 2, y: (low.y + first.y) / 2 + slack }, ...grips, { x: grips.at(-1)!.x - 13, y: grips.at(-1)!.y + 6 }]);
-    g.fillStyle(WOOD).fillCircle(WHEEL.x, WHEEL.y, WHEEL.radius).fillStyle(WOOD_DARK).fillCircle(WHEEL.x, WHEEL.y, 3);
-    this.crew.forEach((c, i) => {
-      if (c.moody) return;
-      const grip = grips[i]!;
-      for (const s of [-1, 1]) {
-        drawTentacle(g, { x: c.torso.x + s * 5, y: c.torso.y + 3 }, { x: c.torso.x + s * 8, y: c.torso.y + 9 }, { x: grip.x + s * 3, y: grip.y }, c.color, 4.4, 3.2, false, COLORS.GLORP);
-      }
-    });
-
-    // The pup who holds the first link keeps a grip on the post.
-    if (!holder.moody) {
-      const post = { x: rest.x + POST.apart + 3, y: rest.y - 2 };
-      drawTentacle(g, { x: holder.torso.x - 5, y: holder.torso.y + 3 }, { x: (holder.x + post.x) / 2, y: holder.torso.y + 6 }, post, holder.color, 4.4, 3.2, false, COLORS.GLORP);
-    }
-
-    // Elastic from each post to the pouch, thinner the further it stretches.
-    for (const s of [-1, 1]) {
-      const top = { x: rest.x + s * POST.apart, y: rest.y - POST.above + 5 };
-      const side = { x: at.x + s * 10, y: at.y + 8 };
-      const thick = Math.max(3.5, 6.5 - Math.hypot(side.x - top.x, side.y - top.y) / 22);
-      g.lineStyle(thick + 1.6, 0x8f3431).lineBetween(top.x, top.y, side.x, side.y);
-      g.lineStyle(thick, BAND).lineBetween(top.x, top.y, side.x, side.y);
-      g.fillStyle(BAND).fillCircle(top.x, top.y, 4.5);
-    }
-    g.fillStyle(WOOD_DARK).fillRoundedRect(at.x - 12, at.y + 3, 24, 11, 5.5);
-    g.fillStyle(WOOD).fillRoundedRect(at.x - 10, at.y + 4, 20, 7, 3.5);
   }
 
   private drawPath() {
@@ -276,30 +239,28 @@ export class Launcher {
       g.lineBetween(f.x - 9, f.y - 9, f.x + 9, f.y + 9).lineBetween(f.x - 9, f.y + 9, f.x + 9, f.y - 9);
     }
   }
-
-  private standCrew() {
-    const ground = { type: "platform" as const, x: 0, y: WORLD.GROUND_Y + 10, width: 1200, height: 20 };
-    for (let i = 0; i < CREW.count; i++) {
-      const pup = new PupView(this.scene, { color: i + 1 });
-      pup.stand(ground);
-      pup.setDepth(5.7 - i * 0.02);
-      this.crew.push(pup);
-    }
-  }
 }
 
-/** The two short posts of the sling, standing on the ground, and the mat between them. */
-export function drawPosts(scene: Phaser.Scene, { x, y }: Vec) {
-  const ground = WORLD.GROUND_Y;
-  const top = y - POST.above;
-  const g = scene.add.graphics().setDepth(5.4);
-  g.fillStyle(0x8f3431).fillRoundedRect(x - BASE.GAP + 6, ground - 5, BASE.GAP * 2 - 12, 8, 4);
-  g.fillStyle(BAND).fillRoundedRect(x - BASE.GAP + 6, ground - 5, BASE.GAP * 2 - 12, 4, 2);
-  for (const s of [-1, 1]) {
-    const post = x + s * POST.apart;
-    g.lineStyle(5, WOOD_DARK).lineBetween(post, ground - 26, post + s * 15, ground);
-    g.fillStyle(WOOD_DARK).fillRoundedRect(post - 5, top, 10, ground - top + 4, 4);
-    g.fillStyle(WOOD).fillRoundedRect(post - 5, top, 7, ground - top + 4, 3);
-    g.fillStyle(WOOD_LIGHT).fillRoundedRect(post - 4, top + 1, 3, ground - top, 1.5);
-  }
+/** The pups who work the launcher, on the ground. */
+export function standCrew(scene: Phaser.Scene): PupView[] {
+  const ground = { type: "platform" as const, x: 0, y: WORLD.GROUND_Y + 10, width: 1200, height: 20 };
+  return Array.from({ length: CREW.count }, (_, i) => {
+    const pup = new PupView(scene, { color: i + 1 });
+    pup.stand(ground);
+    pup.setDepth(5.7 - i * 0.02);
+    return pup;
+  });
+}
+
+/** This world's launcher and its crew, standing still with nobody in it. */
+export function drawAtRest(scene: Phaser.Scene, rest: Vec) {
+  drawPosts(scene, rest);
+  SLINGS[look().sling].draw(scene.add.graphics().setDepth(5.9), scene.add.graphics().setDepth(6.1), {
+    at: { x: rest.x, y: rest.y + 10 }, rest, angle: LAUNCH.DEFAULT_ANGLE, effort: 0, hauled: 0, since: 9, loaded: false, time: 0, crew: standCrew(scene),
+  });
+}
+
+/** The parts of this world's launcher that never move. */
+export function drawPosts(scene: Phaser.Scene, at: Vec) {
+  SLINGS[look().sling].stand(scene.add.graphics().setDepth(5.4), at);
 }

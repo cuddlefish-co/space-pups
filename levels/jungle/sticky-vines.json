@@ -1,18 +1,18 @@
 {
   "name": "Sticky Vines",
   "hint": "Vine sap is sticky, so choose where you land.",
-  "helmets": 7,
-  "par": 6,
+  "helmets": 12,
+  "par": 8,
   "goals": [
-    { "x": 110, "y": 510 },
-    { "x": 480, "y": 490 }
+    { "x": 110, "y": 829 },
+    { "x": 480, "y": 823 }
   ],
   "surfaces": [
-    { "type": "rope", "x": 420, "y": 865, "height": 190 },
-    { "type": "platform", "x": 260, "y": 825, "width": 180, "height": 20 },
-    { "type": "platform", "x": 130, "y": 685, "width": 130, "height": 20, "sticky": true },
-    { "type": "platform", "x": 430, "y": 685, "width": 150, "height": 20 },
-    { "type": "platform", "x": 120, "y": 545, "width": 140, "height": 20 },
-    { "type": "platform", "x": 470, "y": 525, "width": 150, "height": 20 }
+    { "type": "rope", "x": 420, "y": 949, "height": 65 },
+    { "type": "platform", "x": 260, "y": 954, "width": 180, "height": 14 },
+    { "type": "platform", "x": 130, "y": 908, "width": 130, "height": 14, "sticky": true },
+    { "type": "platform", "x": 430, "y": 908, "width": 150, "height": 14 },
+    { "type": "platform", "x": 120, "y": 861, "width": 140, "height": 14 },
+    { "type": "platform", "x": 470, "y": 855, "width": 150, "height": 14 }
   ]
 }

@@ -2,16 +2,20 @@
   "name": "Headwind",
   "hint": "The desert wind blows your pups to the left.",
   "gravity": { "x": -0.2, "y": 0.55 },
-  "helmets": 9,
-  "par": 7,
+  "sides": [90, 560],
+  "helmets": 14,
+  "par": 9,
   "goals": [
-    { "x": 420, "y": 355, "part": "fin" }
+    { "x": 420, "y": 541, "part": "fin" }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "asteroid", "x": 260, "y": 815, "radius": 38 },
-    { "type": "platform", "x": 430, "y": 675, "width": 120, "height": 20 },
-    { "type": "asteroid", "x": 250, "y": 530, "radius": 38 },
-    { "type": "platform", "x": 420, "y": 390, "width": 140, "height": 20 }
+    { "type": "asteroid", "x": 200, "y": 967, "radius": 23 },
+    { "type": "asteroid", "x": 260, "y": 858, "radius": 23 },
+    { "type": "platform", "x": 430, "y": 765, "width": 120, "height": 14 },
+    { "type": "asteroid", "x": 250, "y": 664, "radius": 23 },
+    { "type": "platform", "x": 420, "y": 573, "width": 140, "height": 14 },
+    { "type": "asteroid", "x": 350, "y": 915, "radius": 20 },
+    { "type": "asteroid", "x": 330, "y": 723, "radius": 20 },
+    { "type": "asteroid", "x": 340, "y": 635, "radius": 20 }
   ]
 }

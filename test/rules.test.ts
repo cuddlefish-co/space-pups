@@ -1,11 +1,15 @@
 import test from "node:test";
+import { addDust, bestStars, buyOutfit, caught, discovered, dust, hasOutfit, keepFind, load, meet, met, owned, recordStars, resetProgress, save, setOutfit } from "../src/view/storage.ts";
 import assert from "node:assert/strict";
 import { PARTS } from "../src/core/parts.ts";
 import { explain } from "../src/core/explain.ts";
+import { crewRoles, jobOf, typeOf, typesAmong } from "../src/core/pupTypes.ts";
 import { GOAL, ORIGIN, Round, dist } from "../src/core/Round.ts";
 import { pointAt, pullBack, startFlight, stepFlight } from "../src/core/flight.ts";
-import { LAUNCH, PUP, REACH, WORLD } from "../src/core/rules.ts";
-import { LEVELS } from "../src/core/levels.ts";
+import { LAUNCH, MEGA_REACH, PART_REACH, PUP, REACH, WORLD, sidesOf } from "../src/core/rules.ts";
+import { LEVELS, WORLDS } from "../src/core/levels.ts";
+import { ITEMS } from "../src/core/shop.ts";
+import { parcelFor } from "../src/core/dust.ts";
 import { Stage } from "../src/core/Stage.ts";
 import type { LevelData, PupKind } from "../src/core/types.ts";
 
@@ -42,19 +46,29 @@ test("a pup links to a neighbouring pup before the lineup or the sleeper is in r
 
 test("a pup in reach of the lineup links at once and walks towards the other", () => {
   const r = new Round(level);
-  land(r, 100);
+  land(r, 62);
   assert.deepEqual(r.neighbours(ORIGIN), [1]);
-  assert.ok(r.at(1).x > 150);
-  land(r, 520);
+  assert.ok(r.at(1).x > 55);
+  land(r, 558);
   assert.deepEqual(r.neighbours(GOAL), [2]);
-  assert.ok(r.at(2).x < 480);
+  assert.ok(r.at(2).x < 580);
+});
+
+test("a piece of the ship can't reach out, so a pup has to come closer to it", () => {
+  const at = (part?: "wheel") => {
+    const r = new Round({ ...level, goals: [{ x: 400, y: 467, ...(part && { part }) }], surfaces: [{ ...level.surfaces[0]!, sticky: true }] });
+    r.land(400 - (REACH + PART_REACH) / 2, 480, 0);
+    return r.neighbours(GOAL).length;
+  };
+  assert.equal(at(), 1);
+  assert.equal(at("wheel"), 0);
 });
 
 test("the winning line is made of neighbours in reach of each other", () => {
-  const r = new Round(level);
-  while (r.status === "playing") land(r, 100 + r.used * 130);
+  const r = new Round({ ...level, goals: [{ x: 300, y: 467 }] });
+  while (r.status === "playing") land(r, 60 + r.used * 85);
   assert.equal(r.status, "won");
-  assert.equal(r.stars, 3);
+  assert.equal(r.stars, 2);
   const [path] = r.paths() as [number[]];
   assert.ok(path.length >= 5);
   for (let i = 1; i < path.length; i++) assert.ok(dist(r.at(path[i - 1]!), r.at(path[i]!)) <= REACH);
@@ -78,20 +92,20 @@ test("sticky pups never move", () => {
 
 test("a dragged pup stays put until released", () => {
   const r = new Round(level);
-  land(r, 100);
-  r.drag(1, { x: 60, y: 300 });
+  land(r, 62);
+  r.drag(1, { x: 40, y: 300 });
   r.drop();
-  assert.equal(r.at(1).x, 60);
+  assert.equal(r.at(1).x, 40);
   r.release(1);
-  assert.ok(r.at(1).x > 150);
+  assert.ok(r.at(1).x > 55);
 });
 
 test("dragging can win after the last pup is used", () => {
-  const r = new Round({ ...level, helmets: 1, goals: [{ x: 300, y: 467 }] });
+  const r = new Round({ ...level, helmets: 1, goals: [{ x: 124, y: 467 }] });
   r.pups.push({ id: 1, surface: 0, x: 20, y: 467, placed: true, kind: { color: 0 } });
   r.queue = [];
   assert.ok(r.out);
-  r.drag(1, { x: 150, y: 467 });
+  r.drag(1, { x: 62, y: 467 });
   r.drop();
   assert.equal(r.status, "won");
 });
@@ -153,7 +167,7 @@ test("the cardinal rule: every pup is always somewhere safe", () => {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const lv of LEVELS) {
     const r = new Round(lv);
-    const strays = lv.sleepers?.length ?? 0;
+    const strays = (lv.sleepers?.length ?? 0) + (lv.space ? lv.goals.length : 0);
     const check = () => {
       const landed = r.pups.filter((p) => !p.twin && !p.stray).length;
       assert.equal(r.queue.length + landed + r.dizzy.length, lv.helmets, `${lv.name}: a pup went missing`);
@@ -215,11 +229,11 @@ test("a gust only blows part of the time", () => {
 });
 
 test("pups ride moving platforms, and links let go when stretched too far", () => {
-  const r = new Round({ ...level, goals: [{ x: 5000, y: 0 }], surfaces: [{ ...floor, x: 100, width: 40, move: { x: 300, y: 0, period: 400 } }] });
-  land(r, 100);
+  const r = new Round({ ...level, goals: [{ x: 5000, y: 0 }], surfaces: [{ ...floor, x: 60, width: 40, move: { x: 300, y: 0, period: 400 } }] });
+  land(r, 60);
   assert.equal(r.links.length, 1);
   r.advance(100);
-  assert.ok(Math.abs(r.pups[0]!.x - 400) < 9);
+  assert.ok(Math.abs(r.pups[0]!.x - 360) < 9);
   assert.equal(r.links.length, 0);
 });
 
@@ -235,13 +249,13 @@ test("crumbling platforms give way, their pup ends up dizzy, and they grow back"
 });
 
 test("beams keep pups from linking, and only while they shine", () => {
-  const beam = { from: { x: 80, y: 0 }, to: { x: 80, y: 700 } };
+  const beam = { from: { x: 40, y: 0 }, to: { x: 40, y: 700 } };
   const still = { ...floor, sticky: true };
   const always = new Round({ ...level, surfaces: [still], beams: [beam] });
-  land(always, 140);
+  land(always, 62);
   assert.equal(always.links.length, 0);
   const blinking = new Round({ ...level, surfaces: [still], beams: [{ ...beam, blink: [50, 50] }] });
-  land(blinking, 140);
+  land(blinking, 62);
   assert.equal(blinking.links.length, 0);
   blinking.advance(60);
   assert.equal(blinking.links.length, 1);
@@ -257,10 +271,10 @@ test("a pup on the button opens the door", () => {
 test("special pups: long arms reach further, splitters are two, sticky ones cling to walls", () => {
   const far = { ...level, surfaces: [{ ...floor, sticky: true }] };
   const long = new Round(far);
-  long.land(220, 480, 0, { color: 0, special: "long" });
+  long.land(92, 480, 0, { color: 0, special: "long" });
   assert.equal(long.links.length, 1);
   const plain = new Round(far);
-  plain.land(220, 480, 0);
+  plain.land(92, 480, 0);
   assert.equal(plain.links.length, 0);
   const split = new Round(far);
   split.land(300, 480, 0, { color: 0, special: "split" });
@@ -292,13 +306,13 @@ test("babies fly much farther, keep bouncing, and link only up close", () => {
     r.land(x, 480, 0, kind);
     return r.links.length;
   };
-  assert.equal(gap(140, baby), 0);
-  assert.equal(gap(140, { color: 0 }), 1);
-  assert.equal(gap(100, baby), 1);
+  assert.equal(gap(58, baby), 0);
+  assert.equal(gap(58, { color: 0 }), 1);
+  assert.equal(gap(42, baby), 1);
   // Long arms can't make up for a baby's.
   const r = new Round({ ...level, surfaces: [{ ...floor, sticky: true }] });
-  r.land(240, 480, 0, { color: 0, special: "long" });
-  r.land(400, 480, 0, baby);
+  r.land(92, 480, 0, { color: 0, special: "long" });
+  r.land(162, 480, 0, baby);
   assert.equal(r.neighbours(2).length, 0);
 });
 
@@ -309,7 +323,7 @@ test("pups grab vines and ropes in passing, climb to link, and never leave the e
     assert.equal(e.type, "land");
     assert.ok(Math.abs(f.x - hanging.x) <= PUP.RADIUS);
 
-    const far = { ...level, goals: [{ x: 180, y: -400 }], origin: { x: 60, y: 560 } };
+    const far = { ...level, goals: [{ x: 180, y: -400 }], origin: { x: 135, y: 545 } };
     const r = new Round({ ...far, surfaces: [hanging] });
     const id = r.land(f.x, 260, 0);
     assert.equal(r.at(id).x, hanging.x);
@@ -329,19 +343,19 @@ test("pups grab vines and ropes in passing, climb to link, and never leave the e
 });
 
 test("sleepers wake only when an awake pup links to them", () => {
-  const r = new Round({ ...level, sleepers: [{ x: 100, y: 400, surface: 0 }, { x: 240, y: 400, surface: 0 }] });
+  const r = new Round({ ...level, sleepers: [{ x: 95, y: 440, surface: 0 }, { x: 150, y: 440, surface: 0 }] });
   assert.equal(r.links.length, 0);
   assert.ok(r.pups.every((p) => p.asleep));
-  land(r, 60);
+  land(r, 55);
   assert.ok(r.pups.every((p) => !p.asleep));
 });
 
 test("a new bubble costs a star but never a pup", () => {
-  const r = new Round({ ...level, goals: [{ x: 200, y: 467 }], bubble: 100 });
+  const r = new Round({ ...level, goals: [{ x: 120, y: 467 }], bubble: 100 });
   r.launch();
   r.advance(250);
   assert.equal(r.newBubbles, 2);
-  r.land(100, 480, 0);
+  r.land(60, 480, 0);
   assert.equal(r.status, "won");
   assert.equal(r.stars, 1);
 });
@@ -359,21 +373,23 @@ test("items: pick-me-up, bridge, freeze, big hug, mega and goo boots do what the
   assert.equal(r.remaining, far.helmets);
   assert.deepEqual(r.revive(), []);
 
-  // A hug joins pups that are too far apart, and lets go when it ends.
-  land(r, 200);
-  land(r, 400);
+  // A hug joins pups that are too far apart, for the rest of the level.
+  land(r, 85);
+  land(r, 170);
   assert.equal(r.links.length, 0);
   r.bigHug();
-  assert.ok(r.links.length > 0);
-  for (let i = 0; i < 500; i++) r.tick();
-  assert.equal(r.links.length, 0);
+  const held = r.links.length;
+  assert.ok(held > 0);
+  for (let i = 0; i < 5000; i++) r.tick();
+  assert.equal(r.links.length, held);
+  assert.equal(r.clone().hug, true);
 
   // Mega links from twice as far.
   const m = new Round(far);
   m.wear("mega");
   const kind = m.launch();
-  m.land(300, 480, 0, kind);
-  assert.equal(m.links.length, 1 + Number(dist(m.at(1), m.at(GOAL)) <= 320));
+  m.land(120, 480, 0, kind);
+  assert.equal(m.links.length, 1 + Number(dist(m.at(1), m.at(GOAL)) <= MEGA_REACH));
 
   // Bridge
   assert.equal(r.bridgeFits({ x: 310, y: 505 }), false);
@@ -433,15 +449,15 @@ test("every level has five specks of stardust that a launch can reach", () => {
 });
 
 test("every sleeping pup has to be linked, and they never link to each other", () => {
-  const goals = [{ x: 240, y: 467 }, { x: 390, y: 467 }];
+  const goals = [{ x: 160, y: 467 }, { x: 220, y: 467 }];
   const r = new Round({ ...level, goals });
   assert.equal(r.links.length, 0);
   assert.ok(dist(goals[0]!, goals[1]!) < REACH);
   r.launch();
-  r.land(120, 480, 0);
+  r.land(105, 480, 0);
   assert.ok(!r.links.some(([a, b]) => a <= GOAL && b <= GOAL));
   assert.equal(r.status, "playing");
-  while (r.status === "playing" && !r.out) land(r, 300);
+  while (r.status === "playing" && !r.out) land(r, 40 + r.used * 48);
   assert.equal(r.status, "won");
   assert.equal(r.paths().length, 2);
   assert.ok(!r.links.some(([a, b]) => a <= GOAL && b <= GOAL));
@@ -458,6 +474,73 @@ test("the sides of the screen bounce pups back", () => {
   const { f, seen } = flight({ surfaces: [{ ...floor, y: 900, width: 2000 }] }, undefined, Math.PI * 0.95, 20);
   assert.ok(seen.includes("edge"));
   assert.ok(f.x >= PUP.RADIUS && f.x <= WORLD.WIDTH - PUP.RADIUS);
+});
+
+test("a level can have its sides closer together", () => {
+  const { f, seen } = flight({ sides: [90, 540], surfaces: [{ ...floor, y: 900, width: 2000 }] }, undefined, Math.PI * 0.95, 20);
+  assert.ok(seen.includes("edge"));
+  assert.ok(f.x >= 90 + PUP.RADIUS && f.x <= 540 - PUP.RADIUS);
+});
+
+test("every item is hidden in one level of the first act, where it can be caught", () => {
+  const hiding = WORLDS[0]!.files.filter(({ find }) => find).map(({ find }) => find);
+  assert.deepEqual([...hiding].sort(), ITEMS.map(({ id }) => id).sort());
+  for (const l of LEVELS.filter(({ find }) => find)) {
+    const at = parcelFor(l)!;
+    assert.ok(at, `${l.name} has no room for its parcel`);
+    const [left, right] = sidesOf(l);
+    assert.ok(at.x > left && at.x < right);
+  }
+});
+
+test("the kit is empty to begin with, and a found item can then be bought", () => {
+  resetProgress();
+  assert.ok(ITEMS.every(({ id }) => owned(id) === 0 && !discovered(id)));
+  keepFind("goo");
+  assert.deepEqual([owned("goo"), discovered("goo"), caught("goo"), discovered("hug")], [1, true, true, false]);
+  resetProgress();
+  assert.equal(discovered("goo"), false);
+});
+
+test("the lost crew has every job on the list, and each new sort of pup is in the very next level", () => {
+  const { files } = WORLDS[0]!;
+  const lost = files.flatMap(({ goals }) => goals.map(jobOf));
+  for (const { name, kinds } of crewRoles(lost.length)) assert.equal(lost.filter((n) => n === name).length, kinds.length, name);
+  const found = new Set(["Regular"]);
+  files.forEach((file, i) => {
+    const jobs = (f: typeof file) => new Set(new Round(LEVELS[files.indexOf(f)]!).queue.map(({ color, special }) => (f.magnets && !special ? "Magnet" : jobOf({ crew: special as "long" }))));
+    for (const job of jobs(file)) assert.ok(found.has(job), `${job} is in ${file.name} before one was found`);
+    for (const job of file.goals.map(jobOf)) {
+      if (!found.has(job) && files[i + 1]) assert.ok(jobs(files[i + 1]!).has(job), `${job} is missing after ${file.name}`);
+      found.add(job);
+    }
+  });
+});
+
+test("three stars take everything there is with the fewest pups", () => {
+  const r = new Round({ ...level, par: 9 });
+  r.status = "won";
+  r.used = 9;
+  assert.equal(r.stars, 2);
+  r.specks.forEach((_, i) => r.dust.add(i));
+  assert.equal(r.stars, 3);
+  r.parcel = { x: 0, y: 0 };
+  assert.equal(r.stars, 2);
+  r.used = 10;
+  assert.equal(r.stars, 1);
+});
+
+test("outfits cost stardust, and one worn since they were free is kept", () => {
+  resetProgress();
+  assert.equal(buyOutfit("party"), false);
+  addDust(12);
+  assert.equal(buyOutfit("party"), true);
+  assert.deepEqual([dust(), hasOutfit("party"), hasOutfit("bow")], [2, true, false]);
+  save("outfit", "bow");
+  setOutfit("none");
+  assert.ok(hasOutfit("bow"));
+  resetProgress();
+  assert.equal(hasOutfit("party"), false);
 });
 
 test("steerable helmets nudge a pup, less than a parasail does", () => {
@@ -486,12 +569,100 @@ test("everything in every level can be tapped to find out what it is", () => {
       names.add(found.name);
       return found;
     };
-    for (const g of level.goals) assert.equal(at(g).name, g.part ? PARTS[g.part].name : "Sleeping pup");
-    for (const p of r.pups) assert.equal(at(p).name, "Helper pup");
+    for (const g of level.goals) assert.equal(at(g).name, g.part ? PARTS[g.part].name : level.space ? "Lost pup" : "Sleeping pup");
+    for (const p of r.pups.filter(({ id }) => id > 0)) assert.equal(at(p).name, "Helper pup");
     for (const s of r.surfaces) at(s);
     for (const p of [...(level.holes ?? []), ...(level.magnets ?? []), ...(level.wormholes ?? []).flat()]) at(p);
-    for (const { from, to } of [...(level.beams ?? []), ...(level.comets ?? [])]) at({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
+    // A quarter of the way along, because a comet's path can run over a platform in the middle
+    for (const { from, to } of [...(level.beams ?? []), ...(level.comets ?? [])]) at({ x: from.x + (to.x - from.x) / 4, y: from.y + (to.y - from.y) / 4 });
   }
   for (const name of ["Platform", "Rock", "Heavy rock", "Springy wall", "Door", "Button", "Vine", "Rope", "Ice", "Goo", "Trampoline", "Crumbling platform", "Drifting platform", "Black hole", "Wormhole", "Magnet", "Tickle beam", "Comet"]) assert.ok(names.has(name), name);
   assert.equal(explain(new Round(LEVELS[0]!), { x: 300, y: 300 }, 10), null);
+});
+
+test("lost pups in space are awake and walk over to link with a launched pup, but never to each other", () => {
+  const ledge = { type: "platform" as const, x: 400, y: 510, width: 260, height: 20 };
+  const far = { ...level, goals: [{ x: 500, y: 475 }, { x: 460, y: 475 }], surfaces: [level.surfaces[0]!, ledge] };
+  const lone = { ...far, goals: [{ x: 500, y: 475 }] };
+  const step = { type: "platform" as const, x: 260, y: 510, width: 30, height: 20, sticky: true };
+  for (const space of [false, true]) {
+    const r = new Round({ ...lone, space, surfaces: [step, ledge] });
+    r.launch();
+    const id = r.land(260, 480, 0);
+    assert.deepEqual(r.neighbours(id), space ? [GOAL] : []);
+    assert.equal(r.at(GOAL).x < 500, space);
+    assert.equal(lone.goals[0]!.x, 500);
+    assert.equal(r.status, "playing");
+    // The original stays as it was when a copy goes on.
+    const copy = r.clone();
+    if (space) copy.drag(GOAL, { x: 500, y: 475 });
+    assert.equal(r.at(GOAL).x < 500, space);
+  }
+  const r = new Round({ ...far, space: true, surfaces: [step, ledge] });
+  r.advance(300);
+  assert.equal(r.links.length, 0);
+  assert.equal(r.at(GOAL).x, 500);
+  assert.ok(r.canDrag(GOAL));
+  const stuck = new Round({ ...lone, space: true, surfaces: [step, { ...ledge, sticky: true }] });
+  stuck.launch();
+  stuck.land(260, 480, 0);
+  assert.equal(stuck.at(GOAL).x, 500);
+  assert.equal(explain(r, { x: 500, y: 475 }, 5)!.name, "Lost pup");
+});
+
+test("only the levels of the space world are out in space", () => {
+  WORLDS.forEach((w) => w.files.forEach((f) => assert.equal(LEVELS.find((l) => l.name === f.name)!.space === true, w.id === "space")));
+});
+
+test("pups run out of bounce on a wall instead of skipping along it", () => {
+  const count = (over: Partial<LevelData>, x: number, vx: number) => {
+    const stage = new Stage({ ...level, goals: [], ...over });
+    const f = startFlight({ x, y: 300 }, { angle: 0, speed: vx });
+    for (let bounces = 0; ;) {
+      const e = stepFlight(f, stage);
+      if (e?.type === "bounce" || e?.type === "edge") bounces++;
+      if (e?.type === "miss") return { bounces, ticks: f.ticks };
+    }
+  };
+  // Blown against the side of the screen, and against a tall wall.
+  const wind = { gravity: { x: 0.5, y: 0.3 }, surfaces: [] };
+  const side = count(wind, 500, 6);
+  assert.ok(side.bounces >= 1 && side.bounces <= 3, `${side.bounces}`);
+  const tall = count({ ...wind, surfaces: [{ type: "wall", x: 400, y: 600, width: 20, height: 1100 }] }, 300, 6);
+  assert.ok(tall.bounces >= 1 && tall.bounces <= 3, `${tall.bounces}`);
+  // Dropped on top of one it can't roll off.
+  const flat = count({ surfaces: [{ type: "wall", x: 300, y: 700, width: 400, height: 20 }] }, 300, 0);
+  assert.ok(flat.bounces >= 2 && flat.bounces <= 4, `${flat.bounces}`);
+  assert.ok(flat.ticks < 300, `${flat.ticks}`);
+});
+
+test("the player can choose who goes next, and pups are counted by type", () => {
+  const r = new Round({ ...level, helmets: 5, specials: [null, "rocket", "baby"] });
+  const ids = () => r.queue.map((k) => typeOf(k, level).id);
+  assert.deepEqual(typesAmong(r.queue, level).map(({ type }) => type.id), ["regular", "rocket", "baby"]);
+  r.pick(2);
+  assert.deepEqual(ids(), ["baby", "regular", "rocket", "regular", "rocket"]);
+  assert.equal(r.launch().special, "baby");
+  assert.equal(r.remaining, 4);
+  // An item changes what a pup can do, not its type. Collars count where there are magnets.
+  r.wear("mega");
+  assert.equal(ids()[0], "regular");
+  assert.equal(typeOf({ color: 1 }, { magnets: [] }).id, "red");
+});
+
+test("the ship's crew is sorted into every type of pup", () => {
+  const roles = crewRoles(22);
+  assert.deepEqual(roles.map(({ kinds }) => kinds.length), [6, 4, 2, 2, 2, 2, 2, 2]);
+  assert.equal(new Set(roles.map(({ name }) => name)).size, roles.length);
+});
+
+test("a reset deletes progress, and nothing else", () => {
+  recordStars("First Steps", 3);
+  addDust(7);
+  meet(["long"]);
+  save("muted", true);
+  save("drafts", [1]);
+  resetProgress();
+  assert.deepEqual([bestStars("First Steps"), dust(), met("long")], [0, 0, false]);
+  assert.deepEqual([load("muted", false), load<number[]>("drafts", [])], [true, [1]]);
 });

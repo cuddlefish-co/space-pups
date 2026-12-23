@@ -1,17 +1,22 @@
 {
   "name": "Canopy Climb",
   "hint": "Mushrooms are springy. Bounce off one to reach the branches.",
-  "helmets": 8,
-  "par": 6,
+  "helmets": 12,
+  "par": 9,
   "goals": [
-    { "x": 420, "y": 420 }
+    { "x": 180, "y": 635 }
   ],
   "surfaces": [
-    { "type": "rope", "x": 420, "y": 865, "height": 190 },
-    { "type": "platform", "x": 80, "y": 995, "width": 120, "height": 20, "bouncy": true },
-    { "type": "platform", "x": 240, "y": 835, "width": 140, "height": 20 },
-    { "type": "platform", "x": 380, "y": 715, "width": 140, "height": 20 },
-    { "type": "platform", "x": 210, "y": 585, "width": 140, "height": 20 },
-    { "type": "platform", "x": 410, "y": 455, "width": 150, "height": 20 }
+    { "type": "rope", "x": 180, "y": 901, "height": 115 },
+    { "type": "platform", "x": 520, "y": 989, "width": 120, "height": 14, "bouncy": true },
+    { "type": "platform", "x": 360, "y": 895, "width": 140, "height": 14 },
+    { "type": "platform", "x": 220, "y": 823, "width": 140, "height": 14 },
+    { "type": "platform", "x": 390, "y": 745, "width": 140, "height": 14 },
+    { "type": "platform", "x": 190, "y": 667, "width": 150, "height": 14 },
+    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
+    { "type": "platform", "x": 350, "y": 944, "width": 80, "height": 14 },
+    { "type": "platform", "x": 350, "y": 846, "width": 80, "height": 14 },
+    { "type": "platform", "x": 180, "y": 768, "width": 80, "height": 14 },
+    { "type": "platform", "x": 180, "y": 723, "width": 80, "height": 14 }
   ]
 }

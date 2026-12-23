@@ -6,8 +6,8 @@
 const RATE = 11025; // samples per second, as old sound cards had
 const STEPS = 40; // volume levels each way
 const DRIVE = 5.5; // how far past the limit the average sound is pushed
-/** Peak of the result. It sounds loud because it is cut flat, not because this is high. */
-const LEVEL = 0.5;
+/** Peak of the result. Cut flat like this it sounds loud at any level, so this keeps it as loud as the other themes. */
+const LEVEL = 0.114;
 
 export function blowOut(x: Float32Array, sampleRate: number): Float32Array {
   const out = new Float32Array(x.length);

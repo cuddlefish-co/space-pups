@@ -1,7 +1,7 @@
 import { PARTS } from "./parts.ts";
-import type { Round } from "./Round.ts";
+import { GOAL, type Round } from "./Round.ts";
 import { toSegment } from "./Stage.ts";
-import { FLIGHT, PUP, TIMING, WORLD, hangs } from "./rules.ts";
+import { FLIGHT, PUP, TIMING, WORLD, hangs, sidesOf } from "./rules.ts";
 import type { Surface, Vec } from "./types.ts";
 
 /** What something in a level is, for a player who taps it. */
@@ -31,7 +31,7 @@ const DRIFTS = "It moves, and links let go if they stretch too far.";
 function surface(s: Surface): { name: string; about: string } {
   const drifts = s.move ? [DRIFTS] : [];
   const say = (name: string, ...about: string[]) => ({ name, about: [...about, ...drifts].join(" ") });
-  if (s.type === "home") return say("Sling", "Pull back and let go to launch a pup. A pup that drops back in here gets another go.");
+  if (s.type === "home") return say("Launcher", "Pull back and let go to launch a pup. A pup that drops back in here gets another go.");
   if (s.door) return say("Door", "Opens while a pup sits on its button. Pups bounce off it until then.");
   if (s.type === "wall") return say("Springy wall", "Pups bounce off it. Links can reach through it.");
   if (hangs(s)) {
@@ -66,11 +66,14 @@ export function explain(round: Round, p: Vec, slack: number): Explained | null {
     if (!round.dust.has(i)) ball(at, 10, "Stardust", "Fly a pup through it to pick it up. It buys items in the shop.");
   });
   const all = level.goals.length > 1;
-  for (const at of level.goals) {
-    if (at.part) ball(at, PUP.RADIUS + 10, PARTS[at.part].name, `${PARTS[at.part].about} Link pups all the way from the sling to collect it.${all ? " All the parts here have to be linked at once." : ""}`);
-    else ball(at, PUP.RADIUS + 8, "Sleeping pup", `Rescue it by linking pups all the way from the sling.${all ? " Everyone asleep with pink Zs has to be linked at once." : ""}`);
-  }
-  for (const at of round.pups) if (at.asleep) ball(at, PUP.RADIUS + 8, "Helper pup", "It wakes up when you link to it, and becomes part of the line.");
+  level.goals.forEach((goal, i) => {
+    const { x, y } = round.at(GOAL - i);
+    const at = { ...goal, x, y };
+    if (at.part) ball(at, PUP.RADIUS + 10, PARTS[at.part].name, `${PARTS[at.part].about} Link pups all the way from the lineup to collect it.${all ? " All the parts here have to be linked at once." : ""}`);
+    else if (level.space) ball(at, PUP.RADIUS + 8, "Lost pup", `One of the ship's crew. It walks over to link when a pup lands near enough. Rescue it by linking pups all the way from the lineup.${all ? " Everyone who is lost has to be linked at once." : ""}`);
+    else ball(at, PUP.RADIUS + 8, "Sleeping pup", `Rescue it by linking pups all the way from the lineup.${all ? " Everyone asleep with pink Zs has to be linked at once." : ""}`);
+  });
+  for (const at of round.pups) if (at.asleep) ball(at, PUP.RADIUS + 8, "Helper pup", level.space ? "It is lost too. It walks over to link when a pup lands near enough, and becomes part of the line." : "It wakes up when you link to it, and becomes part of the line.");
   for (const h of level.holes ?? []) ball(h, h.radius + 8, "Black hole", "Bends the path of pups nearby. Touch it and they get a dizzy ride down.");
   for (const at of (level.wormholes ?? []).flat()) ball(at, FLIGHT.WORMHOLE_RADIUS, "Wormhole", "Pups that fly in come out of the other one, just as fast.");
   for (const m of level.magnets ?? []) ball(m, 26, "Magnet", "Pulls in pups with a collar of its own colour and pushes the others away.");
@@ -92,8 +95,9 @@ export function explain(round: Round, p: Vec, slack: number): Explained | null {
     const at = stage.comet(i);
     offer(Math.min(toSegment(p, from, to), at ? toCircle(p, at, 14) : Infinity), comet);
   });
+  const [left, right] = sidesOf(level);
   // The cushions only count when the tap is on them, since platforms often reach the side.
-  if (!found && p.y < WORLD.GROUND_Y && Math.min(p.x, WORLD.WIDTH - p.x) < 14) {
+  if (!found && p.y < WORLD.GROUND_Y && Math.min(p.x - left, right - p.x) < 14) {
     found = { name: "Springy side", about: "Pups bounce off both sides of the screen.", at: { ...p } };
   }
   return found;

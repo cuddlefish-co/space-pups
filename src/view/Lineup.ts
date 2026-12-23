@@ -1,20 +1,18 @@
 import Phaser from "phaser";
 import type { LevelData, PupKind, SurfaceDef, Vec } from "../core/types.ts";
-import { PUP, WORLD } from "../core/rules.ts";
+import { BASE, PUP, WORLD, sidesOf } from "../core/rules.ts";
+import { COLORS } from "./theme.ts";
+import { REACTIONS, type ReactionId } from "./reactions.ts";
 import { type Mood, PupView } from "./PupView.ts";
 
-/** With more pups than this, they wait in two rows. */
-const ROW = 7;
-/** How much higher the back row stands, so its faces can be counted. */
-const BACK_ROW = 17;
 /** The widest gap between neighbours. Big crowds stand closer together. */
-const GAP = 26;
-/** The last place to stand before the edge of the screen. */
-const END = WORLD.WIDTH - 18;
+const GAP = 22;
 /** How far behind the pup at the sling the others wait, so it is clear who is still to go. */
-const APART = 44;
+const APART = 40;
 
 const GROUND: SurfaceDef = { type: "platform", x: WORLD.WIDTH / 2, y: WORLD.GROUND_Y + 10, width: WORLD.WIDTH * 2, height: 20 };
+/** What the holder stands on, so the first link can reach the lowest platforms. */
+const BLOCK: SurfaceDef = { type: "platform", x: BASE.ORIGIN.x, y: (BASE.ORIGIN.y + PUP.RADIUS + PUP.LIFT + WORLD.GROUND_Y) / 2, width: 30, height: WORLD.GROUND_Y - BASE.ORIGIN.y - PUP.RADIUS - PUP.LIFT };
 const FLOOR = WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT;
 
 /**
@@ -27,19 +25,15 @@ export class Lineup {
   /** The one who holds the first link. */
   readonly holder: PupView;
   private level: LevelData;
-  private rows: number;
   private gap: number;
+  /** The last place to stand before the side. */
+  private end: number;
 
   constructor(scene: Phaser.Scene, level: LevelData, kinds: PupKind[]) {
     this.level = level;
-    this.rows = level.helmets > ROW ? 2 : 1;
-    const columns = Math.ceil(level.helmets / this.rows) - 1 + (this.rows - 1) / 2;
-    this.gap = Math.min(GAP, (END - level.origin.x - APART) / Math.max(1, columns));
-    this.holder = new PupView(scene, { color: 1 });
-    this.holder.stand(GROUND);
-    this.holder.look(Math.PI);
-    this.holder.moveTo(level.origin.x, level.origin.y);
-    this.holder.setDepth(5.99);
+    this.end = sidesOf(level)[1] - 18;
+    this.gap = Math.min(GAP, (this.end - level.origin.x - APART) / Math.max(1, level.helmets - 1));
+    this.holder = standHolder(scene);
     for (const kind of kinds) {
       const view = new PupView(scene, kind, undefined, level.magnets !== undefined);
       view.stand(GROUND);
@@ -56,8 +50,8 @@ export class Lineup {
   }
 
   /** Where links to the origin start. */
-  get front(): Vec & { color: number } {
-    return { ...this.holder.torso, color: this.holder.color };
+  get front(): Vec & { color: number; skin: number; under: Vec } {
+    return { ...this.holder.torso, under: this.holder.under, color: this.holder.color, skin: this.holder.skin };
   }
 
   /** How many are waiting, which is how many helmets are left. */
@@ -78,9 +72,9 @@ export class Lineup {
   }
 
   /** A pup is back, and hands its helmet in until it is its turn again. */
-  rejoin(view: PupView) {
+  rejoin(view: PupView, i = this.queue.length) {
     view.setHelmet(false);
-    const i = this.queue.push(view) - 1;
+    this.queue.splice(i, 0, view);
     const to = this.slot(i);
     view.hopTo(to, () => {
       view.stand(GROUND);
@@ -88,7 +82,20 @@ export class Lineup {
       view.look(Math.PI);
       this.shuffle();
     });
-    this.order();
+    this.shuffle();
+  }
+
+  /** One of the waiting pups steps to the front. */
+  toFront(i: number) {
+    this.queue.unshift(...this.queue.splice(i, 1));
+    this.shuffle();
+  }
+
+  /** Which waiting pup is at a point, counting from the front, or -1. */
+  at(p: Vec): number {
+    const near = this.queue.map((v) => Math.hypot((v.x - p.x) * 1.5, v.y + 8 - p.y));
+    const i = near.indexOf(Math.min(...near));
+    return i >= 0 && near[i]! < 30 ? i : -1;
   }
 
   /** The pup at the sling says something, or anyone in the line. */
@@ -99,7 +106,12 @@ export class Lineup {
 
   /** Everyone still waiting reacts, in a ripple from the front. */
   feel(mood: Mood) {
-    this.everyone.forEach((v, i) => v.feel(mood, mood === "hide" ? i * 15 : i * 45));
+    this.everyone.forEach((v, i) => v.feel(mood, i * 45));
+  }
+
+  /** Everyone still waiting takes it badly for a moment. */
+  react(id: ReactionId) {
+    this.everyone.forEach((v, i) => REACTIONS[id].start(v, { delay: i * 15 }));
   }
 
   /** One small wave from the pup at the sling as another sets off. */
@@ -109,11 +121,9 @@ export class Lineup {
 
   /** The waiting pups pair up for a high-five. */
   highFive() {
-    const { rows } = this;
     this.queue.forEach((left, i) => {
-      // Partners stand in the same row: 0 with 2 and 1 with 3 when there are two.
-      const right = this.queue[i + rows];
-      if (i % (rows * 2) >= rows || !right) return;
+      const right = this.queue[i + 1];
+      if (i % 2 || !right) return;
       right.highFive(-1, this.gap, i * 25);
       left.highFive(1, this.gap, i * 25);
     });
@@ -127,20 +137,30 @@ export class Lineup {
   }
 
   private order() {
-    this.queue.forEach((v, i) => v.setDepth(5.98 - i * 0.005 - (i % this.rows) * 0.1));
+    this.queue.forEach((v, i) => v.setDepth(5.98 - i * 0.005));
   }
 
   private slot(i: number): Vec {
-    const back = i % this.rows;
-    return {
-      x: this.level.origin.x + APART + (Math.floor(i / this.rows) + back / 2) * this.gap,
-      y: FLOOR - back * BACK_ROW,
-    };
+    return { x: this.level.origin.x + APART + i * this.gap, y: FLOOR };
   }
 
   /** Where dizzy pups sit: at the far end, filling the room the line leaves as it gets shorter. */
   dizzySpot(i: number): Vec {
-    const back = i % this.rows;
-    return { x: END - (Math.floor(i / this.rows) + back / 2) * this.gap, y: FLOOR - back * BACK_ROW };
+    return { x: this.end - i * this.gap, y: FLOOR };
   }
+}
+
+/** The pup who holds the first link, on its block. */
+export function standHolder(scene: Phaser.Scene): PupView {
+  const { x, y, width = 0, height = 0 } = BLOCK;
+  const [left, top] = [x - width / 2, y - height / 2];
+  const g = scene.add.graphics().setDepth(5.3);
+  g.fillStyle(COLORS.PLATFORM).fillRoundedRect(left, top, width, height + 2, 4);
+  g.fillStyle(COLORS.PLATFORM_TOP).fillRoundedRect(left, top, width, 5, 2.5);
+  const holder = new PupView(scene, { color: 1 });
+  holder.stand(BLOCK);
+  holder.look(Math.PI);
+  holder.moveTo(BASE.ORIGIN.x, BASE.ORIGIN.y);
+  holder.setDepth(5.99);
+  return holder;
 }

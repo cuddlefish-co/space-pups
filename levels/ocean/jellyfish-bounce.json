@@ -2,18 +2,21 @@
   "name": "Jellyfish Bounce",
   "hint": "Jellyfish are the best trampolines.",
   "gravity": { "x": 0, "y": 0.35 },
-  "helmets": 7,
-  "par": 6,
+  "helmets": 13,
+  "par": 10,
   "goals": [
-    { "x": 100, "y": 500 },
-    { "x": 500, "y": 500 }
+    { "x": 100, "y": 753 },
+    { "x": 500, "y": 753 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 445, "y": 925, "radius": 40 },
-    { "type": "platform", "x": 90, "y": 995, "width": 120, "height": 20, "bouncy": true },
-    { "type": "platform", "x": 300, "y": 825, "width": 160, "height": 20 },
-    { "type": "platform", "x": 300, "y": 685, "width": 160, "height": 20 },
-    { "type": "platform", "x": 130, "y": 535, "width": 140, "height": 20 },
-    { "type": "platform", "x": 470, "y": 535, "width": 140, "height": 20 }
+    { "type": "asteroid", "x": 445, "y": 972, "radius": 24 },
+    { "type": "platform", "x": 90, "y": 1001, "width": 120, "height": 14, "bouncy": true },
+    { "type": "platform", "x": 300, "y": 922, "width": 160, "height": 14 },
+    { "type": "platform", "x": 300, "y": 857, "width": 160, "height": 14 },
+    { "type": "platform", "x": 130, "y": 785, "width": 140, "height": 14 },
+    { "type": "platform", "x": 470, "y": 785, "width": 140, "height": 14 },
+    { "type": "platform", "x": 160, "y": 839, "width": 80, "height": 14 },
+    { "type": "platform", "x": 440, "y": 839, "width": 80, "height": 14 },
+    { "type": "platform", "x": 436, "y": 898, "width": 80, "height": 14 }
   ]
 }

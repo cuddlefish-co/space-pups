@@ -1,10 +1,10 @@
 import { LEVELS } from "../core/levels.ts";
-import { GIFTS, GIFT_AFTER, ITEMS, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
+import { GIFTS, GIFT_AFTER, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
 
 export const PREFIX = "space-pups:";
 
 /** Somewhere else that progress is written to as well. */
-let copy: ((key: string, value: string) => void) | null = null;
+let copy: ((key: string, value: string | null) => void) | null = null;
 export const alsoSave = (to: typeof copy) => { copy = to; };
 
 /** Used for the rest of the visit when the browser blocks storage. */
@@ -31,9 +31,25 @@ export function save(key: string, value: unknown) {
   }
 }
 
-/** What some levels were called before they moved to another world, so stars won back then still count. */
+/** Everything the player has won, bought, chosen for the pups or been shown. The sound setting and anything made in the level builder are not part of it. */
+const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "found", "outfits"];
+
+/** Back to how it was before the first launch. */
+export function resetProgress() {
+  for (const key of PROGRESS) {
+    copy?.(PREFIX + key, null);
+    memory.delete(key);
+    try {
+      localStorage.removeItem(PREFIX + key);
+    } catch {
+      // Then there is nothing stored either
+    }
+  }
+}
+
+/** What some levels were called before, so stars won back then still count. */
 const ONCE: Record<string, string> = {
-  "Mushroom Hop": "Boing", "Drifting Logs": "Drifters", Headwind: "Solar Wind", "Shifting Sands": "Eggshells", "Dust Devils": "Solar Flares", "Sea Legs": "Moonwalk",
+  "Mushroom Hop": "Boing", "Drifting Logs": "Drifters", Headwind: "Solar Wind", "Shifting Sands": "Eggshells", "Dust Devils": "Solar Flares", "Sea Legs": "Moonwalk", "Double Trouble": "Sleepyheads",
 };
 
 /** Best stars by level name, so reordering levels keeps progress. */
@@ -55,15 +71,21 @@ export function totalStars(): number {
 export const dust = () => load("dust", 0);
 export const addDust = (n: number) => save("dust", dust() + n);
 
-/** Everyone starts with one of each item, to try them out. */
-const bag = (): Partial<Record<ItemId, number>> => ({
-  ...Object.fromEntries(ITEMS.map(({ id }) => [id, 1])),
-  ...load<Partial<Record<ItemId, number>>>("bag", {}),
-});
+/** Empty to begin with. */
+const bag = () => load<Partial<Record<ItemId, number>>>("bag", {});
 export const owned = (id: ItemId) => bag()[id] ?? 0;
 export function give(id: ItemId, n = 1) {
   save("bag", { ...bag(), [id]: Math.max(0, owned(id) + n) });
 }
+
+/** Items caught in the level that hides them. */
+export const caught = (id: ItemId) => load<ItemId[]>("found", []).includes(id);
+export function keepFind(id: ItemId) {
+  save("found", [...load<ItemId[]>("found", []), id]);
+  give(id);
+}
+/** Whether the player has ever had one. Until then it is a secret, and can't be bought either. */
+export const discovered = (id: ItemId) => caught(id) || id in bag();
 
 /** Swap stardust for an item. False if there isn't enough. */
 export function buy(id: ItemId): boolean {
@@ -78,11 +100,32 @@ export const unlocked = (id: PerkId) => totalStars() >= PERKS.find((p) => p.id =
 /** Unlocked upgrades work until the player switches them off. */
 export const perkOn = (id: PerkId) => unlocked(id) && load<Partial<Record<PerkId, boolean>>>("perks", {})[id] !== false;
 export function setPerk(id: PerkId, on: boolean) {
+  // The first act has its own switch for the trace, as it is free there
+  if (id === "trace") save("trace", on);
   save("perks", { ...load<Partial<Record<PerkId, boolean>>>("perks", {}), [id]: on });
 }
 
 export const outfit = () => load<OutfitId>("outfit", "none");
-export const setOutfit = (id: OutfitId) => save("outfit", id);
+const bought = () => load<OutfitId[]>("outfits", []);
+/** Whatever is being worn counts too, as outfits used to be free. */
+export const hasOutfit = (id: OutfitId) => id === "none" || id === outfit() || bought().includes(id);
+/** Put on something the player has. */
+export function setOutfit(id: OutfitId) {
+  save("outfits", [...new Set([...bought(), outfit(), id])]);
+  save("outfit", id);
+}
+/** Swap stardust for an outfit and put it on. False if there isn't enough. */
+export function buyOutfit(id: OutfitId): boolean {
+  const { price } = OUTFITS.find((o) => o.id === id)!;
+  if (dust() < price) return false;
+  addDust(-price);
+  setOutfit(id);
+  return true;
+}
+
+/** Types of pup that have been introduced. */
+export const met = (type: string) => load<string[]>("met", []).includes(type);
+export const meet = (types: string[]) => save("met", [...new Set([...load<string[]>("met", []), ...types])]);
 
 /** Names of what became available between two star totals. */
 export function newlyUnlocked(before: number, after: number): string[] {
@@ -94,6 +137,9 @@ export function countTry(level: string, reset = false) {
   const all = load<Record<string, number>>("tries", {});
   save("tries", { ...all, [level]: reset ? 0 : (all[level] ?? 0) + 1 });
 }
+
+/** Whether a level was ever won or lost. */
+export const played = (level: string) => bestStars(level) > 0 || level in load<Record<string, number>>("tries", {});
 
 /** A present for someone who keeps trying, once every few tries. */
 export function claimGift(level: string): ItemId | null {

@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 import type { Vec } from "../core/types.ts";
-import { type LevelFile, readLevel } from "../core/levelFile.ts";
-import { BASE, REACH, WORLD } from "../core/rules.ts";
+import { type LevelFile, inSpace, readLevel } from "../core/levelFile.ts";
+import { BASE, REACH } from "../core/rules.ts";
 import { restingPoint } from "../core/Round.ts";
 import { Stage } from "../core/Stage.ts";
 import { showGoal } from "../view/GoalView.ts";
-import { drawPosts } from "../view/Launcher.ts";
-import { PupView } from "../view/PupView.ts";
+import { standHolder } from "../view/Lineup.ts";
+import { drawAtRest } from "../view/Launcher.ts";
+import { PupView, goOutside } from "../view/PupView.ts";
 import { type Bench, bench, saveBench, worlds } from "../view/library.ts";
 import { drawBackdrop, look, useLook } from "../view/looks.ts";
 import { playMusic } from "../view/music.ts";
@@ -22,12 +23,12 @@ export const starter = (): LevelFile => ({
   name: "",
   helmets: 10,
   par: 5,
-  goals: [{ x: 300, y: 570 }],
+  goals: [{ x: 300, y: 804 }],
   surfaces: [
-    { type: "platform", x: 430, y: 950, width: 150, height: 20 },
-    { type: "platform", x: 270, y: 840, width: 150, height: 20 },
-    { type: "platform", x: 400, y: 725, width: 150, height: 20 },
-    { type: "platform", x: 300, y: 605, width: 150, height: 20 },
+    { type: "platform", x: 430, y: 980, width: 160, height: 14 },
+    { type: "platform", x: 270, y: 932, width: 160, height: 14 },
+    { type: "platform", x: 400, y: 884, width: 160, height: 14 },
+    { type: "platform", x: 300, y: 836, width: 160, height: 14 },
   ],
 });
 
@@ -206,29 +207,30 @@ export class BuilderScene extends Phaser.Scene {
       playMusic(look().music);
       this.tweens.killAll();
       for (const c of [...this.children.list]) c.destroy();
-      drawBackdrop(this, { moving: false });
+      drawBackdrop(this, { level: true, moving: false });
       this.backdrop = [...this.children.list];
     } else {
       this.tweens.killAll();
       for (const c of [...this.children.list]) if (!this.backdrop.includes(c)) c.destroy();
     }
-    const level = readLevel(this.file);
+    const space = inSpace(this.look);
+    const level = readLevel(this.file, space);
+    goOutside(this, space);
     this.stage = new Stage(level);
     // Everything waits in the middle of its path, where its position says it is.
     if (!this.running) this.stage.surfaces.forEach((s, i) => Object.assign(s, { x: level.surfaces[i]!.x, y: level.surfaces[i]!.y }));
     this.scenery = new Scenery(this, this.stage);
-    drawPosts(this, level.launcher);
-    const front = new PupView(this, { color: 0 });
-    front.stand({ type: "platform", x: BASE.ORIGIN.x, y: WORLD.GROUND_Y + 10, width: 200, height: 20 });
-    front.moveTo(BASE.ORIGIN.x, BASE.ORIGIN.y);
-    level.goals.forEach((at, i) => showGoal(this, at, level.surfaces, i, level.bubble !== undefined));
+    standHolder(this);
+    drawAtRest(this, level.launcher);
+    level.goals.forEach((at, i) => showGoal(this, at, level.surfaces, i, { bubble: level.bubble !== undefined, space }));
     (level.sleepers ?? []).forEach((at, i) => {
       const s = level.surfaces[at.surface]!;
       const pup = new PupView(this, { color: i });
       const rest = restingPoint(s, at.x, at.y);
       pup.stand(s);
       pup.moveTo(rest.x, rest.y);
-      pup.setAsleep(true);
+      if (space) pup.setLost(true);
+      else pup.setAsleep(true);
     });
     this.marks = this.add.graphics().setDepth(40);
   }

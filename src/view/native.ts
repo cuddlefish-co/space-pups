@@ -16,5 +16,5 @@ export async function keepProgress() {
   }
   // The sound setting was read before any of this was put back.
   if (load("muted", false) !== sound.muted) sound.toggle();
-  alsoSave((key, value) => void Preferences.set({ key, value }));
+  alsoSave((key, value) => void (value === null ? Preferences.remove({ key }) : Preferences.set({ key, value })));
 }

@@ -18,6 +18,18 @@ export function drawSpeck(g: G, x: number, y: number, r: number, alpha = 1) {
   g.fillStyle(DUST, alpha).fillPoints(pts, true);
 }
 
+/** The cog that stands for the settings. */
+export function drawCog(g: G, x: number, y: number, r: number, color = 0xe6ecff, hole = 0x23235c) {
+  g.fillStyle(color);
+  for (let i = 0; i < 8; i++) {
+    const [cos, sin] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+    // Each tooth is a little narrower at its tip
+    const at = (out: number, side: number) => new Phaser.Math.Vector2(x + cos * out * r - sin * side * r, y + sin * out * r + cos * side * r);
+    g.fillPoints([at(0.6, -0.24), at(1, -0.16), at(1, 0.16), at(0.6, 0.24)], true);
+  }
+  g.fillCircle(x, y, r * 0.75).fillStyle(hole).fillCircle(x, y, r * 0.32);
+}
+
 /** Pictures of the items, about 40 across and centred on 0,0. */
 export const ICONS: Record<ItemId, (g: G) => void> = {
   rocket: (g) => {

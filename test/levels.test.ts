@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ID, levelProblem, modernise, readLevel, slug, worldProblem, writeLevel } from "../src/core/levelFile.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
+import { replay } from "../src/core/solve.ts";
+import { lockedBy, worlds } from "../src/view/library.ts";
+import { save as keep } from "../src/view/storage.ts";
 import { save, saveLevels } from "../tools/save-levels.ts";
 
 const first = WORLDS[0]!.files[0]!;
@@ -88,5 +91,33 @@ test("only the game's own page can write level files", async () => {
     assert.equal(await ask({ ...json, origin: at }), 400);
   } finally {
     server.close();
+  }
+});
+
+test("worlds open in order, and one that was already played stays open", () => {
+  const shut = () => worlds().filter((w) => lockedBy(worlds(), w.id)).map(({ id }) => id);
+  const win = (id: string, count: number) => worlds().find((w) => w.id === id)!.entries.slice(0, count).map(({ file }) => [file.name, 1]);
+  assert.deepEqual(worlds().map(({ id }) => id), ["space", "desert", "ocean", "retro", "jungle"]);
+  assert.deepEqual(shut(), ["desert", "ocean", "retro", "jungle"]);
+  keep("stars", Object.fromEntries(win("space", 11)));
+  assert.equal(lockedBy(worlds(), "desert")!.more, 1);
+  keep("stars", Object.fromEntries(win("space", 12)));
+  assert.deepEqual(shut(), ["ocean", "retro", "jungle"]);
+  // Retro has no levels, so the jungle waits for the ocean.
+  keep("stars", Object.fromEntries([...win("space", 12), ...win("desert", 6)]));
+  assert.equal(lockedBy(worlds(), "jungle")!.world.id, "ocean");
+  keep("stars", {});
+  keep("tries", { "First Sands": 2 });
+  assert.deepEqual(shut(), ["ocean", "retro", "jungle"]);
+  keep("tries", {});
+});
+
+test("every level can be won perfectly: all the stardust and the item, with as few pups as three stars allow", () => {
+  const ways = JSON.parse(readFileSync(new URL("../levels/perfect.json", import.meta.url), "utf8")) as Record<string, number[][]>;
+  for (const level of LEVELS) {
+    assert.ok(ways[level.name], `${level.name} has no perfect way yet: run npm run perfect`);
+    const r = replay(level, ways[level.name]!.map(([angle, speed, wait]) => ({ shot: { angle: angle!, speed: speed! }, wait: wait! })));
+    assert.deepEqual([level.name, r.status, r.gathered, r.used, r.newBubbles], [level.name, "won", true, level.par, 0]);
+    assert.equal(r.stars, 3);
   }
 });

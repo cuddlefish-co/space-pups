@@ -1,7 +1,8 @@
 import { WORLDS } from "../core/levels.ts";
+import { jobOf } from "../core/pupTypes.ts";
 import { PART_IDS, type PartId } from "../core/parts.ts";
 import { type LevelFile, levelProblem, modernise } from "../core/levelFile.ts";
-import { load, save } from "./storage.ts";
+import { bestStars, load, played, save } from "./storage.ts";
 
 /** A level as the menu and the builder see it. */
 export interface Entry {
@@ -49,6 +50,28 @@ export function worlds(): WorldEntries[] {
   return all;
 }
 
+/** How much of a world has to be won, as a share of its levels, before the next one opens. */
+const OPEN_AFTER = 2 / 3;
+
+/**
+ * What still has to be won before a world opens: null if it is open. Worlds open in order,
+ * and one with no levels yet is passed over. A world someone has already played stays open.
+ */
+export function lockedBy(all: WorldEntries[], id: string): { world: WorldEntries; more: number } | null {
+  const at = all.findIndex((w) => w.id === id);
+  const before = all.slice(0, at).reverse().find((w) => w.entries.length);
+  if (!before || all[at]!.entries.some(({ file }) => played(file.name))) return null;
+  const won = before.entries.filter(({ file }) => bestStars(file.name) > 0).length;
+  const more = Math.ceil(before.entries.length * OPEN_AFTER) - won;
+  return more > 0 ? { world: before, more } : null;
+}
+
+/** The names of the worlds that can be played. */
+export const openWorlds = (): string[] => {
+  const all = worlds();
+  return all.filter((w) => w.entries.length && !lockedBy(all, w.id)).map(({ name }) => name);
+};
+
 export const entries = (): Entry[] => worlds().flatMap((w) => w.entries);
 
 export const saveDraft = (draft: Draft) => save("drafts", [...drafts().filter((d) => d.id !== draft.id || d.world !== draft.world), draft]);
@@ -74,8 +97,20 @@ export const bench = (): Bench | null => {
 };
 export const saveBench = (b: Bench) => save("bench", b);
 
-/** The world where the ship came down. Its story plays before the first level there. */
+/** The world where the saucer came down. */
 export const CRASH_WORLD = "desert";
+/** The world where the big ship was wrecked, and its crew is scattered. */
+export const CREW_WORLD = "space";
+/** Stories that play the first time a world is opened, and where it is noted that they have been seen. */
+export const OPENINGS: Record<string, { scene: string; seen: string }> = {
+  [CRASH_WORLD]: { scene: "StoryScene", seen: "story" },
+  [CREW_WORLD]: { scene: "ShipScene", seen: "shipStory" },
+};
+/** Everyone from the big ship: each lost pup in its world is one of them, found once their level is won. */
+export function shipCrew() {
+  const home = (worlds().find(({ id }) => id === CREW_WORLD)?.entries ?? []).flatMap(({ file }) => file.goals.filter(({ part }) => !part).map((goal) => ({ job: jobOf(goal), is: bestStars(file.name) > 0 })));
+  return { found: home.filter(({ is }) => is).length, all: home.length, /** How many with this job are back. */ back: (job: string) => home.filter((one) => one.is && one.job === job).length };
+}
 /** Pieces of the ship the player has brought back. */
 export const foundParts = () => new Set(load<PartId[]>("parts", []));
 /** Keep some pieces. Says whether that was the last of them. */

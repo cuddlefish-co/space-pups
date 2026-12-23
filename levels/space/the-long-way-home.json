@@ -2,20 +2,29 @@
   "name": "The Long Way Home",
   "hint": "Three to bring home this time.",
   "gravity": { "x": 0, "y": 0.5 },
-  "helmets": 11,
-  "par": 10,
+  "find": "mega",
+  "helmets": 23,
+  "par": 12,
   "goals": [
-    { "x": 80, "y": 630 },
-    { "x": 520, "y": 495 },
-    { "x": 300, "y": 285 }
+    { "x": 520, "y": 769, "crew": "split" },
+    { "x": 80, "y": 693, "crew": "blue" },
+    { "x": 300, "y": 573, "crew": "rocket" }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "platform", "x": 270, "y": 795, "width": 130, "height": 20 },
-    { "type": "platform", "x": 100, "y": 665, "width": 140, "height": 20 },
-    { "type": "platform", "x": 330, "y": 645, "width": 110, "height": 20 },
-    { "type": "platform", "x": 500, "y": 530, "width": 140, "height": 20 },
-    { "type": "asteroid", "x": 280, "y": 480, "radius": 36 },
-    { "type": "platform", "x": 300, "y": 320, "width": 130, "height": 20 }
-  ]
+    { "type": "asteroid", "x": 400, "y": 980, "radius": 23 },
+    { "type": "platform", "x": 330, "y": 877, "width": 130, "height": 14 },
+    { "type": "platform", "x": 500, "y": 801, "width": 140, "height": 14 },
+    { "type": "platform", "x": 270, "y": 789, "width": 110, "height": 14 },
+    { "type": "platform", "x": 100, "y": 725, "width": 140, "height": 14 },
+    { "type": "asteroid", "x": 320, "y": 694, "radius": 21, "pull": 0.3 },
+    { "type": "platform", "x": 300, "y": 605, "width": 130, "height": 14 },
+    { "type": "platform", "x": 460, "y": 897, "width": 80, "height": 14 },
+    { "type": "platform", "x": 450, "y": 849, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 737, "width": 80, "height": 14 },
+    { "type": "platform", "x": 160, "y": 777, "width": 80, "height": 14 },
+    { "type": "platform", "x": 476, "y": 952, "width": 80, "height": 14 },
+    { "type": "platform", "x": 212, "y": 838, "width": 80, "height": 14 },
+    { "type": "platform", "x": 244, "y": 652, "width": 80, "height": 14 }
+  ],
+  "specials": [null, null, "heavy"]
 }

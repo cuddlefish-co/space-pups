@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 import type { Stage } from "../core/Stage.ts";
 import type { BlackHole, Magnet, Surface, Vec } from "../core/types.ts";
-import { FLIGHT, TIMING, WORLD, hangs } from "../core/rules.ts";
+import { FLIGHT, TIMING, WORLD, hangs, sidesOf } from "../core/rules.ts";
 import { goop } from "./goo.ts";
 import { look } from "./looks.ts";
+import { onScreen } from "./screen.ts";
 import { COLORS, label, starShape } from "./theme.ts";
 
 const WORMHOLES = [0x5fd0ff, 0xffb35f];
@@ -31,9 +32,13 @@ export class Scenery {
     this.stage = stage;
     const { level } = stage;
     const g = scene.add.graphics().setDepth(1);
-    g.fillStyle(COLORS.GROUND).fillRect(-100, WORLD.GROUND_Y, WORLD.WIDTH + 200, 60);
-    g.fillStyle(COLORS.SLIME).fillRect(-100, WORLD.GROUND_Y, WORLD.WIDTH + 200, 4);
-    goop(g, { x: -10, y: WORLD.GROUND_Y + 3, length: WORLD.WIDTH + 20, color: COLORS.SLIME, longest: 18, seed: 14, gap: 30 });
+    const { ground } = look();
+    if (ground) ground(g);
+    else {
+      g.fillStyle(COLORS.GROUND).fillRect(-100, WORLD.GROUND_Y, WORLD.WIDTH + 200, 60);
+      g.fillStyle(COLORS.SLIME).fillRect(-100, WORLD.GROUND_Y, WORLD.WIDTH + 200, 4);
+      goop(g, { x: -10, y: WORLD.GROUND_Y + 3, length: WORLD.WIDTH + 20, color: COLORS.SLIME, longest: 18, seed: 14, gap: 30 });
+    }
 
     for (const h of level.holes ?? []) drawHole(scene, h);
     for (const m of level.magnets ?? []) drawMagnet(scene, m);
@@ -46,7 +51,7 @@ export class Scenery {
       drawSurface(own, s, rng);
       return own;
     });
-    this.sides = [0, WORLD.WIDTH].map((x) => drawCushions(scene, x));
+    this.sides = sidesOf(level).map((x, i) => drawCushions(scene, x, i ? -1 : 1));
     this.live = scene.add.graphics().setDepth(5.5);
     this.addWind();
     this.update(0);
@@ -103,7 +108,7 @@ export class Scenery {
 
   /** A pup just bounced off the side of the screen. */
   bumpSide(at: Vec) {
-    const pad = this.sides[at.x < WORLD.WIDTH / 2 ? 0 : 1]!.reduce((a, b) => (Math.abs(b.y - at.y) < Math.abs(a.y - at.y) ? b : a));
+    const pad = this.sides[at.x < (this.sides[0]![0]!.x + this.sides[1]![0]!.x) / 2 ? 0 : 1]!.reduce((a, b) => (Math.abs(b.y - at.y) < Math.abs(a.y - at.y) ? b : a));
     this.scene.tweens.killTweensOf(pad);
     this.scene.tweens.add({ targets: pad, scaleX: { from: 0.2, to: 1 }, duration: 520, ease: "Elastic.out" });
     this.burst(at);
@@ -131,7 +136,7 @@ export class Scenery {
         targets: streak, x: { from, to }, duration: (gust ? 1100 : 2600) + ((i * 431) % 1600) * (gust ? 0.5 : 1), delay: i * (gust ? 70 : 210), repeat: -1,
       });
     }
-    if (gust) this.forecast = label(this.scene, WORLD.WIDTH / 2, 205, "", 24).setDepth(30);
+    if (gust) this.forecast = onScreen(this.scene, () => label(this.scene, WORLD.WIDTH / 2, 205, "", 24).setDepth(30));
   }
 
   private drawBeams(time: number) {
@@ -283,9 +288,8 @@ function drawSpringy(g: Phaser.GameObjects.Graphics, w: number, h: number, door:
 }
 
 /** Soft pads down one side of the screen, each its own piece so it can give when a pup hits it. */
-function drawCushions(scene: Phaser.Scene, x: number): Phaser.GameObjects.Graphics[] {
+function drawCushions(scene: Phaser.Scene, x: number, way: number): Phaser.GameObjects.Graphics[] {
   const { tall, deep } = CUSHION;
-  const way = x ? -1 : 1;
   return Array.from({ length: Math.floor(WORLD.GROUND_Y / tall) }, (_, i) => {
     const g = scene.add.graphics({ x, y: WORLD.GROUND_Y - (i + 0.5) * tall }).setDepth(-4);
     // Rounded towards the game, and out of sight on the other side

@@ -1,9 +1,11 @@
 import Phaser from "phaser";
 import { WORLD } from "../core/rules.ts";
 import { drawCrash } from "./crash.ts";
-import { drawCat, drawPlanet, drawSaucer } from "./nyan.ts";
-import { COLORS } from "./theme.ts";
+import { COVER, COVERS, drawGrudge, drawMoonFloor, drawMoonGround, drawSmoulder } from "./stranded.ts";
+import { RES, COLORS } from "./theme.ts";
 import type { TrackName } from "./music.ts";
+import type { SlingId } from "./slings.ts";
+import type { BoxId } from "./boxes.ts";
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -16,18 +18,29 @@ export interface Look {
   colors: Partial<Record<Tinted, number>>;
   /** Decorates big round rocks and the tops of platforms. */
   rocks: "craters" | "moss" | "stripes" | "coral";
+  /** The ground of its levels, if it isn't covered in goo. */
+  ground?(g: G): void;
+  /** What launches the pups. */
+  sling: SlingId;
+  /** What items are hidden in. */
+  box: BoxId;
   /** Plays on the world's page of the menu. */
   theme: TrackName;
   /** Plays quietly during its levels. */
   music: TrackName;
-  /** How much of the scene fades into the sky behind a level, from 0 to 1, so it can't be taken for part of it. */
-  fade?: number;
+  /** The top of the part of the scenery shown on the world's card. */
+  card: number;
+  /** A picture of its own for the card instead, 600 wide. The words cover its right half. */
+  cover?(g: G): void;
+  /** How far what is behind its levels fades into the sky, from 0 to 1. */
+  haze?: number;
+  /** What is behind its levels, where the sky is nearly empty so nothing can be taken for part of the level. */
+  behind?(g: G, rng: Phaser.Math.RandomDataGenerator): ((live: G, time: number) => void) | void;
   /**
-   * Draws what is behind the level. Returns something to run every frame, if it moves.
-   * `right` is where the open sky ends: anything that should stay in view keeps to the left of it.
+   * Draws the scenery of the world's page. Returns something to run every frame, if it moves.
    * Without `wreck` the crashed ship is left out.
    */
-  scene(g: G, rng: Phaser.Math.RandomDataGenerator, right: number, wreck: boolean): ((live: G, time: number) => void) | void;
+  scene(g: G, rng: Phaser.Math.RandomDataGenerator, wreck: boolean): ((live: G, time: number) => void) | void;
 }
 
 const TINTED = [
@@ -72,29 +85,39 @@ function stars(g: G, rng: Phaser.Math.RandomDataGenerator, count: number, bottom
 const ALL = {
   space: {
     name: "Space",
+    card: 830,
     sky: [0x0a0a2e, 0x0a0a2e],
     colors: {},
     rocks: "craters",
+    sling: "capsule",
+    box: "capsule",
     theme: "theme",
     music: "deepSpace",
-    fade: 0.7,
-    scene: (g, rng, right) => {
+    // Only the pilots and the car they hit, far off and low down
+    ground: (g) => drawMoonFloor(g),
+    haze: 0.2,
+    behind: (g, rng) => {
       stars(g, rng, 150);
-      drawPlanet(g);
-      return (live, time) => {
-        drawCat(live, time, right);
-        drawSaucer(live, time, right);
-      };
+      return drawSmoulder(g);
     },
+    scene: (g, rng) => {
+      stars(g, rng, 150);
+      drawMoonGround(g);
+      return (live, time) => drawGrudge(live, time);
+    },
+    cover: COVERS[COVER],
   },
   jungle: {
     name: "Jungle",
+    card: 930,
     sky: [0x12352c, 0x071a17],
     colors: {
       SPACE: 0x0b241f, PLATFORM: 0x6b4a30, PLATFORM_TOP: 0x74b84a, ASTEROID: 0x6d7364, ASTEROID_DARK: 0x535949,
       WALL: 0x4d3322, WALL_EDGE: 0xa8794c, SLIME: 0x9ccc2e, SLIME_DARK: 0x35591a, GROUND: 0x24391a,
     },
     rocks: "moss",
+    sling: "vines",
+    box: "bundle",
     theme: "jungleSwamp",
     music: "jungle",
     scene: (g, rng) => {
@@ -128,15 +151,32 @@ const ALL = {
   },
   desert: {
     name: "Desert",
+    card: 872,
     sky: [0x24123f, 0x9a4a3a],
     colors: {
       SPACE: 0x24123f, PLATFORM: 0xa8683f, PLATFORM_TOP: 0xecc07c, ASTEROID: 0xb8764a, ASTEROID_DARK: 0x8f5636,
       WALL: 0x7d3f35, WALL_EDGE: 0xe59a68, HEAVY: 0x6a3a5c, HEAVY_DARK: 0x4c2843, SLIME: 0xe0a02c, SLIME_DARK: 0x7a4418, GROUND: 0x6a3a20,
     },
     rocks: "stripes",
+    sling: "cactuses",
+    box: "crate",
     theme: "desertMachine",
     music: "desert",
-    scene: (g, rng, _right, wreck) => {
+    // Only the ship and its crew, far off and low down
+    behind: (g, rng) => {
+      stars(g, rng, 80, 520);
+      const down = 48;
+      mound(g, 0x6e3630, -220, 1010, 1000, 96, 0.3);
+      g.save().translateCanvas(0, down);
+      const crash = drawCrash(g);
+      g.restore();
+      return (live, time) => {
+        live.save().translateCanvas(0, down);
+        crash(live, time);
+        live.restore();
+      };
+    },
+    scene: (g, rng, wreck) => {
       stars(g, rng, 80, 520);
       g.fillStyle(0xffd9a0, 0.1).fillCircle(455, 330, 96).fillStyle(0xffe3b8, 0.75).fillCircle(455, 330, 62);
       g.fillStyle(0xe8bd8c, 0.6).fillCircle(435, 312, 12).fillCircle(475, 345, 17).fillCircle(462, 298, 7);
@@ -167,12 +207,15 @@ const ALL = {
   },
   ocean: {
     name: "Ocean",
+    card: 700,
     sky: [0x0d5a78, 0x04162f],
     colors: {
       SPACE: 0x08304e, PLATFORM: 0x5d5790, PLATFORM_TOP: 0xf08fa0, ASTEROID: 0x3f7f86, ASTEROID_DARK: 0x2d6169,
       WALL: 0x35506e, WALL_EDGE: 0x8fd0e8, HEAVY: 0x8a4a78, HEAVY_DARK: 0x653357, SLIME: 0x35c79a, SLIME_DARK: 0x115c58, GROUND: 0x4a4a55,
     },
     rocks: "coral",
+    sling: "coral",
+    box: "chest",
     theme: "oceanTide",
     music: "ocean",
     scene: (g, rng) => {
@@ -206,12 +249,15 @@ const ALL = {
   // As if drawn for an old computer: few colours, square stars and a glowing grid.
   retro: {
     name: "Retro",
+    card: 700,
     sky: [0x05020f, 0x1c0638],
     colors: {
       SPACE: 0x05020f, PLATFORM: 0x3a1f7a, PLATFORM_TOP: 0x3df0e0, ASTEROID: 0x7a4ab8, ASTEROID_DARK: 0x55308a,
       WALL: 0x2a1a5e, WALL_EDGE: 0xff5ad0, HEAVY: 0xa03080, HEAVY_DARK: 0x701f5c, SLIME: 0x5cf05a, SLIME_DARK: 0x17602c, GROUND: 0x120428,
     },
     rocks: "craters",
+    sling: "neon",
+    box: "cube",
     theme: "themeLoud",
     music: "deepSpace",
     scene: (g, rng) => {
@@ -244,28 +290,58 @@ export function useLook(id = "space") {
   Object.assign(COLORS, usual, current.colors);
 }
 
-/** What is behind everything else. It fades back behind levels. `plain` is only stars, for pages that belong to no world. */
-export function drawBackdrop(scene: Phaser.Scene, { moving = true, fade = true, plain = false, wreck = true, right = WIDTH } = {}) {
+/** How far the things behind a level fade into the sky. */
+const HAZE = 0.62;
+
+/** The sky, from its top colour to its bottom one. */
+function drawSky(g: G, alpha = 1) {
+  const [a, b] = current.sky.map((c) => Phaser.Display.Color.ValueToColor(c)) as [Phaser.Display.Color, Phaser.Display.Color];
+  const bands = 60;
+  // Whole pixels, so see-through bands never overlap.
+  const edge = (i: number) => Math.round((i * HEIGHT) / bands);
+  for (let i = 0; i < bands; i++) {
+    const c = Phaser.Display.Color.Interpolate.ColorWithColor(a, b, bands - 1, i);
+    g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), alpha).fillRect(0, edge(i), WIDTH, edge(i + 1) - edge(i));
+  }
+}
+
+/** A picture of the world for its card, looking through a gap `height` tall that starts at the look's `card`. */
+export function drawCard(scene: Phaser.Scene, x: number, y: number, width: number, height: number) {
+  const scale = (width / WIDTH) * RES;
+  const sky = scene.make.graphics({}, false).setScale(scale);
+  const live = scene.make.graphics({}, false).setScale(scale);
+  drawSky(sky);
+  const rng = new Phaser.Math.RandomDataGenerator(["space-pups"]);
+  const { cover } = current;
+  if (cover) {
+    stars(sky, rng, 34, height);
+    cover(live);
+  } else current.scene(sky, rng, true)?.(live, 0);
+  const picture = scene.add.renderTexture(x, y, width * RES, height * RES).setScale(1 / RES);
+  picture.draw([sky, live], 0, cover ? 0 : -current.card * scale);
+  sky.destroy();
+  live.destroy();
+  return picture;
+}
+
+/** What is behind everything else: the scenery of a world's page, the emptier sky of its `level`s, or `plain` stars for pages that belong to no world. */
+export function drawBackdrop(scene: Phaser.Scene, { moving = true, level = false, plain = false, wreck = true, view = { left: 0, top: 0, zoom: 1 } } = {}) {
   const { sky: [top, bottom] } = current;
   const css = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
   // Screens taller or wider than the game carry on in the same colours.
   // Beside the game it matches, and above it on a tall phone the sky goes on.
   document.body.style.background = `linear-gradient(${css(top)}, ${css(bottom)}) bottom / 100% min(100vh, ${(100 * HEIGHT) / WIDTH}vw) no-repeat ${css(top)}`;
   scene.cameras.main.setBackgroundColor(top);
-  const g = scene.add.graphics().setDepth(-10);
-  if (top !== bottom) {
-    const [a, b] = [Phaser.Display.Color.ValueToColor(top), Phaser.Display.Color.ValueToColor(bottom)];
-    const bands = 60;
-    for (let i = 0; i < bands; i++) {
-      const c = Phaser.Display.Color.Interpolate.ColorWithColor(a, b, bands - 1, i);
-      g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b)).fillRect(0, (i * HEIGHT) / bands, WIDTH, HEIGHT / bands + 1);
-    }
-  }
-  if (plain) return stars(g, new Phaser.Math.RandomDataGenerator(["space-pups"]), 150);
-  const move = current.scene(g, new Phaser.Math.RandomDataGenerator(["space-pups"]), right, wreck);
-  if (fade && current.fade) scene.add.graphics().setDepth(-8).fillStyle(bottom, current.fade).fillRect(0, 0, WIDTH, HEIGHT);
+  // It stays the same size however closely a level is looked at
+  const layer = (depth: number) => scene.add.graphics({ x: view.left, y: view.top }).setScale(1 / view.zoom).setDepth(depth);
+  const g = layer(-10);
+  drawSky(g);
+  const rng = new Phaser.Math.RandomDataGenerator(["space-pups"]);
+  if (plain) return stars(g, rng, 150);
+  const move = level ? current.behind?.(g, rng) : current.scene(g, rng, wreck);
   if (!move) return;
-  const live = scene.add.graphics().setDepth(-9);
+  if (level) drawSky(layer(-8), current.haze ?? HAZE);
+  const live = layer(-9);
   const draw = (time: number) => {
     live.clear();
     move(live, time);

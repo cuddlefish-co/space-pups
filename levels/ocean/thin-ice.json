@@ -1,17 +1,19 @@
 {
   "name": "Thin Ice",
   "hint": "Sea ice is slippery. Pups slide, and can slide right off.",
-  "helmets": 7,
+  "helmets": 8,
   "par": 5,
   "goals": [
-    { "x": 200, "y": 355 }
+    { "x": 200, "y": 749 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 330, "y": 935, "width": 170, "height": 20, "ice": true },
-    { "type": "platform", "x": 400, "y": 815, "width": 120, "height": 20 },
-    { "type": "platform", "x": 200, "y": 675, "width": 260, "height": 20, "ice": true },
-    { "type": "platform", "x": 400, "y": 530, "width": 150, "height": 20 },
-    { "type": "platform", "x": 200, "y": 390, "width": 150, "height": 20 }
+    { "type": "platform", "x": 330, "y": 986, "width": 170, "height": 14, "ice": true },
+    { "type": "platform", "x": 400, "y": 940, "width": 120, "height": 14 },
+    { "type": "platform", "x": 200, "y": 888, "width": 260, "height": 14, "ice": true },
+    { "type": "platform", "x": 400, "y": 833, "width": 150, "height": 14 },
+    { "type": "platform", "x": 200, "y": 781, "width": 150, "height": 14 },
+    { "type": "platform", "x": 270, "y": 827, "width": 80, "height": 14 },
+    { "type": "platform", "x": 220, "y": 940, "width": 80, "height": 14 }
   ],
   "gravity": { "x": 0, "y": 0.32 }
 }

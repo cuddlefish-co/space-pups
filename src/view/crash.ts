@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import type { PartId } from "../core/parts.ts";
 import type { Vec } from "../core/types.ts";
 import { foundParts } from "./library.ts";
-import { SLIM, drawHead } from "./PupView.ts";
+import { SLIM, drawHead, drawTrunkUnder } from "./PupView.ts";
 import { drawFitted } from "./parts.ts";
 import { LIGHTS, STEEL, drawCabin, drawGlass, drawHull } from "./saucer.ts";
 import { drawTentacle } from "./tentacle.ts";
@@ -29,10 +29,10 @@ const on = (x: number, y: number): Vec => ({
 
 /** The crew: where each head is, and where its feet are. */
 const CREW = [
-  { x: 55, y: 981, feet: 1001 },
-  { x: 98, y: 991, feet: 1011 },
-  { x: 216, y: 966, feet: 986 },
-  { ...on(38, -31), feet: on(38, -31).y + 17 },
+  { x: 48, y: 971, feet: 988 },
+  { x: 98, y: 991, feet: 1008 },
+  { x: 216, y: 966, feet: 983 },
+  { ...on(38, -31), feet: on(38, -31).y + 15 },
 ] as const;
 
 /** The saucer after its landing, around 0,0, with whichever pieces have been found put back on. */
@@ -65,7 +65,7 @@ export function drawCrash(g: G): (live: G, time: number) => void {
   g.restore();
   for (const [i, color] of [0xff6b6b, 0x5fd0ff, 0xffe27a].entries()) {
     const from = on(-46 + i * 6, 4);
-    drawTentacle(g, from, { x: from.x - 5 + i * 3, y: from.y + 17 }, { x: from.x + 3 + i * 4, y: from.y + 15 + i * 3 }, color, 2.6, 2.6);
+    drawTentacle(g, from, { x: from.x - 5 + i * 3, y: from.y + 15 }, { x: from.x + 3 + i * 4, y: from.y + 15 + i * 3 }, color, 2.6, 2.6);
   }
 
   // Sand piled over the edge that dug in
@@ -83,13 +83,14 @@ export function drawCrash(g: G): (live: G, time: number) => void {
   g.fillStyle(0xffe27a).fillRect(132, 995, 4, 4);
 
   for (const c of CREW) {
+    drawTrunkUnder(g, c, SIZE, c.feet - c.y - 2);
     for (const side of [-1, 1, -0.55, 0.55, 0]) {
-      drawTentacle(g, { x: c.x + side * 3.5, y: c.y + 3 }, { x: c.x + side * 7, y: c.y + 9 }, { x: c.x + side * 7, y: c.feet - Math.abs(side) * 2 }, COLORS.GLORP, 4.8, 2.1);
+      drawTentacle(g, { x: c.x + side * 2.6, y: c.y + 4.5 }, { x: c.x + side * 5, y: c.y + 10 }, { x: c.x + side * 4.6, y: c.feet - Math.abs(side) * 2 }, COLORS.GLORP, 2.6, 1.2);
     }
   }
 
   const arm = (live: G, from: Vec, to: Vec, sag = 5) =>
-    drawTentacle(live, from, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag }, to, COLORS.GLORP, 4.6, 2.9);
+    drawTentacle(live, from, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag }, to, COLORS.GLORP, 3, 2);
   const head = (live: G, { x, y }: Vec, lean: number) => {
     live.save().translateCanvas(x, y).rotateCanvas(lean).scaleCanvas(SIZE, SIZE);
     drawHead(live, null);
@@ -125,8 +126,8 @@ export function drawCrash(g: G): (live: G, time: number) => void {
     live.lineStyle(4, STEEL.light).lineBetween(bolt.x, bolt.y, grip.x, grip.y);
     live.lineStyle(3.4, STEEL.light).strokeCircle(bolt.x, bolt.y, 4.6);
     head(live, wrencher, -0.06 + turn * 0.2);
-    arm(live, { x: wrencher.x - 5, y: wrencher.y + 4 }, grip);
-    arm(live, { x: wrencher.x - 1, y: wrencher.y + 9 }, { x: grip.x + 1, y: grip.y - 7 }, 9);
+    arm(live, { x: wrencher.x - 2, y: wrencher.y + 5 }, grip);
+    arm(live, { x: wrencher.x, y: wrencher.y + 5 }, { x: grip.x + 1, y: grip.y - 7 }, 3);
 
     // Working out where the wires go, from the plans
     const nod = Math.sin(s * 0.9) * 0.09;
@@ -134,7 +135,7 @@ export function drawCrash(g: G): (live: G, time: number) => void {
     const plan = { x: holder.x, y: holder.y + 15 };
     live.fillStyle(0x3f7fd0).fillRoundedRect(plan.x - 12, plan.y - 7, 24, 15, 1.5);
     live.lineStyle(1.1, 0xe4f1ff, 0.9).strokeEllipse(plan.x, plan.y + 1, 16, 5).beginPath().arc(plan.x, plan.y, 4, Math.PI, 0).strokePath();
-    for (const side of [-1, 1]) arm(live, { x: holder.x + side * 5, y: holder.y + 4 }, { x: plan.x + side * 11, y: plan.y + 2 }, 2);
+    for (const side of [-1, 1]) arm(live, { x: holder.x + side * 2, y: holder.y + 5 }, { x: plan.x + side * 11, y: plan.y + 2 }, 2);
 
     // Welding the far edge, a few seconds at a time
     const seam = on(88, 0);
@@ -143,7 +144,7 @@ export function drawCrash(g: G): (live: G, time: number) => void {
     head(live, welder, -0.1);
     live.lineStyle(4, 0x4fb8a8).lineBetween(tip.x + (back.x - tip.x) * 0.45, tip.y + (back.y - tip.y) * 0.45, back.x, back.y);
     live.lineStyle(2.2, 0xd9a441).lineBetween(tip.x, tip.y, back.x, back.y);
-    arm(live, { x: welder.x + 5, y: welder.y + 5 }, back, 6);
+    arm(live, { x: welder.x + 2, y: welder.y + 5 }, back, 6);
     if (s % 5 < 3.2) {
       live.fillStyle(0xbfeaff, 0.28 + 0.12 * Math.sin(s * 40)).fillCircle(tip.x, tip.y, 10).fillStyle(0xffffff).fillCircle(tip.x, tip.y, 2.4);
       for (let i = 0; i < 7; i++) {
@@ -163,7 +164,7 @@ export function drawCrash(g: G): (live: G, time: number) => void {
     live.lineStyle(2.8, SHAFT).lineBetween(hand.x, hand.y, top.x, top.y);
     const [ax, ay] = [-Math.sin(swing) * 6, Math.cos(swing) * 6];
     live.lineStyle(6, STEEL.light).lineBetween(top.x - ax, top.y - ay, top.x + ax, top.y + ay);
-    arm(live, { x: hammerer.x + 5, y: hammerer.y + 5 }, hand, 3);
-    arm(live, { x: hammerer.x - 5, y: hammerer.y + 5 }, { x: hammerer.x - 9, y: hammerer.y + 13 }, 2);
+    arm(live, { x: hammerer.x + 2, y: hammerer.y + 5 }, hand, 3);
+    arm(live, { x: hammerer.x - 2, y: hammerer.y + 5 }, { x: hammerer.x - 9, y: hammerer.y + 13 }, 2);
   };
 }

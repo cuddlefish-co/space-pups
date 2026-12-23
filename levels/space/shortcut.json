@@ -1,20 +1,20 @@
 {
   "name": "Shortcut",
   "hint": "Go in one wormhole and out of the other. Links can pass through walls, but pups can't.",
-  "helmets": 6,
+  "helmets": 7,
   "par": 4,
   "goals": [
-    { "x": 400, "y": 355 }
+    { "x": 400, "y": 749, "crew": "blue" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 330, "y": 935, "width": 120, "height": 20 },
-    { "type": "platform", "x": 270, "y": 805, "width": 140, "height": 20 },
-    { "type": "wall", "x": 300, "y": 730, "width": 640, "height": 24 },
-    { "type": "platform", "x": 280, "y": 650, "width": 160, "height": 20 },
-    { "type": "platform", "x": 420, "y": 520, "width": 140, "height": 20 },
-    { "type": "platform", "x": 400, "y": 390, "width": 130, "height": 20 }
+    { "type": "platform", "x": 330, "y": 986, "width": 120, "height": 14 },
+    { "type": "platform", "x": 270, "y": 937, "width": 140, "height": 14 },
+    { "type": "wall", "x": 300, "y": 890, "width": 640, "height": 24 },
+    { "type": "platform", "x": 280, "y": 879, "width": 160, "height": 14 },
+    { "type": "platform", "x": 420, "y": 830, "width": 140, "height": 14 },
+    { "type": "platform", "x": 400, "y": 781, "width": 130, "height": 14 }
   ],
   "wormholes": [
-    [{ "x": 110, "y": 830 }, { "x": 200, "y": 420 }]
+    [{ "x": 110, "y": 928 }, { "x": 200, "y": 774 }]
   ]
 }

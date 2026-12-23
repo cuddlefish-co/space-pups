@@ -8,7 +8,7 @@ import { drawPart } from "./parts.ts";
 import { sound } from "./sound.ts";
 import { COLORS } from "./theme.ts";
 
-/** The colour of its snores, and of the circle round it. Helpers on the way snore in blue. */
+/** The colour of its snores or question mark, and of the circle round it. Helpers on the way are blue. */
 const DREAM = "#ff9ecb";
 
 /** What the player is trying to reach. */
@@ -17,8 +17,12 @@ export interface GoalView {
   readonly arm: number;
   /** Where it is right now, so the arm that holds it stays attached. */
   readonly torso: Vec & { color: number };
+  /** Where its tentacles start. */
+  readonly under: Vec;
   /** What the aim says when a shot would get there. */
   readonly called: string;
+  /** The pup itself, if it is one. */
+  readonly pup?: PupView;
   chirp(how?: { pitch?: number; volume?: number }): void;
   /** The line has reached it, or let go again. */
   setAwake(awake: boolean): void;
@@ -27,10 +31,11 @@ export interface GoalView {
   /** The bubble pops harmlessly and there is another. */
   newBubble(): void;
   rescue(): void;
+  destroy(): void;
 }
 
-export function showGoal(scene: Phaser.Scene, at: Goal, surfaces: SurfaceDef[], n: number, bubble: boolean): GoalView {
-  return at.part ? new PartView(scene, at, at.part, bubble) : new SleepyView(scene, at, surfaces, n, bubble);
+export function showGoal(scene: Phaser.Scene, at: Goal, surfaces: SurfaceDef[], n: number, { bubble = false, space = false } = {}): GoalView {
+  return at.part ? new PartView(scene, at, at.part, bubble) : new MissingView(scene, at, surfaces, n, bubble, space);
 }
 
 function blow(scene: Phaser.Scene, at: Vec) {
@@ -41,24 +46,29 @@ function blow(scene: Phaser.Scene, at: Vec) {
   return g;
 }
 
-/** Someone to rescue: a pup fast asleep, dreaming in pink, until the line reaches it. */
-class SleepyView implements GoalView {
-  readonly arm = 0.24;
-  readonly called = "the sleeper";
+/** Someone to rescue. Until the line reaches it, it is fast asleep and dreams in pink, or in space it is awake and lost. */
+class MissingView implements GoalView {
+  readonly arm: number;
+  readonly called: string;
+  readonly pup: PupView;
+  private space: boolean;
   private scene: Phaser.Scene;
-  private at: Vec;
-  private pup: PupView;
   private bubble: Phaser.GameObjects.Graphics | null = null;
 
-  constructor(scene: Phaser.Scene, at: Vec, surfaces: SurfaceDef[], n: number, bubble: boolean) {
+  constructor(scene: Phaser.Scene, at: Goal, surfaces: SurfaceDef[], n: number, bubble: boolean, space: boolean) {
     this.scene = scene;
-    this.at = at;
-    this.pup = new PupView(scene, { color: n }, undefined, false, "none");
+    this.space = space;
+    // Someone half asleep reaches out a bit less.
+    this.arm = space ? 0.5 : 0.45;
+    this.called = space ? "the lost pup" : "the sleeper";
+    const { crew } = at;
+    const collared = crew === "blue" || crew === "red";
+    this.pup = new PupView(scene, collared ? { color: crew === "red" ? 1 : 0 } : { color: n, special: crew }, undefined, collared, "none");
     this.pup.dream = DREAM;
     const bed = surfaces.find((s) => s.type !== "home" && dist(restingPoint(s, at.x, at.y - 1), at) < 3);
     if (bed) this.pup.stand(bed);
     this.pup.moveTo(at.x, at.y);
-    this.pup.setAsleep(true);
+    this.setAwake(false);
     if (bubble) this.bubble = blow(scene, at);
   }
 
@@ -66,28 +76,38 @@ class SleepyView implements GoalView {
     return { ...this.pup.torso, color: this.pup.color };
   }
 
+  get under() {
+    return this.pup.under;
+  }
+
   chirp(how?: { pitch?: number; volume?: number }) {
     this.pup.chirp(how);
   }
 
   setAwake(awake: boolean) {
-    this.pup.setAsleep(!awake);
+    if (this.space) this.pup.setLost(!awake);
+    else this.pup.setAsleep(!awake);
   }
 
   setAir(left: number) {
-    this.bubble?.setScale(0.85 + left * 0.6);
+    this.bubble?.setScale(0.85 + left * 0.6).setPosition(this.pup.x, this.pup.y);
   }
 
   newBubble() {
     this.pup.struggle();
   }
 
+  destroy() {
+    this.pup.destroy();
+    this.bubble?.destroy();
+  }
+
   rescue() {
-    this.pup.setAsleep(false);
+    this.setAwake(true);
     this.pup.feel("party");
     if (this.bubble) this.scene.tweens.add({ targets: this.bubble, scale: 1.9, alpha: 0, duration: 260 });
     for (let i = 0; i < 5; i++) {
-      const heart = this.scene.add.graphics({ x: this.at.x + (i - 2) * 16, y: this.at.y - 24 }).setDepth(8);
+      const heart = this.scene.add.graphics({ x: this.pup.x + (i - 2) * 16, y: this.pup.y - 24 }).setDepth(8);
       heart.fillStyle(COLORS.GOAL).fillCircle(-3.5, 0, 4.2).fillCircle(3.5, 0, 4.2).fillTriangle(-7.4, 1.8, 7.4, 1.8, 0, 10);
       this.scene.tweens.add({ targets: heart, y: heart.y - 50 - (i % 2) * 18, alpha: 0, duration: 1000, delay: i * 80, onComplete: () => heart.destroy() });
     }
@@ -108,6 +128,7 @@ class PartView implements GoalView {
   private at: Vec;
   private part: Phaser.GameObjects.Graphics;
   private glow: Phaser.GameObjects.Graphics;
+  private twinkles: Phaser.GameObjects.Graphics[] = [];
   private held = false;
   private bubble: Phaser.GameObjects.Graphics | null = null;
 
@@ -124,9 +145,14 @@ class PartView implements GoalView {
     for (const [i, [x, y]] of ([[-19, -15], [20, -6], [-8, 9]] as const).entries()) {
       const star = scene.add.graphics({ x: at.x + x, y: at.y + y }).setDepth(7).setScale(0);
       twinkle(star, 8);
+      this.twinkles.push(star);
       scene.tweens.add({ targets: star, scale: 1, angle: 45, duration: 380, yoyo: true, repeat: -1, delay: i * 700, repeatDelay: 1500 });
     }
     if (bubble) this.bubble = blow(scene, at);
+  }
+
+  get under() {
+    return this.torso;
   }
 
   get torso() {
@@ -154,6 +180,13 @@ class PartView implements GoalView {
 
   newBubble() {
     this.wobble();
+  }
+
+  destroy() {
+    for (const o of [this.part, this.glow, ...this.twinkles, ...(this.bubble ? [this.bubble] : [])]) {
+      this.scene.tweens.killTweensOf(o);
+      o.destroy();
+    }
   }
 
   rescue() {

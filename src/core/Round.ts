@@ -1,7 +1,7 @@
 import type { LevelData, PupKind, Special, Surface, SurfaceDef, Vec } from "./types.ts";
-import { BABY_REACH, FLIGHT, HUG_STRETCH, LONG_REACH, MEGA_REACH, PUP, REACH, TIMING, WORLD, hangs, has } from "./rules.ts";
+import { BABY_REACH, FLIGHT, HUG_STRETCH, LONG_REACH, MEGA_REACH, PART_REACH, PUP, REACH, TIMING, WORLD, hangs, has, sidesOf, under } from "./rules.ts";
 import { Stage, toSegment } from "./Stage.ts";
-import { DUST_REACH, specksFor } from "./dust.ts";
+import { DUST_REACH, parcelFor, specksFor } from "./dust.ts";
 
 export interface PupNode extends Vec {
   id: number;
@@ -9,8 +9,9 @@ export interface PupNode extends Vec {
   /** The player dragged it here, so it stays until dragged or tapped again. */
   placed?: boolean;
   kind: PupKind;
-  /** Was in the level from the start, and sleeps until a pup links to it. */
+  /** Was in the level from the start. */
   stray?: boolean;
+  /** Waits for a pup to link to it: fast asleep, or lost out in space, where it can walk over. */
   asleep?: boolean;
   /** The second half of a pup that split. */
   twin?: boolean;
@@ -50,8 +51,9 @@ const SPACING = 32;
  * Rules for one attempt at a level, with no rendering.
  *
  * Every pup links to its nearest neighbours: other pups, the front of the
- * lineup (ORIGIN) or the sleeping pups to rescue (GOAL and below), which never
- * link to each other. A landed pup that isn't in reach of a
+ * lineup (ORIGIN) or the pups to rescue (GOAL and below), which never
+ * link to each other. Those sleep where they are, except in space: there they
+ * are lost and awake, and are among `pups` because they walk like the rest. A landed pup that isn't in reach of a
  * neighbour walks over if its surface lets it, and linked pups walk to stretch
  * their group towards the end it is missing, without letting go. The player
  * can also drag a pup along its surface. Pups on sticky surfaces never move.
@@ -72,8 +74,10 @@ export class Round {
   /** Stardust in this level, and which specks have been picked up. */
   readonly specks: Vec[];
   dust = new Set<number>();
-  /** Ticks left of a big hug. */
-  hug = 0;
+  /** Where the item hidden here floats, until it is caught. */
+  parcel: Vec | null;
+  /** Whether there has been a big hug, which lasts for the rest of the level. */
+  hug = false;
   used = 0;
   /** Ticks left in the sleeping pup's bubble, and how many new ones it has needed. */
   bubble: number;
@@ -82,13 +86,14 @@ export class Round {
   /** The player is holding a pup, so don't win or rearrange until they let go. */
   private held = false;
   private nextId = 1;
-  /** Which surface each sleeping pup to rescue is on, or -1. */
+  /** Which surface each pup to rescue is on, or -1. */
   private beds: number[];
 
   constructor(level: LevelData) {
     this.level = level;
     this.stage = new Stage(level);
     this.specks = specksFor(level);
+    this.parcel = parcelFor(level);
     const { colors, specials } = level;
     this.queue = Array.from({ length: level.helmets }, (_, i) => ({
       color: colors ? colors[i % colors.length]! : i,
@@ -99,6 +104,14 @@ export class Round {
     for (const { x, y, surface } of level.sleepers ?? []) {
       const id = this.nextId++;
       this.pups.push({ id, surface, kind: { color: id + 3 }, stray: true, asleep: true, ...restingPoint(this.surfaces[surface]!, x, y) });
+    }
+    if (level.space) {
+      level.goals.forEach((g, i) => {
+        const surface = this.beds[i]!;
+        const s = this.surfaces[surface];
+        if (g.part || !s || s.crumble) return;
+        this.pups.push({ id: GOAL - i, surface, kind: { color: i }, stray: true, ...restingPoint(s, g.x + s.x - level.surfaces[surface]!.x, g.y + s.y - level.surfaces[surface]!.y - 1) });
+      });
     }
     this.links = this.nearestLinks();
   }
@@ -124,16 +137,20 @@ export class Round {
     return this.queue.length;
   }
 
+  /** Nothing is left to pick up. */
+  get gathered(): boolean {
+    return this.dust.size === this.specks.length && !this.parcel;
+  }
+
+  /** One for winning, one for picking up everything, and one for the fewest pups. */
   get stars(): number {
     if (this.status !== "won") return 0;
-    const over = this.used - this.level.par;
-    return Math.max(1, (over <= 0 ? 3 : over <= 2 ? 2 : 1) - this.newBubbles);
+    return Math.max(1, 1 + Number(this.gathered) + Number(this.used <= this.level.par) - this.newBubbles);
   }
 
   at(id: number): Vec {
     if (id === ORIGIN) return this.level.origin;
-    if (isGoal(id)) return this.level.goals[GOAL - id]!;
-    return this.pup(id);
+    return this.pups.find((p) => p.id === id) ?? this.level.goals[GOAL - id]!;
   }
 
   launch(): PupKind {
@@ -144,6 +161,11 @@ export class Round {
   /** No helmets left. The player may still win by dragging. */
   get out(): boolean {
     return this.status === "playing" && this.remaining <= 0;
+  }
+
+  /** The player wants this one of the queue to go next. The rest keep their order. */
+  pick(i: number) {
+    this.queue.unshift(...this.queue.splice(i, 1));
   }
 
   /** A pup landed back at the lineup, so it can be launched again. */
@@ -179,9 +201,9 @@ export class Round {
     this.stage.frozen = TIMING.FREEZE;
   }
 
-  /** Big hug: every link stretches further for a while, which may be enough to win. */
+  /** Big hug: every link stretches further from now on, which may be enough to win. */
   bigHug() {
-    this.hug = TIMING.HUG;
+    this.hug = true;
     this.settle();
   }
 
@@ -190,7 +212,8 @@ export class Round {
     const [hw, hh] = [BRIDGE.width / 2, BRIDGE.height / 2];
     const gap = (at: Vec, w: number, h: number) => Math.max(Math.abs(x - at.x) - hw - w, Math.abs(y - at.y) - hh - h);
     const { holes = [], wormholes = [], launcher, goals } = this.level;
-    return x > hw + 10 && x < WORLD.WIDTH - hw - 10 && y > 190 && y < WORLD.GROUND_Y - 110
+    const [left, right] = sidesOf(this.level);
+    return x > left + hw + 10 && x < right - hw - 10 && y > under(this.level, 190) && y < WORLD.GROUND_Y - 110
       && gap(launcher, 60, 45) > 0 && goals.every((g) => gap(g, 34, 34) > 0)
       && this.surfaces.every((s) => (s.type === "asteroid" ? gap(s, s.radius ?? 40, s.radius ?? 40) : gap(s, (s.width ?? 100) / 2, (s.height ?? 20) / 2)) > 8)
       && this.pups.every((p) => gap(p, 20, 34) > 0)
@@ -211,13 +234,20 @@ export class Round {
     return found;
   }
 
+  /** Whether a flying pup caught the item on this tick. */
+  catches(from: Vec, to: Vec): boolean {
+    if (!this.parcel || toSegment(this.parcel, from, to) >= DUST_REACH) return false;
+    this.parcel = null;
+    return true;
+  }
+
   land(x: number, y: number, surface: number, kind: PupKind = { color: 0 }): number {
     const id = this.nextId++;
     const s = this.surfaces[surface]!;
     const at = restingPoint(s, x, y);
-    // Shuffle off a sleeping pup rather than sit on it.
+    // Shuffle off a pup to rescue rather than sit on it.
     this.beds.forEach((bed, i) => {
-      const goal = this.level.goals[i]!;
+      const goal = this.at(GOAL - i);
       if (bed !== surface || s.type === "asteroid" || dist(at, goal) >= SPACING) return;
       const side = (hangs(s) ? at.y < goal.y : at.x < goal.x) ? -1 : 1;
       const [one, other] = [side, -side].map((d) => (hangs(s) ? restingPoint(s, s.x, goal.y + d * SPACING) : restingPoint(s, goal.x + d * SPACING, y - 1))) as [Vec, Vec];
@@ -254,11 +284,6 @@ export class Round {
   tick(relink = true): Changes {
     const changes: Changes = { fell: [], dizzy: [], walked: false, newBubble: false };
     if (this.status === "won") return changes;
-    if (this.hug > 0 && --this.hug === 0) {
-      this.settle();
-      changes.walked = true;
-      if (this.joined) return changes;
-    }
     if (this.stage.frozen) {
       this.stage.tick();
       return changes;
@@ -307,7 +332,7 @@ export class Round {
 
   canDrag(id: number): boolean {
     const p = this.pup(id);
-    return !this.surfaceOf(p).sticky && !p.asleep && !has(p.kind, "sticky");
+    return !this.surfaceOf(p).sticky && (!p.asleep || this.level.space === true) && !has(p.kind, "sticky");
   }
 
   /** Slide a pup along its surface to the point nearest the pointer. */
@@ -338,11 +363,11 @@ export class Round {
   /** How far this one can stretch a tentacle. */
   reachOf(id: number): number {
     const kind = id > 0 ? this.pup(id).kind : null;
-    const reach = !kind ? REACH : has(kind, "mega") ? MEGA_REACH : has(kind, "baby") ? BABY_REACH : has(kind, "long") ? LONG_REACH : REACH;
-    return this.hug > 0 ? reach * HUG_STRETCH : reach;
+    const reach = !kind ? (isGoal(id) && this.level.goals[GOAL - id]!.part ? PART_REACH : REACH) : has(kind, "mega") ? MEGA_REACH : has(kind, "baby") ? BABY_REACH : has(kind, "long") ? LONG_REACH : REACH;
+    return this.hug ? reach * HUG_STRETCH : reach;
   }
 
-  /** How far apart two can be and still link. The longer arms decide, except with a baby, who has to be close. */
+  /** How far apart two can be and still link. The longer arms decide, except with a baby or a piece of the ship, which have to be close. */
   private span(a: number, b: number): number {
     const [short, long] = [this.reachOf(a), this.reachOf(b)].sort((p, q) => p - q) as [number, number];
     return short < REACH ? short : long;
@@ -361,7 +386,7 @@ export class Round {
   }
 
   private crowd(p: PupNode): Vec[] {
-    return [...this.pups.filter((q) => q !== p && q.surface === p.surface), ...this.level.goals.filter((_, i) => this.beds[i] === p.surface)];
+    return [...this.pups.filter((q) => q !== p && q.surface === p.surface), ...this.level.goals.filter((_, i) => this.beds[i] === p.surface && !this.pup(GOAL - i))];
   }
 
   private near(p: PupNode): Hold[] {
@@ -380,7 +405,7 @@ export class Round {
       }
     }
     for (const s of this.surfaces) {
-      if (s.door) s.open = this.pups.some((p) => !p.asleep && this.surfaceOf(p).button === s.door);
+      if (s.door) s.open = this.pups.some((p) => p.id > 0 && !p.asleep && this.surfaceOf(p).button === s.door);
     }
   }
 
@@ -421,7 +446,7 @@ export class Round {
     return pairs.some(({ a, b }) => this.approach(a, b));
   }
 
-  /** Sleeping pups only link to a pup that is awake, so never to each other. */
+  /** Pups that are asleep or lost only link to one that isn't, so never to each other. */
   private mayLink(a: number, b: number): boolean {
     const asleep = (id: number) => isGoal(id) || (id > 0 && this.pup(id).asleep);
     return (!asleep(a) || (b > 0 && !asleep(b))) && (!asleep(b) || (a > 0 && !asleep(a)));
@@ -522,7 +547,7 @@ export class Round {
   }
 
   private ids(): number[] {
-    return [ORIGIN, ...this.goalIds, ...this.pups.map((p) => p.id)];
+    return [ORIGIN, ...this.goalIds, ...this.pups.map((p) => p.id).filter((id) => !isGoal(id))];
   }
 
   /** Shortest links first, skipping any that would only close a loop. */
@@ -562,7 +587,9 @@ export class Round {
     const line = this.pups.flatMap((p) => {
       const nearest = missing.map((id) => this.at(id)).reduce<Vec | null>((a, b) => (a && dist(a, p) <= dist(b, p) ? a : b), null);
       const target = fromOrigin.has(p.id) ? nearest : fromGoal.has(p.id) ? this.level.origin : null;
-      return target && this.walks(p) ? [{ p, target, near: this.near(p), crowd: this.crowd(p) }] : [];
+      const near = this.near(p);
+      // Someone lost stays put until there is a pup to go to.
+      return target && near.length && this.walks(p) ? [{ p, target, near, crowd: this.crowd(p) }] : [];
     });
     for (let pass = 0; pass < 24; pass++) {
       let moved = 0;

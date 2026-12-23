@@ -1,17 +1,20 @@
 {
   "name": "Bubble Trouble",
   "hint": "The bubble is shrinking. A new one is always on the way, but it costs a star.",
-  "helmets": 9,
+  "helmets": 12,
   "par": 7,
   "goals": [
-    { "x": 390, "y": 370 }
+    { "x": 210, "y": 606 }
   ],
   "surfaces": [
-    { "type": "rope", "x": 420, "y": 865, "height": 190 },
-    { "type": "asteroid", "x": 240, "y": 820, "radius": 40 },
-    { "type": "platform", "x": 420, "y": 680, "width": 130, "height": 20 },
-    { "type": "asteroid", "x": 230, "y": 545, "radius": 38 },
-    { "type": "platform", "x": 390, "y": 405, "width": 130, "height": 20 }
+    { "type": "rope", "x": 180, "y": 901, "height": 115 },
+    { "type": "asteroid", "x": 360, "y": 884, "radius": 24 },
+    { "type": "platform", "x": 180, "y": 801, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 370, "y": 720, "radius": 23 },
+    { "type": "platform", "x": 210, "y": 638, "width": 130, "height": 14 },
+    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
+    { "type": "platform", "x": 350, "y": 814, "width": 80, "height": 14 },
+    { "type": "platform", "x": 290, "y": 684, "width": 80, "height": 14 }
   ],
   "bubble": 3000,
   "gravity": { "x": 0, "y": 0.32 }

@@ -1,19 +1,23 @@
 import type { LevelData, Vec } from "./types.ts";
 import { Stage } from "./Stage.ts";
-import { WORLD } from "./rules.ts";
+import { sidesOf, under } from "./rules.ts";
 import { startFlight, stepFlight } from "./flight.ts";
 
 const SPECKS = 5;
 /** How close a flying pup must pass to pick a speck up. */
 export const DUST_REACH = 30;
-const known = new WeakMap<LevelData, Vec[]>();
+const known = new WeakMap<LevelData, { specks: Vec[]; parcel: Vec | null }>();
 
 /**
  * Where stardust floats in a level. Specks sit on the paths of launches that
  * land somewhere, spread from the lowest landing to the highest, so all of them can
  * be reached from the slingshot.
  */
-export function specksFor(level: LevelData): Vec[] {
+export const specksFor = (level: LevelData): Vec[] => places(level).specks;
+/** Where the item hidden in a level floats, about half way up it. */
+export const parcelFor = (level: LevelData): Vec | null => places(level).parcel;
+
+function places(level: LevelData): { specks: Vec[]; parcel: Vec | null } {
   const before = known.get(level);
   if (before) return before;
 
@@ -36,9 +40,11 @@ export function specksFor(level: LevelData): Vec[] {
   }
   paths.sort((a, b) => a.end - b.end);
 
+  const [left, right] = sidesOf(level);
+  const top = under(level, 230);
   const specks: Vec[] = [];
   const fits = (p: Vec, apart: number) =>
-    p.x > 30 && p.x < WORLD.WIDTH - 30 && p.y > 230 && p.y < 940
+    p.x > left + 30 && p.x < right - 30 && p.y > top && p.y < 940
     && level.goals.every((g) => Math.hypot(p.x - g.x, p.y - g.y) > 60)
     && specks.every((q) => Math.hypot(p.x - q.x, p.y - q.y) > apart)
     && level.surfaces.every((s) => {
@@ -55,6 +61,9 @@ export function specksFor(level: LevelData): Vec[] {
       if (at) specks.push(at);
     }
   }
-  known.set(level, specks);
-  return specks;
+  const half = paths.slice(Math.floor(paths.length * 0.4), Math.floor(paths.length * 0.75)).flatMap(({ path }) => path.slice(Math.floor(path.length * 0.4), Math.floor(path.length * 0.9)));
+  const free = half.filter((p) => fits(p, 45));
+  const all = { specks, parcel: level.find ? free[Math.floor(free.length / 2)] ?? null : null };
+  known.set(level, all);
+  return all;
 }

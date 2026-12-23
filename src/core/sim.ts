@@ -1,6 +1,8 @@
 // Plays shots on a Round exactly as the game does, to work out whether levels can be won.
 import type { Round } from "./Round.ts";
 import { type Shot, startFlight, stepFlight } from "./flight.ts";
+import { DUST_REACH, parcelFor } from "./dust.ts";
+import { toSegment } from "./Stage.ts";
 import { LAUNCH } from "./rules.ts";
 
 /** Ticks from landing to the next launch, allowing for walking and aiming. */
@@ -30,11 +32,18 @@ export function cycle({ level }: Round): number {
 export function fly(round: Round, shot: Shot) {
   const stage = round.stage.clone();
   const f = startFlight(round.level.launcher, shot, round.queue[0]);
+  // What it passes on the way: numbers of specks, and -1 for the item
+  const passed = new Set<number>();
   for (let ticks = 1; ; ticks++) {
     stage.tick();
+    const was = { x: f.x, y: f.y };
     const e = stepFlight(f, stage);
-    if (e?.type === "land") return { x: f.x, y: f.y, surface: e.surface, ticks };
-    if (e?.type === "miss") return { x: f.x, y: f.y, surface: null, ticks };
+    if (e?.type !== "warp") {
+      round.specks.forEach((s, i) => !round.dust.has(i) && !passed.has(i) && toSegment(s, was, f) < DUST_REACH && passed.add(i));
+      if (round.parcel && toSegment(round.parcel, was, f) < DUST_REACH) passed.add(-1);
+    }
+    if (e?.type === "land") return { x: f.x, y: f.y, surface: e.surface, ticks, passed };
+    if (e?.type === "miss") return { x: f.x, y: f.y, surface: null, ticks, passed };
   }
 }
 
@@ -45,6 +54,10 @@ export function play(round: Round, shot: Shot, wait = 0): Round {
   if (r.status === "won") return r;
   const end = fly(r, shot);
   const kind = r.launch();
+  for (const i of end.passed) {
+    if (i < 0) r.parcel = null;
+    else r.dust.add(i);
+  }
   r.advance(end.ticks);
   if (end.surface === null) r.miss();
   else if (r.level.surfaces[end.surface]!.type === "home") r.rejoin(kind);
@@ -113,4 +126,56 @@ export function options(round: Round, spot = 35): Option[] {
     }
     return r.status === "won" ? [] : landings(r, spot).map((shot) => ({ shot, wait }));
   });
+}
+
+/** Every way for the next pup to do something useful: land in a new place, or pick something up, even if it then misses. Shots that take a very steady hand are left out. */
+export function errands(round: Round, spot = 35): Option[] {
+  if (!round.queue.length) return [];
+  const quarter = cycle(round) / 4;
+  return (quarter ? [0, quarter, quarter * 2, quarter * 3] : [0]).flatMap((wait) => {
+    let r = round;
+    if (wait) {
+      r = round.clone();
+      r.advance(wait);
+      if (r.status === "won") return [];
+    }
+    const best = new Map<string, { shot: Shot; steady: number }>();
+    for (const { shot, end, steady } of flights(r)) {
+      const gains = [...end.passed].filter((i) => (i < 0 ? r.parcel : !r.dust.has(i))).sort((a, b) => a - b);
+      const lands = end.surface !== null && r.level.surfaces[end.surface]!.type !== "home";
+      if (!lands && !gains.length) continue;
+      const place = lands ? `${end.surface}:${Math.round(end.x / spot)}:${Math.round(end.y / spot)}` : end.surface === null ? "miss" : "home";
+      const key = `${place}|${gains}`;
+      if (steady > (best.get(key)?.steady ?? 1)) best.set(key, { shot, steady });
+    }
+    return [...best.values()].map(({ shot }) => ({ shot, wait }));
+  });
+}
+
+type Flown = { shot: Shot; end: ReturnType<typeof fly>; steady: number };
+const flown = new Map<string, Flown[]>();
+
+/** A grid of shots and how they end, with how many of the four next to each end the same way. */
+function flights(r: Round): Flown[] {
+  const key = situation(r);
+  const known = flown.get(key);
+  if (known) return known;
+  const fresh = r.clone();
+  fresh.dust = new Set();
+  fresh.parcel = parcelFor(r.level);
+  const [ANGLES, POWERS] = [72, 40];
+  const grid = Array.from({ length: ANGLES + 1 }, (_, a) => Array.from({ length: POWERS + 1 }, (_, p) => {
+    const shot = {
+      angle: LAUNCH.MIN_ANGLE + ((LAUNCH.MAX_ANGLE - LAUNCH.MIN_ANGLE) * a) / ANGLES,
+      speed: LAUNCH.MIN_SPEED + ((LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED) * p) / POWERS,
+    };
+    return { shot, end: fly(fresh, shot) };
+  }));
+  const list = grid.flatMap((row, a) => row.map(({ shot, end }, p) => ({
+    shot, end,
+    steady: [grid[a - 1]?.[p], grid[a + 1]?.[p], row[p - 1], row[p + 1]]
+      .filter((n) => n && n.end.surface === end.surface && [...end.passed].every((i) => n.end.passed.has(i))).length,
+  })));
+  flown.set(key, list);
+  return list;
 }

@@ -2,16 +2,19 @@
   "name": "Sea Legs",
   "hint": "A gentle shot goes a long way down here.",
   "gravity": { "x": 0, "y": 0.3 },
-  "helmets": 8,
-  "par": 6,
+  "sides": [90, 560],
+  "helmets": 12,
+  "par": 7,
   "goals": [
-    { "x": 400, "y": 410 }
+    { "x": 200, "y": 620 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "asteroid", "x": 240, "y": 845, "radius": 36 },
-    { "type": "platform", "x": 400, "y": 715, "width": 130, "height": 20 },
-    { "type": "asteroid", "x": 240, "y": 585, "radius": 38 },
-    { "type": "platform", "x": 400, "y": 445, "width": 130, "height": 20 }
+    { "type": "asteroid", "x": 400, "y": 976, "radius": 23 },
+    { "type": "asteroid", "x": 360, "y": 895, "radius": 21 },
+    { "type": "platform", "x": 200, "y": 818, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 360, "y": 737, "radius": 23 },
+    { "type": "platform", "x": 200, "y": 652, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 350, "y": 806, "radius": 20 },
+    { "type": "asteroid", "x": 270, "y": 713, "radius": 20 }
   ]
 }

@@ -24,25 +24,6 @@
     ]
   },
   {
-    "id": "jungle",
-    "name": "Goo Jungle",
-    "look": "jungle",
-    "levels": [
-      "rope-trick",
-      "canopy-climb",
-      "hanging-vines",
-      "glue-trap",
-      "swinging-branches",
-      "wake-up-call",
-      "sticky-vines",
-      "mushroom-hop",
-      "drifting-logs",
-      "vine-swing",
-      "the-chimney",
-      "the-old-tree"
-    ]
-  },
-  {
     "id": "desert",
     "name": "Baja Blastoff",
     "look": "desert",
@@ -79,5 +60,24 @@
     "name": "Retro",
     "look": "retro",
     "levels": []
+  },
+  {
+    "id": "jungle",
+    "name": "Goo Jungle",
+    "look": "jungle",
+    "levels": [
+      "rope-trick",
+      "canopy-climb",
+      "hanging-vines",
+      "glue-trap",
+      "swinging-branches",
+      "wake-up-call",
+      "sticky-vines",
+      "mushroom-hop",
+      "drifting-logs",
+      "vine-swing",
+      "the-chimney",
+      "the-old-tree"
+    ]
   }
 ]

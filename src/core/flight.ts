@@ -1,6 +1,6 @@
 import type { PupKind, Surface, Vec } from "./types.ts";
 import type { Stage } from "./Stage.ts";
-import { FLIGHT, LAUNCH, PUP, WORLD, hangs, has } from "./rules.ts";
+import { FLIGHT, LAUNCH, PUP, WORLD, hangs, has, sidesOf } from "./rules.ts";
 
 /**
  * Pup flight on a fixed 60 Hz tick. The game, the aim preview and the level
@@ -18,6 +18,13 @@ export interface Flight {
   kind: PupKind;
   /** The wormhole mouth it just came out of, until it is clear of it. */
   leaving: Vec | null;
+  /** The wall it hit last, or a side of the screen, and how many bounces in a row it has had. */
+  wall: Surface | "left" | "right" | null;
+  bounces: number;
+  /** When it last bounced. */
+  bounced: number;
+  /** Ticks spent lying on top of a wall. */
+  rested: number;
   /** Parasails and steerable helmets: -1 steers left, 1 right. */
   steer: number;
 }
@@ -80,8 +87,22 @@ export function startFlight(launcher: Vec, { angle, speed }: Shot, kind: PupKind
     sliding: null,
     kind,
     leaving: null,
+    wall: null,
+    bounces: 0,
+    bounced: 0,
+    rested: 0,
     steer: 0,
   };
+}
+
+/** Whether a hit is fast enough to bounce. It takes more each time in a row, so pups never skip along a wall. */
+function springs(f: Flight, wall: NonNullable<Flight["wall"]>, speed: number): boolean {
+  if (f.wall !== wall && f.ticks - f.bounced > FLIGHT.BOUNCE_SOON) f.bounces = 0;
+  f.wall = wall;
+  if (speed < FLIGHT.BOUNCE_MIN * (f.bounces + 1)) return false;
+  f.bounces++;
+  f.bounced = f.ticks;
+  return true;
 }
 
 export function stepFlight(f: Flight, stage: Stage): FlightEvent {
@@ -96,7 +117,9 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
   const burning = has(f.kind, "rocket") && f.ticks <= FLIGHT.ROCKET_BURN;
   if (!burning) {
     f.vx = f.vx * drag + (heavy ? 0 : gravity.x + stage.gust) * FLIGHT.GRAVITY;
-    f.vy = f.vy * drag + gravity.y * FLIGHT.GRAVITY * (heavy ? FLIGHT.HEAVY_GRAVITY : 1);
+    // On the moon pups go up as usual and float back down
+    const floats = level.space && f.vy > 0 ? FLIGHT.MOON_FALL ** 2 : 1;
+    f.vy = f.vy * drag + gravity.y * FLIGHT.GRAVITY * (heavy ? FLIGHT.HEAVY_GRAVITY : 1) * floats;
     if (!heavy) {
       for (const s of surfaces) if (s.pull) attract(f, s, s.pull);
       for (const h of holes) attract(f, h, h.pull);
@@ -112,6 +135,7 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
 
   if (level.steerable && !glides) f.vx += f.steer * FLIGHT.HELMET_PUSH;
 
+  const [left, right] = sidesOf(level);
   let event: FlightEvent = null;
   const n = Math.max(1, Math.ceil(Math.hypot(f.vx, f.vy) / 5));
   for (let i = 0; i < n; i++) {
@@ -120,11 +144,15 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
     if (holes.some((h) => Math.hypot(f.x - h.x, f.y - h.y) < h.radius + 6)) {
       return { type: "miss", whirled: true };
     }
-    const side = f.x < PUP.RADIUS ? 1 : f.x > WORLD.WIDTH - PUP.RADIUS ? -1 : 0;
+    const side = f.x < left + PUP.RADIUS ? 1 : f.x > right - PUP.RADIUS ? -1 : 0;
     if (side) {
-      f.x = side > 0 ? PUP.RADIUS : WORLD.WIDTH - PUP.RADIUS;
-      f.vx = side * Math.abs(f.vx) * (baby ? FLIGHT.BABY_BOUNCE : FLIGHT.EDGE_BOUNCE);
-      event = { type: "edge" };
+      f.x = side > 0 ? left + PUP.RADIUS : right - PUP.RADIUS;
+      const speed = -side * f.vx;
+      if (speed > 0) {
+        const bounces = springs(f, side > 0 ? "left" : "right", speed);
+        f.vx = bounces ? side * speed * (baby ? FLIGHT.BABY_BOUNCE : FLIGHT.EDGE_BOUNCE) : 0;
+        if (bounces) event = { type: "edge" };
+      }
     }
     if (f.leaving && Math.hypot(f.x - f.leaving.x, f.y - f.leaving.y) > FLIGHT.WORMHOLE_RADIUS + 4) f.leaving = null;
     for (const [a, b] of wormholes) {
@@ -150,7 +178,7 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
       return { type: "miss" };
     }
   }
-  if (f.y < -1500 || f.ticks > (glides ? FLIGHT.GLIDE_TICKS : baby ? FLIGHT.BABY_TICKS : FLIGHT.MAX_TICKS)) {
+  if (f.rested > FLIGHT.BOUNCE_REST || f.y < -1500 || f.ticks > (glides ? FLIGHT.GLIDE_TICKS : baby ? FLIGHT.BABY_TICKS : FLIGHT.MAX_TICKS)) {
     return { type: "miss" };
   }
   return event;
@@ -213,6 +241,12 @@ function collide(f: Flight, s: Surface): "land" | "bounce" | null {
   f.x = cx + nx * r;
   f.y = cy + ny * r;
   if (into >= 0) return null;
+  if (!springs(f, s, -into)) {
+    f.vx -= into * nx;
+    f.vy -= into * ny;
+    if (ny < -0.7) f.rested++;
+    return null;
+  }
   const k = 1 + (has(f.kind, "baby") ? FLIGHT.BABY_BOUNCE : FLIGHT.WALL_BOUNCE);
   f.vx -= k * into * nx;
   f.vy -= k * into * ny;

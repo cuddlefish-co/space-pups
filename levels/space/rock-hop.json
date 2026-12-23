@@ -1,15 +1,20 @@
 {
   "name": "Rock Hop",
-  "helmets": 9,
-  "par": 7,
+  "sides": [90, 560],
+  "helmets": 12,
+  "par": 5,
   "goals": [
-    { "x": 220, "y": 350 }
+    { "x": 380, "y": 548 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "asteroid", "x": 370, "y": 815, "radius": 44 },
-    { "type": "asteroid", "x": 200, "y": 670, "radius": 40 },
-    { "type": "asteroid", "x": 390, "y": 545, "radius": 44 },
-    { "type": "platform", "x": 220, "y": 385, "width": 130, "height": 20 }
-  ]
+    { "type": "asteroid", "x": 400, "y": 969, "radius": 23 },
+    { "type": "asteroid", "x": 230, "y": 862, "radius": 26 },
+    { "type": "asteroid", "x": 400, "y": 766, "radius": 24 },
+    { "type": "asteroid", "x": 210, "y": 683, "radius": 26 },
+    { "type": "platform", "x": 380, "y": 580, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 370, "y": 835, "radius": 20 },
+    { "type": "asteroid", "x": 390, "y": 655, "radius": 20 }
+  ],
+  "specials": [null, "long"],
+  "hint": "Some pups are special. Tap one at the top to choose who goes next."
 }

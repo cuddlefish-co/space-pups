@@ -1,8 +1,8 @@
 import type { Goal, LevelData, Special, SurfaceDef } from "../core/types.ts";
-import { GRAVITY, type LevelFile, levelProblem, modernise, readLevel, slug, writeLevel } from "../core/levelFile.ts";
+import { GRAVITY, type LevelFile, inSpace, levelProblem, modernise, readLevel, slug, writeLevel } from "../core/levelFile.ts";
 import { PARTS, PART_IDS, type PartId } from "../core/parts.ts";
 import { hangs } from "../core/rules.ts";
-import { solving } from "../core/solve.ts";
+import { checking } from "../core/solve.ts";
 import { type Bench, type WorldInfo, dropDraft, dropWorld, entries, saveDraft, saveWorld, worlds } from "../view/library.ts";
 import { LOOKS } from "../view/looks.ts";
 import { type BuilderScene, starter } from "./BuilderScene.ts";
@@ -11,13 +11,13 @@ import css from "./builder.css?inline";
 
 type Child = Node | string | null | false;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<Omit<HTMLElementTagNameMap[K], "style">> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<Omit<HTMLElementTagNameMap[K], "style">> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...children.filter((c): c is Node | string => c !== null && c !== false));
   return e;
 }
 
-const press = (text: string, onclick: () => void, more: { className?: string; disabled?: boolean; ariaPressed?: string } = {}) => el("button", { type: "button", textContent: text, onclick, ...more });
+export const press = (text: string, onclick: () => void, more: { className?: string; disabled?: boolean; ariaPressed?: string } = {}) => el("button", { type: "button", textContent: text, onclick, ...more });
 const seconds = (ticks: number) => Math.round((ticks / 60) * 100) / 100;
 const SPECIALS: Special[] = ["long", "heavy", "sticky", "split", "rocket", "baby"];
 const SURFACES = { Platform: null, Goo: "sticky", Ice: "ice", Crumbling: "crumble", Trampoline: "bouncy" } as const;
@@ -31,7 +31,7 @@ export class Panel {
   /** The next slice of a check that is running, or 0. */
   private checking = 0;
   /** What the last check found, for the level as it was then. */
-  private checked: { level: string; best: number | null } | null = null;
+  private checked: { level: string; best: number | null; perfect: number | null } | null = null;
   private addingWorld = false;
   /** Text typed into the JSON box that hasn't been loaded yet. */
   private typed: string | null = null;
@@ -182,11 +182,11 @@ export class Panel {
       place(spot);
       const goal = item as unknown as Goal;
       if (thing.list === "goals") {
-        fields.push(this.choice("What it is", { "": "Sleeping pup", ...Object.fromEntries(PART_IDS.map((id) => [id, PARTS[id].name])) }, goal.part ?? "", (v) => (goal.part = (v || undefined) as PartId | undefined), true));
+        fields.push(this.choice("What it is", { "": "Pup to rescue", ...Object.fromEntries(PART_IDS.map((id) => [id, PARTS[id].name])) }, goal.part ?? "", (v) => (goal.part = (v || undefined) as PartId | undefined), true));
       }
-      title = { goals: goal.part ? "Ship part" : "Sleeping pup", sleepers: "Helper pup", holes: "Black hole", magnets: "Magnet" }[thing.list];
+      title = { goals: goal.part ? "Ship part" : "Pup to rescue", sleepers: "Helper pup", holes: "Black hole", magnets: "Magnet" }[thing.list];
       if (thing.list === "holes") fields.push(this.number("Size", spot.radius, (n) => (spot.radius = n), { min: 10, max: 80, step: 2 }));
-      if (thing.list === "magnets") fields.push(this.choice("Colour", { 0: "Blue", 1: "Pink" }, `${spot.color}`, (v) => (spot.color = Number(v))));
+      if (thing.list === "magnets") fields.push(this.choice("Colour", { 0: "Blue", 1: "Red" }, `${spot.color}`, (v) => (spot.color = Number(v))));
       if (thing.list === "holes" || thing.list === "magnets") fields.push(this.number("Pull", spot.pull, (n) => (spot.pull = n), { min: 0, max: 2, step: 0.05 }));
     }
     const only = thing.list === "goals" && scene.file.goals.length === 1;
@@ -210,7 +210,7 @@ export class Panel {
     } else {
       fields.push(this.number("Width", s.width ?? 100, (n) => (s.width = n), { min: 20, max: 640 }));
       if (s.type === "wall") {
-        fields.push(this.number("Height", s.height ?? 20, (n) => (s.height = n), { min: 20, max: 1000 }));
+        fields.push(this.number("Height", s.height ?? 20, (n) => (s.height = n), { min: 14, max: 1000 }));
         fields.push(this.number("Door number (0 is a plain wall)", s.door ?? 0, (n) => (s.door = Math.round(n) || undefined), { min: 0, max: 9, step: 1 }));
       } else {
         const now = Object.values(SURFACES).find((k) => k && s[k]) ?? "";
@@ -253,7 +253,7 @@ export class Panel {
       this.text("Name", file.name, 40, (v) => (file.name = v), "What is it called?"),
       this.text("Hint", file.hint ?? "", 200, (v) => (file.hint = v || undefined), "Shown when the level starts"),
       this.number("Helmets", file.helmets, (n) => (file.helmets = Math.round(n)), { min: 1, max: 40, step: 1 }),
-      this.number("Helmets for three stars", file.par, (n) => (file.par = Math.round(n)), { min: 1, max: 40, step: 1 }),
+      this.number("Fewest pups, for three stars", file.par, (n) => (file.par = Math.round(n)), { min: 1, max: 40, step: 1 }),
       this.number("Gravity", gravity.y, (n) => setGravity({ y: n }), { min: 0.1, max: 2, step: 0.05 }),
       this.number("Steady wind", gravity.x, (n) => setGravity({ x: n }), { min: -1, max: 1, step: 0.05 }),
       this.number("Gusts (0 is none)", gust?.x ?? 0, (n) => (file.gust = n ? { calm: 200, blow: 200, ...gust, x: n } : undefined), { min: -2, max: 2, step: 0.05 }),
@@ -262,7 +262,7 @@ export class Panel {
         this.number("Seconds of gust", seconds(gust.blow), (n) => (gust.blow = Math.round(n * 60)), { min: 0.5, max: 60, step: 0.5 }),
       ] : []),
       this.number("Bubble (seconds, 0 is none)", seconds(file.bubble ?? 0), (n) => (file.bubble = n ? Math.max(60, Math.round(n * 60)) : undefined), { min: 0, max: 600, step: 5 }),
-      this.choice("Collars", { "": "None", 0: "All blue", 1: "All pink", "0,1": "Blue and pink in turn" }, (file.colors ?? []).join(), (v) => (file.colors = v ? v.split(",").map(Number) : undefined)),
+      this.choice("Collars", { "": "None", 0: "All blue", 1: "All red", "0,1": "Blue and red in turn" }, (file.colors ?? []).join(), (v) => (file.colors = v ? v.split(",").map(Number) : undefined)),
     ];
     const special = file.specials ?? [];
     const lineup = el("div", { className: "wide" }, el("span", { textContent: "Special pups, in launch order. The list repeats." }), el("div", { className: "tools" },
@@ -329,10 +329,12 @@ export class Panel {
       text = best === null ? "No way to win was found. Try closer platforms or a clearer path."
         : best > scene.file.helmets ? `It takes about ${best} helmets, and there are only ${scene.file.helmets}.`
         : `Yes, it can be won with ${best} ${best === 1 ? "helmet" : "helmets"}.`;
-      const [par, helmets] = [(best ?? 0) + 1, Math.min(40, ((best ?? 0) + 1) * 2)];
+      const par = result.perfect ?? (best ?? 0) + 1;
+      const helmets = Math.min(40, Math.max(par + 3, (best ?? 0) * 2));
+      if (best !== null && result.perfect !== null) text += ` Three stars, with everything picked up, takes ${par}.`;
       if (best !== null && (scene.file.par !== par || scene.file.helmets !== helmets)) buttons.push(press(`Use ${helmets} helmets, ${par} for three stars`, () => {
         Object.assign(scene.file, { par, helmets });
-        this.checked = { level: JSON.stringify(scene.file), best };
+        this.checked = { level: JSON.stringify(scene.file), best, perfect: result.perfect };
         scene.changed("helmets");
       }));
     }
@@ -348,7 +350,8 @@ export class Panel {
     if (wrong) return this.say(wrong, true);
     const { file } = this.scene;
     // With lots to spare, so it can say how many a level needs even if there are too few.
-    const work = solving(readLevel({ ...structuredClone(file), helmets: Math.max(file.helmets, 20), par: Math.min(file.par, file.helmets) }));
+    const roomy = readLevel({ ...structuredClone(file), helmets: Math.max(file.helmets, 20), par: Math.min(file.par, file.helmets) }, inSpace(this.scene.look));
+    const work = checking(roomy);
     // A little at a time, so the page never freezes.
     const slice = () => {
       const until = performance.now() + 24;
@@ -356,7 +359,7 @@ export class Panel {
         const { done, value } = work.next();
         if (done) {
           this.checking = 0;
-          this.checked = { level, best: value };
+          this.checked = { level, ...value };
           return this.show();
         }
         if (performance.now() > until) break;

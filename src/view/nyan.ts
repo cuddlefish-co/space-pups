@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import type { Vec } from "../core/types.ts";
-import { drawWholeSaucer } from "./saucer.ts";
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -44,8 +43,12 @@ const wander = (t: number, seed: number, from: Vec, to: Vec): Vec => {
 
 /** A ginger cat whose body is a slice of buttered toast, adrift far off and slowly turning head over heels. */
 export function drawCat(g: G, time: number, right: number) {
+  drawCatAt(g, time, wander((time / 1000) * 0.45, 4, { x: 60, y: 680 }, { x: right - 60, y: 805 }));
+}
+
+/** The same cat, wherever it is wanted. */
+export function drawCatAt(g: G, time: number, { x, y }: Vec) {
   const s = time / 1000;
-  const { x, y } = wander(s * 0.45, 4, { x: 60, y: 620 }, { x: right - 60, y: 800 });
   g.save().translateCanvas(x, y).rotateCanvas((s * Math.PI * 2) / 26).scaleCanvas(1.2, 1.2);
   const [FUR, STRIPE, CREAM] = [0xe8934a, 0xb9622a, 0xffe2bd];
   // Paws paddling slowly
@@ -81,16 +84,5 @@ export function drawCat(g: G, time: number, right: number) {
     g.beginPath().arc(23 + side * 2.1, 5.2, 2.1, 0, Math.PI).strokePath();
     for (const dy of [0, 3]) g.lineBetween(23 + side * 9, 4 + dy, 23 + side * 17, 2.5 + dy * 1.6);
   }
-  g.restore();
-}
-
-/** The saucer from the desert, before its bad landing, drifting about. */
-export function drawSaucer(g: G, time: number, right: number) {
-  const s = time / 1000;
-  const at = (t: number) => wander(t * 0.8, 1, { x: 122, y: 390 }, { x: right - 122, y: 580 });
-  const { x, y } = at(s);
-  const lean = Phaser.Math.Clamp((at(s + 0.1).x - x) * 0.03, -0.14, 0.14);
-  g.save().translateCanvas(x, y + Math.sin(s * 2.1) * 3).rotateCanvas(lean).scaleCanvas(1.25, 1.25);
-  drawWholeSaucer(g, time);
   g.restore();
 }

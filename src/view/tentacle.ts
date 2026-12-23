@@ -16,17 +16,18 @@ const SLENDER = 0.64;
 /**
  * A curved limb that thins towards its tip, with a row of suckers. With a root
  * colour it starts out that colour and fades into its own, so it grows out of
- * the body.
+ * the body. Two bends make an S or take it round something.
  */
 export function drawTentacle(
-  g: Phaser.GameObjects.Graphics, from: Vec, bend: Vec, to: Vec,
+  g: Phaser.GameObjects.Graphics, from: Vec, bend: Vec | readonly [Vec, Vec], to: Vec,
   color: number, thick: number, thin: number, suckers = false, root = color,
 ) {
   const steps = 12;
-  const at = (t: number) => ({
-    x: (1 - t) ** 2 * from.x + 2 * (1 - t) * t * bend.x + t ** 2 * to.x,
-    y: (1 - t) ** 2 * from.y + 2 * (1 - t) * t * bend.y + t ** 2 * to.y,
-  });
+  const curve = (t: number, k: "x" | "y") =>
+    "x" in bend
+      ? (1 - t) ** 2 * from[k] + 2 * (1 - t) * t * bend[k] + t ** 2 * to[k]
+      : (1 - t) ** 3 * from[k] + 3 * (1 - t) ** 2 * t * bend[0][k] + 3 * (1 - t) * t ** 2 * bend[1][k] + t ** 3 * to[k];
+  const at = (t: number) => ({ x: curve(t, "x"), y: curve(t, "y") });
   let last = from;
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;

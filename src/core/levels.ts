@@ -1,5 +1,5 @@
 import type { LevelData } from "./types.ts";
-import { type LevelFile, type WorldFile, levelProblem, readLevel, worldProblem } from "./levelFile.ts";
+import { type LevelFile, type WorldFile, inSpace, levelProblem, readLevel, worldProblem } from "./levelFile.ts";
 
 /**
  * Levels are JSON files in `levels/`: one folder for each world, and `worlds.json`
@@ -43,4 +43,4 @@ export const WORLDS: World[] = (files["../../levels/worlds.json"] as WorldFile[]
 });
 
 /** Every level in the game, in order. */
-export const LEVELS: LevelData[] = WORLDS.flatMap((w) => w.files.map(readLevel));
+export const LEVELS: LevelData[] = WORLDS.flatMap((w) => w.files.map((file) => readLevel(file, inSpace(w.look))));

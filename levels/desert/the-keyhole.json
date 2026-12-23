@@ -1,18 +1,20 @@
 {
   "name": "The Keyhole",
   "hint": "Thread the gap in the canyon. The ledge above it crumbles.",
-  "helmets": 9,
+  "helmets": 11,
   "par": 8,
   "goals": [
-    { "x": 200, "y": 380, "part": "tank" }
+    { "x": 200, "y": 730, "part": "tank" }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 200, "y": 975, "radius": 38 },
-    { "type": "platform", "x": 360, "y": 815, "width": 140, "height": 20 },
-    { "type": "wall", "x": 490, "y": 730, "width": 260, "height": 24 },
-    { "type": "wall", "x": 120, "y": 730, "width": 260, "height": 24 },
-    { "type": "platform", "x": 210, "y": 660, "width": 140, "height": 20, "crumble": true },
-    { "type": "asteroid", "x": 380, "y": 545, "radius": 38 },
-    { "type": "platform", "x": 200, "y": 415, "width": 140, "height": 20 }
+    { "type": "asteroid", "x": 200, "y": 1001, "radius": 23 },
+    { "type": "platform", "x": 360, "y": 931, "width": 140, "height": 14 },
+    { "type": "wall", "x": 490, "y": 876, "width": 260, "height": 24 },
+    { "type": "wall", "x": 120, "y": 876, "width": 260, "height": 24 },
+    { "type": "platform", "x": 210, "y": 862, "width": 140, "height": 14, "crumble": true },
+    { "type": "asteroid", "x": 380, "y": 819, "radius": 23 },
+    { "type": "platform", "x": 200, "y": 762, "width": 140, "height": 14 },
+    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
+    { "type": "platform", "x": 290, "y": 801, "width": 80, "height": 14 }
   ]
 }
