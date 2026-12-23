@@ -73,5 +73,5 @@ The iPhone app is the same game wrapped with [Capacitor](https://capacitorjs.com
 
 - `npm run ios` builds the game, copies it into the app and opens Xcode. Do this after every change, because the app holds its own copy of the game.
 - Progress is saved in the app's own settings as well as the web view's (`src/view/native.ts`), since iOS may clear the latter.
-- The icon and launch picture are drawn in `tools/icon/`.
+- `python3 tools/icon/draw.py` draws the icon and the launch picture.
 - `src/view/quick.ts` swaps Phaser's slow way of filling circles and rounded boxes for a quick one. Without it, a level takes four or five times as long to draw.

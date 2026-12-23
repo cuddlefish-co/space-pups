@@ -8,7 +8,7 @@ import { CRASH_WORLD, worlds } from "../view/library.ts";
 import { drawBackdrop, look, useLook } from "../view/looks.ts";
 import { playMusic } from "../view/music.ts";
 import { drawFitted, drawPart } from "../view/parts.ts";
-import { FULL_CREW, drawWholeSaucer } from "../view/saucer.ts";
+import { AT_WINDOW, drawWholeSaucer } from "../view/saucer.ts";
 import { context, sound } from "../view/sound.ts";
 import { save } from "../view/storage.ts";
 import { button, gooTitle, label, setupCamera } from "../view/theme.ts";
@@ -86,7 +86,7 @@ export class StoryScene extends Phaser.Scene {
       if (broken) drawHulk(this.art, (id) => this.fitted.has(id));
       else {
         drawFitted(this.art, (id) => this.fitted.has(id));
-        drawWholeSaucer(this.art, time, FULL_CREW);
+        drawWholeSaucer(this.art, time, AT_WINDOW);
       }
       this.art.restore();
       // Dug into the sand on the side that hit first

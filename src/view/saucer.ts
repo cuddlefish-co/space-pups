@@ -41,10 +41,8 @@ const ABOARD = [
   { x: -6, y: -32, beat: 4.2, visor: true },
 ] as const;
 const SIZE = 0.33;
-/** Everyone, when there is somewhere to go: two more at the back. */
-export const FULL_CREW = [
-  { x: -16, y: -35, beat: 1.1 },
-  { x: 5, y: -35, beat: 3.3 },
+/** Who can be seen through the glass in the story. The two others are below deck. */
+export const AT_WINDOW = [
   { x: -26.5, y: -25, beat: 0 },
   { x: 14.5, y: -25, beat: 2.1 },
   { x: -6, y: -25, beat: 4.2 },
