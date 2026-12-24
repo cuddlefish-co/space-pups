@@ -3,17 +3,23 @@
   "hint": "A heavy asteroid bends your path towards it.",
   "sides": [90, 580],
   "find": "rocket",
-  "helmets": 13,
-  "par": 5,
+  "helmets": 16,
+  "par": 11,
   "goals": [
-    { "x": 400, "y": 746 }
+    { "x": 400, "y": 432 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 390, "y": 983, "width": 100, "height": 14 },
-    { "type": "asteroid", "x": 200, "y": 850, "radius": 25, "pull": 0.4 },
-    { "type": "platform", "x": 410, "y": 932, "width": 120, "height": 14 },
-    { "type": "platform", "x": 430, "y": 880, "width": 120, "height": 14 },
-    { "type": "platform", "x": 400, "y": 829, "width": 120, "height": 14 },
-    { "type": "platform", "x": 400, "y": 778, "width": 140, "height": 14 }
+    { "type": "asteroid", "x": 200, "y": 634, "radius": 25, "pull": 0.4 },
+    { "type": "platform", "x": 400, "y": 464, "width": 140, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 408, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 451, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 432, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 430, "y": 705, "width": 80, "height": 14 },
+    { "type": "platform", "x": 432, "y": 649, "width": 80, "height": 14 },
+    { "type": "platform", "x": 430, "y": 593, "width": 80, "height": 14 },
+    { "type": "platform", "x": 432, "y": 537, "width": 80, "height": 14 },
+    { "type": "platform", "x": 430, "y": 501, "width": 80, "height": 14 }
   ]
 }

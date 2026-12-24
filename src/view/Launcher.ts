@@ -2,15 +2,17 @@ import Phaser from "phaser";
 import type { LevelData, PupKind, Vec } from "../core/types.ts";
 import type { Stage } from "../core/Stage.ts";
 import { LAUNCH, WORLD } from "../core/rules.ts";
-import { type Shot, pointAt, pullBack, startFlight, stepFlight } from "../core/flight.ts";
+import { type Shot, pointAt, pullBack, speedOf, startFlight, stepFlight } from "../core/flight.ts";
+import { assist } from "../core/assist.ts";
 import { sound } from "./sound.ts";
 import { type Mood, PupView } from "./PupView.ts";
 import { look } from "./looks.ts";
+import { mix } from "./tentacle.ts";
 import { pointerIn, toLevel } from "./screen.ts";
 import { CREW, SLINGS } from "./slings.ts";
 
 /** How far the pup is drawn back for each pixel pulled. */
-const DRAW_BACK = 0.15;
+const DRAW_BACK = 27 / LAUNCH.PULL;
 const CLICKS = 10;
 /**
  * What launches the pups, at the bottom of the screen. The next pup sits in it and a team of
@@ -41,7 +43,9 @@ export class Launcher {
   private angle = LAUNCH.DEFAULT_ANGLE;
   private pull = 0;
   /** The press being pulled: which pointer, where it began, and the aim then. */
-  private grip: { pointer: number; from: Vec; angle: number } | null = null;
+  private grip: { pointer: number; from: Vec; to: Vec; angle: number } | null = null;
+  /** Shows that press: where it began, where it is now, and how hard it pulls. */
+  private tether: Phaser.GameObjects.Graphics;
 
   /** `taken` says whether a pointer belongs to something else, such as a landed pup. */
   constructor(
@@ -55,6 +59,7 @@ export class Launcher {
     this.band = scene.add.graphics().setDepth(5.9);
     this.glass = scene.add.graphics().setDepth(6.1);
     this.preview = scene.add.graphics().setDepth(3);
+    this.tether = scene.add.graphics().setDepth(29);
     drawPosts(scene, this.level.launcher);
     this.crew = standCrew(scene);
 
@@ -62,7 +67,8 @@ export class Launcher {
     input.on("pointerdown", (p: Phaser.Input.Pointer, over: unknown[]) => {
       if (over.length || this.paused || this.grip || !this.pup || taken(p)) return;
       this.point(p);
-      this.grip = { pointer: p.id, from: pointerIn(scene, p), angle: this.angle };
+      const from = pointerIn(scene, p);
+      this.grip = { pointer: p.id, from, to: from, angle: this.angle };
       this.draw();
     });
     input.on("pointermove", (p: Phaser.Input.Pointer, over: unknown[]) => {
@@ -142,6 +148,7 @@ export class Launcher {
 
   private drag(to: Vec) {
     const { from, angle } = this.grip!;
+    this.grip!.to = to;
     const before = Math.floor((this.pull / LAUNCH.PULL) * CLICKS);
     const aim = pullBack(angle, { x: to.x - from.x, y: to.y - from.y }, WORLD.HEIGHT - 20 - from.y);
     this.angle = aim.angle;
@@ -164,10 +171,17 @@ export class Launcher {
     this.draw();
   }
 
+  /** The last shot that was helped along, kept until the aim or the level changes. */
+  private helped: { key: string; shot: Shot } | null = null;
+
   private get shot(): Shot | null {
     if (this.pull < LAUNCH.MIN_PULL) return null;
-    const power = (this.pull - LAUNCH.MIN_PULL) / (LAUNCH.PULL - LAUNCH.MIN_PULL);
-    return { angle: this.angle, speed: LAUNCH.MIN_SPEED + (LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED) * power };
+    const shot = { angle: this.angle, speed: speedOf(this.pull) };
+    if (!this.level.puzzle || !this.pup) return shot;
+    const { kind } = this.pup;
+    const key = [shot.angle, shot.speed, kind.special, kind.color, ...this.stage.surfaces.map((s) => s.slid)].join();
+    if (this.helped?.key !== key) this.helped = { key, shot: assist(this.stage, shot, kind) };
+    return this.helped.shot;
   }
 
   /** Where the pup sits: drawn back from the launch point while pulling. */
@@ -180,12 +194,38 @@ export class Launcher {
   private draw() {
     this.preview.clear();
     this.target = null;
+    this.drawTether();
     if (!this.pup) return;
     const { x, y } = this.seat;
     this.pup.look(this.angle);
     this.pup.moveTo(x, y);
     for (const c of this.crew) c.look(this.angle);
     if (!this.paused) this.drawPath();
+  }
+
+  /** A band from where the press began to where it is now. The ring at the start fills up with power, clear of the finger. */
+  private drawTether() {
+    const g = this.tether.clear();
+    if (!this.grip || !this.pup) return;
+    const { from, to } = this.grip;
+    const power = (speedOf(this.pull) - LAUNCH.MIN_SPEED) / (LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED);
+    const pulling = this.pull >= LAUNCH.MIN_PULL;
+    // Green for a hop, then yellow, and red for all there is
+    const color = !pulling ? 0xc6cffa : power < 0.5 ? mix(0x8fe04a, 0xffd34d, power * 2) : mix(0xffd34d, 0xff5a4d, power * 2 - 1);
+    const long = Math.hypot(to.x - from.x, to.y - from.y);
+    const [cos, sin] = long ? [(to.x - from.x) / long, (to.y - from.y) / long] : [0, 1];
+    const at = (along: number, across: number) => new Phaser.Math.Vector2(from.x + cos * along - sin * across, from.y + sin * along + cos * across);
+    const ring = 17;
+    if (long > ring) g.fillStyle(color, 0.55).fillPoints([at(ring, -2), at(ring, 2), at(long, 6), at(long, -6)], true);
+    g.fillStyle(0x0a0a1e, 0.55).fillCircle(from.x, from.y, ring + 3).lineStyle(5, 0xffffff, 0.25).strokeCircle(from.x, from.y, ring);
+    if (pulling) {
+      g.lineStyle(5, color).beginPath().arc(from.x, from.y, ring, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, power)).strokePath();
+      // The way the pup will go, which is the other way
+      const [c, s] = [Math.cos(this.angle), Math.sin(this.angle)];
+      const tip = (along: number, across: number) => new Phaser.Math.Vector2(from.x + c * along - s * across, from.y + s * along + c * across);
+      g.fillStyle(0xffffff).fillPoints([tip(9, 0), tip(-5, 7), tip(-2, 0), tip(-5, -7)], true);
+    } else g.fillStyle(0xffffff, 0.8).fillCircle(from.x, from.y, 4);
+    if (long > ring) g.fillStyle(color, 0.35).fillCircle(to.x, to.y, 15).lineStyle(3, color).strokeCircle(to.x, to.y, 15).fillStyle(0xffffff).fillCircle(to.x, to.y, 4);
   }
 
   feel(mood: Mood) {

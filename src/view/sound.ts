@@ -60,6 +60,30 @@ function tone(from: number, to: number, length: number, delay = 0, type: Oscilla
   }
 }
 
+/** Noise through a filter that moves from one pitch to another, loudest at `peak` of the way. */
+function rush(length: number, from: number, to: number, peak: number, volume: number) {
+  if (muted) return;
+  try {
+    const ctx = context();
+    if (!ctx) return;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const [source, low, gain, at] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain(), ctx.currentTime];
+    source.buffer = buffer;
+    low.type = "lowpass";
+    low.frequency.setValueAtTime(from, at);
+    low.frequency.exponentialRampToValueAtTime(to, at + length * 0.85);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(volume, at + length * peak);
+    gain.gain.linearRampToValueAtTime(0.0001, at + length);
+    source.connect(low).connect(gain).connect(ctx.destination);
+    source.start(at);
+  } catch {
+    // Sound is optional: never let it stop the game.
+  }
+}
+
 /** "Ah-OO-gah": a short low bark, a swoop up that is held, and a drop, all with a rattle in it. */
 export function klaxon(ctx: BaseAudioContext) {
   const at = ctx.currentTime + 0.01;
@@ -151,6 +175,37 @@ export const sound = {
   pop: () => tone(700, 1100, 0.07, 0, "sine", 0.2),
   /** Something made of metal gets picked up. */
   clink: () => [1870, 2790, 2350].forEach((f, i) => tone(f, f * 0.98, 0.3, i * 0.07, "sine", 0.09)),
+  /** Air tearing past something that falls very fast. */
+  roar: (length: number) => rush(length, 160, 1100, 0.7, 0.22),
+  /** Something wide goes into the sea. */
+  splash: () => {
+    rush(1.5, 3200, 240, 0.06, 0.4);
+    tone(150, 38, 0.6, 0, "sine", 0.3);
+  },
+  /** Water going by outside a hull. The deeper it is, the lower. */
+  deep: (length: number, from: number, to: number) => rush(length, from, to, 0.35, 0.3),
+  bubbles: (n: number) => {
+    for (let i = 0; i < n; i++) {
+      const low = 260 + Math.random() * 380;
+      tone(low, low * 1.9, 0.07 + Math.random() * 0.06, i * 0.09 + Math.random() * 0.06, "sine", 0.05);
+    }
+  },
+  /** Metal that is not quite in balance. */
+  creak: (low = 1) => {
+    tone(128 * low, 96 * low, 0.5, 0, "sawtooth", 0.05);
+    tone(262 * low, 205 * low, 0.42, 0.05, "triangle", 0.05);
+  },
+  /** The hull hits rock. */
+  clang: (low = 1) => [196, 311, 523, 741].forEach((f, i) => tone(f * low, f * low * 0.97, 0.9 - i * 0.15, 0, i ? "sine" : "triangle", 0.12 - i * 0.02)),
+  /** One small tap on the hull. */
+  tink: () => [2350, 3520].forEach((f) => tone(f, f * 0.985, 0.5, 0, "sine", 0.12)),
+  /** A very large animal, far away and then not so far. */
+  whale: () => {
+    tone(98, 176, 1.5, 0, "sine", 0.26);
+    tone(196, 350, 1.5, 0.02, "sine", 0.07);
+    tone(172, 82, 1.7, 1.35, "sine", 0.24);
+    tone(344, 165, 1.7, 1.37, "sine", 0.06);
+  },
   /** A big soft landing in sand. */
   thud: () => {
     tone(130, 32, 0.7, 0, "sine", 0.42);
@@ -179,6 +234,8 @@ export const sound = {
     // Held at one loudness and cut off, so it doesn't sound like a bell
     for (let i = 0; i < 4; i++) tone(1240, 1240, 0.42 - i * 0.1, i * 0.1, "square", 0.022);
   },
+  /** A signal turns up on a screen. */
+  ping: () => tone(1320, 1310, 0.55, 0, "sine", 0.1),
   letGo: () => tone(620, 480, 0.12, 0, "sine", 0.08),
   door: () => tone(200, 300, 0.3, 0, "triangle", 0.18),
   /** Off a wall or the side of the screen. */
@@ -205,6 +262,10 @@ export const sound = {
   fail: () => [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.3, i * 0.18)),
   get muted() {
     return muted;
+  },
+  /** The browser is keeping it quiet until the player taps something. */
+  get waiting() {
+    return !muted && ctx !== null && ctx.state !== "running";
   },
   toggle() {
     muted = !muted;

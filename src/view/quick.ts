@@ -5,7 +5,11 @@ type G = Phaser.GameObjects.Graphics;
 
 /** How far a drawn curve may stray from the true one, in screen pixels. */
 const STRAY = 0.12;
-const corners = (r: number) => Math.max(8, Math.min(64, Math.ceil(Math.PI / Math.acos(1 - Math.min(0.5, STRAY / Math.max(0.3, r * RES))))));
+/** How much larger than usual everything shows. */
+let larger = 1;
+/** For a scene that goes very near to small things, so that they stay round. Put it back to 1 afterwards. */
+export const closeUp = (scale: number) => void (larger = Math.max(1, scale));
+const corners = (r: number) => Math.max(8, Math.min(64, Math.ceil(Math.PI / Math.acos(1 - Math.min(0.5, STRAY / Math.max(0.3, r * RES * larger))))));
 
 /**
  * Phaser turns every circle, ellipse and rounded box into a path of about a hundred points

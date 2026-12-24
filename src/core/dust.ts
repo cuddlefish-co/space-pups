@@ -20,6 +20,7 @@ export const parcelFor = (level: LevelData): Vec | null => places(level).parcel;
 function places(level: LevelData): { specks: Vec[]; parcel: Vec | null } {
   const before = known.get(level);
   if (before) return before;
+  if (level.puzzle) return { specks: [], parcel: null };
 
   const paths: Array<{ end: number; path: Vec[] }> = [];
   for (let deg = -165; deg <= -15; deg += 5) {

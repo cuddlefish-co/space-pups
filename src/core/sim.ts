@@ -128,8 +128,8 @@ export function options(round: Round, spot = 35): Option[] {
   });
 }
 
-/** Every way for the next pup to do something useful: land in a new place, or pick something up, even if it then misses. Shots that take a very steady hand are left out. */
-export function errands(round: Round, spot = 35): Option[] {
+/** Every way for the next pup to do something useful: land in a new place, or pick something up, even if it then misses. Shots with fewer than `steady` neighbours on the grid that end the same way take too steady a hand, and are left out. */
+export function errands(round: Round, least = 2, spot = 35): Option[] {
   if (!round.queue.length) return [];
   const quarter = cycle(round) / 4;
   return (quarter ? [0, quarter, quarter * 2, quarter * 3] : [0]).flatMap((wait) => {
@@ -146,7 +146,7 @@ export function errands(round: Round, spot = 35): Option[] {
       if (!lands && !gains.length) continue;
       const place = lands ? `${end.surface}:${Math.round(end.x / spot)}:${Math.round(end.y / spot)}` : end.surface === null ? "miss" : "home";
       const key = `${place}|${gains}`;
-      if (steady > (best.get(key)?.steady ?? 1)) best.set(key, { shot, steady });
+      if (steady > (best.get(key)?.steady ?? least - 1)) best.set(key, { shot, steady });
     }
     return [...best.values()].map(({ shot }) => ({ shot, wait }));
   });

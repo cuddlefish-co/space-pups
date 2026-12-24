@@ -1,21 +1,30 @@
 {
   "name": "Two Mirages",
   "hint": "Two parts this time, and neither is a mirage. The wind is real too.",
-  "helmets": 15,
-  "par": 11,
+  "helmets": 28,
+  "par": 17,
   "goals": [
-    { "x": 565, "y": 803, "part": "leg" },
-    { "x": 75, "y": 710, "part": "engine" }
+    { "x": 520, "y": 642, "part": "leg" },
+    { "x": 122, "y": 463, "part": "engine" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 400, "y": 985, "width": 110, "height": 14, "move": { "x": 20, "y": 0, "period": 480 } },
-    { "type": "platform", "x": 370, "y": 930, "width": 150, "height": 14 },
-    { "type": "platform", "x": 220, "y": 885, "width": 150, "height": 14 },
-    { "type": "platform", "x": 500, "y": 885, "width": 130, "height": 14 },
-    { "type": "platform", "x": 540, "y": 835, "width": 110, "height": 14 },
-    { "type": "platform", "x": 130, "y": 835, "width": 110, "height": 14 },
-    { "type": "platform", "x": 200, "y": 788, "width": 120, "height": 14 },
-    { "type": "platform", "x": 110, "y": 742, "width": 140, "height": 14 }
+    { "type": "platform", "x": 385, "y": 963, "width": 99, "height": 14, "move": { "x": 16, "y": 0, "period": 480 } },
+    { "type": "platform", "x": 361, "y": 857, "width": 135, "height": 14 },
+    { "type": "platform", "x": 241, "y": 770, "width": 135, "height": 14 },
+    { "type": "platform", "x": 465, "y": 770, "width": 117, "height": 14 },
+    { "type": "platform", "x": 497, "y": 674, "width": 99, "height": 14 },
+    { "type": "platform", "x": 169, "y": 674, "width": 99, "height": 14 },
+    { "type": "platform", "x": 225, "y": 583, "width": 108, "height": 14 },
+    { "type": "platform", "x": 153, "y": 495, "width": 126, "height": 14 },
+    { "type": "platform", "x": 356, "y": 997, "width": 80, "height": 14 },
+    { "type": "platform", "x": 467, "y": 907, "width": 80, "height": 14 },
+    { "type": "platform", "x": 401, "y": 805, "width": 80, "height": 14 },
+    { "type": "platform", "x": 492, "y": 726, "width": 80, "height": 14 },
+    { "type": "platform", "x": 359, "y": 749, "width": 80, "height": 14 },
+    { "type": "platform", "x": 337, "y": 693, "width": 80, "height": 14 },
+    { "type": "platform", "x": 265, "y": 637, "width": 80, "height": 14 },
+    { "type": "platform", "x": 240, "y": 547, "width": 80, "height": 14 }
   ],
-  "gravity": { "x": 0.08, "y": 0.6 }
+  "gravity": { "x": 0.08, "y": 0.6 },
+  "sides": [65, 545]
 }

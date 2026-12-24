@@ -76,6 +76,19 @@ export function pullBack(angle: number, moved: Vec, room: number = LAUNCH.PULL):
   };
 }
 
+/** How fast a pull sends a pup off. It grows slowly at first and faster and faster towards full power. */
+export function speedOf(pull: number): number {
+  const { MIN_PULL, PULL, CURVE, MIN_SPEED, MAX_SPEED } = LAUNCH;
+  const power = Math.max(0, Math.min(1, (pull - MIN_PULL) / (PULL - MIN_PULL)));
+  return MIN_SPEED + ((MAX_SPEED - MIN_SPEED) * Math.expm1(CURVE * power)) / Math.expm1(CURVE);
+}
+
+/** The pull that gives this speed. */
+export function pullFor(speed: number): number {
+  const { MIN_PULL, PULL, CURVE, MIN_SPEED, MAX_SPEED } = LAUNCH;
+  return MIN_PULL + ((PULL - MIN_PULL) * Math.log1p((Math.expm1(CURVE) * (speed - MIN_SPEED)) / (MAX_SPEED - MIN_SPEED))) / CURVE;
+}
+
 export function startFlight(launcher: Vec, { angle, speed }: Shot, kind: PupKind = { color: 0 }): Flight {
   if (has(kind, "baby")) speed *= FLIGHT.BABY_SPEED;
   return {

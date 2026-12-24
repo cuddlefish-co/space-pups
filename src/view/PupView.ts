@@ -99,6 +99,11 @@ export class PupView {
   private body: Phaser.GameObjects.Container;
   private legs: Phaser.GameObjects.Graphics;
   private glint: Phaser.GameObjects.Graphics;
+  /** A face it is making, or the back of its head. */
+  private face: Eyes | null = null;
+  /** Head down in the sand, and how far its kicking has got. */
+  private planted: Phaser.Tweens.Tween | null = null;
+  private kick = 0;
   /** Which way the pup is flying, so its tentacles trail behind. */
   private heading: number | null = null;
   private flying: number | null = null;
@@ -310,7 +315,7 @@ export class PupView {
         this.head.restore();
       }
     };
-    onEach(() => drawHead(this.head, this.collar, this.dim, this.swirls.length ? "none" : this.asleep ? "asleep" : "open", this.facing, this.skin));
+    onEach(() => drawHead(this.head, this.collar, this.dim, this.swirls.length ? "none" : this.asleep ? "asleep" : (this.face ?? "open"), this.facing, this.skin));
     drawBadge(this.head, this.kind, this.color, this.collar);
     // Headsets and visors go under the glass, and hats on top of it
     if (inside) onEach(() => drawOutfit(this.head, this.outfit, 0, this.facing));
@@ -336,7 +341,7 @@ export class PupView {
         const up = Math.min(1, t * 7, stay ? 1 : (1 - t) * 7);
         this.arms.clear();
         if (mood === "hide") {
-          this.glint.setVisible(up < 0.6);
+          this.glint.setVisible(up < 0.6 && !this.face);
           this.tilt(Math.sin(t * (stay ? 7 : 40)) * 0.05 * up);
           coverEyes(this.arms, up, this.color, this.skin);
         } else if (mood === "cheer" || mood === "party") {
@@ -416,7 +421,7 @@ export class PupView {
     this.swing = { x: 0, y: 0 };
     if (this.facing) this.turn(0);
     this.arms.clear();
-    this.glint.setVisible(!this.asleep);
+    this.glint.setVisible(!this.asleep && !this.face);
     this.tilt(0);
     this.moveTo(this.x, y);
   }
@@ -666,15 +671,46 @@ export class PupView {
       }
     }
     this.redraw();
-    this.glint.setVisible(!dizzy && !this.asleep);
+    this.glint.setVisible(!dizzy && !this.asleep && !this.face);
+  }
+
+  /** Makes a face until it is told otherwise, or shows the back of its head with "back". */
+  make(face: Eyes | null) {
+    this.face = face;
+    this.glint.setVisible(!face && !this.asleep && !this.swirls.length);
+    this.redraw();
+  }
+
+  /** Upside down with its head in the sand at this place, and its tentacles kicking in the air until `unplant`. */
+  plant(at: Vec) {
+    this.calm();
+    this.walk?.remove();
+    this.surface = null;
+    this.heading = Math.PI / 2;
+    this.planted = this.scene.tweens.addCounter({
+      from: 0, to: 1000, duration: 125000,
+      onUpdate: (tween) => {
+        this.kick = tween.getValue() ?? 0;
+        this.tilt(Math.PI + Math.sin(this.kick * 0.7) * 0.08);
+        this.moveTo(at.x, at.y);
+      },
+    });
+  }
+
+  /** Pulled out again, with nothing under it yet. */
+  unplant() {
+    this.planted?.remove();
+    this.planted = null;
+    this.kick = 0;
+    this.heading = null;
   }
 
   /** The swirls stop, and it finds its feet again. */
-  comeTo() {
+  comeTo(glad = true) {
     this.walk?.remove();
     this.tilt(0);
     this.setDizzy(false);
-    this.feel("cheer");
+    if (glad) this.feel("cheer");
   }
 
   /** Stuck in goo: wriggle without getting anywhere. */
@@ -851,7 +887,7 @@ export class PupView {
         if (sticky) g.fillStyle(color).fillCircle(foot.x, foot.y - (below!.y > y ? 1.4 * size : 0), (2.9 + (i % 3) * 0.6) * size);
       } else {
         const back = down + side * 0.32;
-        const wave = Math.sin((x + y) / 22 + i * 1.7) * 7 * size;
+        const wave = Math.sin((x + y) / 22 + this.kick + i * 1.7) * 7 * size;
         const cos = Math.cos(back);
         const sin = Math.sin(back);
         const reach = (22 - Math.abs(side) * 4) * size;
@@ -975,11 +1011,13 @@ const headHalf = (y: number) => {
   return HEAD.half * (1 - Math.abs(v) ** 2.4) ** (1 / 2.2);
 };
 
+/** The black of their eyes. */
+const BLACK = 0x0a150a;
 /** How far the face slides when the head turns. */
 const TURN = 4.5;
 
-/** How a face looks. The last ones change the mouth too: `sweat` is scared stiff, `grimace` shows its teeth, and `angry` grits them. */
-export type Eyes = "open" | "asleep" | "none" | "wide" | "sweat" | "grimace" | "angry";
+/** How a face looks. Eyes are nearly all black, with a white pupil. All of them are listed in faces.ts, with what they mean. The last ones change the mouth too: `grimace` shows its teeth, and `angry` grits them. `back` is the back of the head. */
+export type Eyes = "open" | "asleep" | "none" | "wide" | "grimace" | "angry" | "sad" | "back";
 
 /** Pale on top, and at the chin the same green as the body it runs into, with sleepy slits for eyes. */
 export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, dim = false, eyes: Eyes = "open", facing = 0, tint: number = COLORS.GLORP) {
@@ -1011,6 +1049,10 @@ export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, di
     rim.push(new Phaser.Math.Vector2(Math.sign(i) * headHalf(y), y));
   }
   g.lineStyle(1.3, dark, 0.9).strokePoints(rim);
+  if (eyes === "back") {
+    g.restore();
+    return;
+  }
   // The face, which slides over when the head turns
   g.save().translateCanvas(facing * TURN, 0);
   g.fillStyle(dark, 0.22).fillEllipse(0, 7.5, 17, 11).fillEllipse(0, 8, 12, 8);
@@ -1020,50 +1062,44 @@ export function drawHead(g: Phaser.GameObjects.Graphics, tips: number | null, di
       continue;
     }
     if (eyes === "wide") {
-      g.fillStyle(dark).fillCircle(s * 8.2, -2, 4.9).fillStyle(0xf8fdf0).fillCircle(s * 8.2, -2, 4.1);
-      g.fillStyle(0x10240f).fillCircle(s * 8, -1.9, 1.6);
-      continue;
-    }
-    if (eyes === "sweat") {
-      // Round, white and close together, looking sideways
-      g.fillStyle(0x24401c).fillEllipse(s * 6.9, -2, 13.4, 10.6).fillStyle(0xffffff).fillEllipse(s * 6.9, -2, 12, 9.2);
-      const look = s * 6.9 + (facing || 1) * 2;
-      g.fillStyle(0x0d0d12).fillCircle(look, -1.8, 2.3).fillStyle(0xffffff).fillCircle(look - 0.7, -2.7, 0.75).fillCircle(look + 0.8, -1, 0.45);
-      g.lineStyle(1, dark, 0.8).lineBetween(s * 3, 5, s * 9.5, 4.4);
+      g.fillStyle(dark).fillCircle(s * 8.2, -2, 5.1).fillStyle(BLACK).fillCircle(s * 8.2, -2, 4.5);
+      g.fillStyle(0xffffff).fillCircle(s * 8, -1.9, 1.35);
       continue;
     }
     if (eyes === "grimace") {
-      g.fillStyle(0x10240f).fillEllipse(s * 6.6, -3, 4, 5.4);
+      g.fillStyle(BLACK).fillEllipse(s * 6.8, -2.8, 5.6, 6.8).fillStyle(0xffffff).fillCircle(s * 6.6, -2.7, 1.1);
+      continue;
+    }
+    if (eyes === "sad") {
+      // Big, looking down, under brows that go up in the middle
+      g.fillStyle(BLACK).fillEllipse(s * 7.6, -1.6, 7.6, 8.6).fillStyle(0xffffff).fillCircle(s * 7.2, -0.2, 1.4);
+      g.lineStyle(1.8, 0x24401c).lineBetween(s * 3.6, -9.4, s * 11.6, -6.6);
       continue;
     }
     if (eyes === "angry") {
       drawSquint(g, s, dark, 8.2, 0, 0.42);
+      g.fillStyle(0xffffff).fillCircle(s * 7.4, 0.9, 0.95);
       g.lineStyle(2.6, 0x24401c).lineBetween(s * 2.6, -2.4, s * 13, -7.6);
       continue;
     }
     drawSquint(g, s, dark);
   }
-  if (eyes === "sweat") {
-    for (const [x, y] of [[-12, -10.4], [10.5, -11.4], [-16, 3.5]] as const) g.fillStyle(0xe8f8ff).fillCircle(x, y, 1.7).fillTriangle(x - 1.5, y - 0.7, x + 1.5, y - 0.7, x, y - 4);
-  }
   // Small dull nose and a flat, unimpressed mouth
-  if (eyes !== "grimace") g.fillStyle(shade(0x8b8048, dim)).fillTriangle(-1.9, 4.6, 1.9, 4.6, 0, 6.6);
+  const nose = eyes === "grimace" ? 2 : 4.6; // Higher up, clear of all those teeth
+  g.fillStyle(shade(0x8b8048, dim)).fillTriangle(-1.9, nose, 1.9, nose, 0, nose + 2);
   if (eyes === "wide") {
     g.fillStyle(0x2f4a24).fillEllipse(0, 10.2, 5, 5.4);
-  } else if (eyes === "sweat") {
-    // Thick lips pressed into a wobbly line
-    const lips = Array.from({ length: 13 }, (_, i) => new Phaser.Math.Vector2(i * 1.5 - 9, 10.4 - Math.sin((i / 12) * Math.PI) * 0.9 + Math.sin(i * 0.8) * 0.35));
-    g.lineStyle(5.2, 0x3a2410).strokePoints(lips).fillStyle(0x3a2410).fillCircle(-9, 10.4, 2.6).fillCircle(9, lips[12]!.y, 2.6);
-    g.lineStyle(3.8, 0xb0622a).strokePoints(lips).fillStyle(0xb0622a).fillCircle(-9, 10.4, 1.9).fillCircle(9, lips[12]!.y, 1.9);
-    g.lineStyle(0.9, 0x3a2410).strokePoints(lips);
+  } else if (eyes === "sad") {
+    g.lineStyle(1.7, 0x2f4a24).beginPath().arc(0, 13.4, 4.6, Math.PI * 1.14, Math.PI * 1.86).strokePath();
+    g.fillStyle(0xbfe8ff).fillCircle(11.6, 7, 1.9).fillTriangle(9.9, 6.2, 13.3, 6.2, 11.6, 2.4);
   } else if (eyes === "angry") {
     g.fillStyle(0x2f3a1c).fillRoundedRect(-6.6, 7.4, 13.2, 5.2, 2).fillStyle(0xffffff).fillRoundedRect(-5.8, 8.2, 11.6, 3.6, 1.2);
     g.lineStyle(0.8, 0x4a4a4a);
     for (const x of [-3, 0, 3]) g.lineBetween(x, 8.2, x, 11.8);
   } else if (eyes === "grimace") {
-    g.fillStyle(0x2f3a1c).fillRoundedRect(-10.2, 3, 20.4, 9.6, 4.6).fillStyle(0xffffff).fillRoundedRect(-9.2, 4, 18.4, 7.6, 3.7);
-    g.lineStyle(0.8, 0x4a4a4a).lineBetween(-9.2, 7.8, 9.2, 7.8);
-    for (const x of [-6, -2, 2, 6]) g.lineBetween(x, 4, x, 11.6);
+    g.fillStyle(0x2f3a1c).fillRoundedRect(-10.2, 4.85, 20.4, 8.1, 3.9).fillStyle(0xffffff).fillRoundedRect(-9.2, 5.85, 18.4, 6.1, 3);
+    g.lineStyle(0.8, 0x4a4a4a).lineBetween(-9.2, 8.9, 9.2, 8.9);
+    for (const x of [-6, -2, 2, 6]) g.lineBetween(x, 5.85, x, 11.95);
   } else {
     g.lineStyle(1, 0x2f4a24, 0.9).lineBetween(0, 6.6, 0, 8.4);
     g.lineBetween(0, 8.4, -3.4, 9.3).lineBetween(0, 8.4, 3.4, 9.3);
@@ -1110,15 +1146,16 @@ export function drawSquint(g: Phaser.GameObjects.Graphics, s: number, dark: numb
 }
 
 /** One spiral eye, turning round 0,0. */
-function drawSwirl(g: Phaser.GameObjects.Graphics) {
-  g.fillStyle(0xf4fbe4).fillCircle(0, 0, 6.6);
+export function drawSwirl(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0xf4fbe4).fillCircle(0, 0, 5.6);
   const line: Phaser.Math.Vector2[] = [];
   for (let i = 0; i <= 40; i++) {
-    const a = (i / 40) * Math.PI * 5;
-    const r = 0.4 + (i / 40) * 5.2;
+    const a = (i / 40) * Math.PI * 4;
+    const r = 0.4 + (i / 40) * 5;
     line.push(new Phaser.Math.Vector2(Math.cos(a) * r, Math.sin(a) * r));
   }
-  g.lineStyle(1.5, 0x10240f).strokePoints(line);
+  // The last turn closes into a rim, so no white is left over on one side
+  g.lineStyle(1.3, 0x10240f).strokePoints(line).strokeCircle(0, 0, 5.5);
 }
 
 /** One tentacle straight out to the side, and the other bent up on the far side of the head. */

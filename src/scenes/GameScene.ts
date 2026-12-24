@@ -48,8 +48,8 @@ const KIT = { x: WORLD.WIDTH - 57, y: 34 };
 export class GameScene extends Phaser.Scene {
   round!: Round;
   private index = 0;
-  /** Trying out a level from the builder. Nothing is won or used up for good. */
-  private test: { file: LevelFile; look: string } | null = null;
+  /** Trying out a level from the builder, or the test puzzle with this number. Nothing is won or used up for good. */
+  private test: { file: LevelFile; look: string; puzzle?: { n: number; last: boolean } } | null = null;
   private world: WorldEntries | null = null;
   private level!: LevelData;
   private launcher!: Launcher;
@@ -92,6 +92,8 @@ export class GameScene extends Phaser.Scene {
   private trying: ItemId | null = null;
   /** The level just before the last launch, and the item that pup wore. */
   private undo: { round: Round; worn: ItemId | null } | null = null;
+  /** Puzzles: the level before each launch so far. Any number of them can be taken back. */
+  private past: Round[] = [];
   /** Carried on from an earlier moment of this level by a rewind. */
   private resumed = false;
   /** Running out has been counted for this attempt. */
@@ -114,7 +116,7 @@ export class GameScene extends Phaser.Scene {
     super("GameScene");
   }
 
-  init(data: { index?: number; test?: { file: LevelFile; look: string }; round?: Round; counted?: boolean }) {
+  init(data: { index?: number; test?: { file: LevelFile; look: string; puzzle?: { n: number; last: boolean } }; round?: Round; counted?: boolean; past?: Round[] }) {
     this.index = data.index ?? 0;
     this.test = data.test ?? null;
     const entry = this.test ? null : entries()[this.index]!;
@@ -129,6 +131,7 @@ export class GameScene extends Phaser.Scene {
     this.present = null;
     this.trying = null;
     this.undo = null;
+    this.past = data.past ?? [];
     this.placing = null;
     this.views = new Map();
     this.dizzy = [];
@@ -431,9 +434,11 @@ export class GameScene extends Phaser.Scene {
     }
     this.undo = { round: before, worn: this.trying };
     this.trying = null;
+    this.past.push(before);
     this.round.launch();
     this.showRoster();
     this.updateCounter();
+    if (this.level.puzzle) this.drawKit();
     this.hint?.destroy();
     this.hint = null;
     sound.sling(shot.speed / LAUNCH.MAX_SPEED);
@@ -633,6 +638,14 @@ export class GameScene extends Phaser.Scene {
     // Rewinding past this would waste it.
     this.undo = null;
     this.forecast = null;
+  }
+
+  /** Puzzles: the last pup is back in line, and everything is where it was before. */
+  private takeBack() {
+    const round = this.wonAt === null ? this.past.pop() : undefined;
+    if (!round) return;
+    sound.rewind();
+    this.scene.restart({ test: this.test, round, past: this.past });
   }
 
   private startBridge() {
@@ -913,6 +926,11 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(arrives + 1500, () => {
       const last = this.world?.entries.at(-1)?.id === entries()[this.index]?.id;
       // What cost a star is for the player to work out
+      if (this.test?.puzzle !== undefined) {
+        const { puzzle } = this.test;
+        onScreen(this, () => this.showPanel("Solved!", "You found an order that works.", 0, puzzle.last ? ["Puzzles", () => this.scene.start("PuzzleScene")] : ["Next puzzle", () => this.scene.start("PuzzleScene", { play: puzzle.n + 1 })]));
+        return;
+      }
       const note = this.round.stars === 3 ? ["Everything, with the fewest pups"] : [];
       const found = parts.length > 1 ? `${parts.length} parts found!` : parts.length ? `${PARTS[parts[0]!].name} found!` : "";
       const crew = !this.test && this.world?.id === CREW_WORLD ? shipCrew() : null;
@@ -921,7 +939,9 @@ export class GameScene extends Phaser.Scene {
       onScreen(this, () => this.showPanel(this.test ? "It works!" : found ? found : reunited ? "The whole crew is back!" : last ? `${this.world!.name} rescued!` : crew ? "Crew recovered!" : paths.length > 1 ? "Pups rescued!" : "Pup rescued!", lines.join("\n"), this.round.stars, this.test
         ? ["Keep building", () => this.scene.start("BuilderScene")]
         : complete
-        ? ["Take off!", () => this.scene.start("StoryScene", { act: "launch" })]
+        ? ["Take off!", () => this.scene.start("RepairScene")]
+        : reunited
+        ? ["All aboard!", () => this.scene.start("ReturnScene")]
         : last
         ? ["Acts", () => this.scene.start("MenuScene", { index: true })]
         : ["Next level", () => this.scene.start("GameScene", { index: this.index + 1 })]));
@@ -943,6 +963,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private addBanner() {
+    if (this.level.puzzle) {
+      const g = this.add.graphics();
+      panel(g, 540, 130);
+      this.banner = this.add.container(WORLD.WIDTH / 2, 200, [
+        g, label(this, 0, -34, "Not this time", 30, "#ffb27a"),
+        button(this, -118, 22, 220, 50, "Take one back", () => this.takeBack(), true), button(this, 118, 22, 220, 50, "Start over", () => this.restart()),
+      ]).setDepth(40);
+      return;
+    }
     const more = Math.max(1, Math.ceil(this.round.gap() / REACH));
     const g = this.add.graphics();
     panel(g, 540, 130);
@@ -968,7 +997,7 @@ export class GameScene extends Phaser.Scene {
     const box = this.add.container(cx, cy, [g, label(this, 0, -105 - more, title, Math.min(42, 800 / title.length), "#a6ee6c")]).setDepth(50);
     box.add(label(this, 0, 38, note, 19, "#d6dcff").setWordWrapWidth(430));
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (this.level.puzzle ? 0 : 3); i++) {
       const star = this.add.graphics({ x: (i - 1) * 80, y: -32 - more });
       star.fillStyle(i < stars ? COLORS.STAR : 0x000000, i < stars ? 1 : 0.35);
       starShape(star, 0, 0, 34);
@@ -980,7 +1009,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createHud() {
-    button(this, 56, 34, 92, 44, this.test ? "Builder" : "Back", () => this.scene.start(this.test ? "BuilderScene" : "MenuScene")).setDepth(30);
+    button(this, 56, 34, 92, 44, this.test && !this.level.puzzle ? "Builder" : "Back", () => this.scene.start(this.level.puzzle ? "PuzzleScene" : this.test ? "BuilderScene" : "MenuScene")).setDepth(30);
     const cog = button(this, COG.x, COG.y, 42, 44, "", () => this.openSettings()).setDepth(30);
     const teeth = this.add.graphics();
     drawCog(teeth, 0, 0, 14);
@@ -992,7 +1021,7 @@ export class GameScene extends Phaser.Scene {
     this.about = label(this, WORLD.WIDTH / 2, this.types.length > 1 ? 194 : 128, "", 18, "#a6ee6c").setDepth(30);
     if (this.level.bubble) this.timer = label(this, toScreen(this, this.level.goals[0]!).x, toScreen(this, this.level.goals[0]!).y - 78, "", 22, "#dff4ff").setDepth(30);
     this.clock = label(this, WORLD.WIDTH / 2, this.types.length > 1 ? 284 : 234, "", 21, "#a9e8ff").setDepth(30);
-    this.dustText = dustLabel(this, 222, 88, "", 22).setDepth(30).getData("text") as Phaser.GameObjects.Text;
+    this.dustText = dustLabel(this, 222, 88, "", 22).setDepth(30).setVisible(!this.level.puzzle).getData("text") as Phaser.GameObjects.Text;
     this.showDust();
     const had = new Set(ITEMS.flatMap(({ id }) => (discovered(id) ? [id] : [])));
     const gift = this.resumed || this.test ? null : claimGift(this.level.name);
@@ -1003,7 +1032,7 @@ export class GameScene extends Phaser.Scene {
     } else if (this.level.hint && !this.resumed) this.hint = this.say(this.level.hint);
     // Everyone can see where pups will land in the first act
     const free = this.test !== null || this.world!.id === worlds()[0]!.id || unlocked("trace");
-    this.launcher.trace = free && load("trace", true) && (this.test !== null || this.world!.id === worlds()[0]!.id || perkOn("trace"));
+    this.launcher.trace = this.level.puzzle === true || free && load("trace", true) && (this.test !== null || this.world!.id === worlds()[0]!.id || perkOn("trace"));
     const setTrace = () => {
       this.launcher.setTrace(!this.launcher.trace);
       setPerk("trace", this.launcher.trace);
@@ -1015,7 +1044,7 @@ export class GameScene extends Phaser.Scene {
     }, trace, setTrace);
     this.drawKit();
     this.input.keyboard?.on("keydown-K", () => this.openKit());
-    this.input.keyboard?.on("keydown-T", () => free && setTrace());
+    this.input.keyboard?.on("keydown-T", () => free && !this.level.puzzle && setTrace());
     if (this.input.keyboard) {
       const key = (k: string) => this.input.keyboard!.addKey(k, false);
       this.keys = { left: [key("LEFT"), key("A")], right: [key("RIGHT"), key("D")] };
@@ -1030,7 +1059,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openKit() {
-    if (this.meeting) return;
+    if (this.meeting || this.level.puzzle) return;
     if (this.placing) this.endBridge();
     else if (this.bag.open) this.bag.hide();
     else if (this.round.status === "playing" && !this.drag && !this.launcher.aiming) this.bag.show();
@@ -1039,6 +1068,11 @@ export class GameScene extends Phaser.Scene {
   /** The button for the kit, which stands out when there is something in it. */
   private drawKit() {
     this.kit?.destroy();
+    if (this.level.puzzle) {
+      // Items would spoil a puzzle, so the way back takes the place of the kit
+      this.kit = onScreen(this, () => button(this, KIT.x, KIT.y, 90, 44, "Undo", () => this.takeBack(), this.past.length > 0)).setDepth(59);
+      return;
+    }
     this.kit = onScreen(this, () => button(this, KIT.x, KIT.y, 90, 44, "Kit", () => this.openKit(), ITEMS.some(({ id }) => owned(id) > 0)).setDepth(59));
   }
 
@@ -1107,6 +1141,10 @@ export class GameScene extends Phaser.Scene {
         g.lineStyle(3, color, 0.9).lineBetween(...at(d), ...at(Math.min(d + 5, length)));
       }
     }
+    const { pad, held } = after.surfaces[target.surface]!;
+    // A pad is worth landing on even with nobody in reach
+    const works = pad ? after.stage.pressed.has(pad.id) && !this.round.stage.pressed.has(pad.id) : held === true && !this.round.surfaces[target.surface]!.held;
+    if (after.status !== "won" && works) return this.showTip(pad ? "This will move things" : "Will hold this still", rest, "#ffffff");
     const text = after.status === "won" ? goalIds.length > 1 ? "Reaches them all!" : `Reaches ${this.goals[0]!.called}!` : !links.length ? "Out of reach" : walks ? `Will ${walk} and link` : "Will link";
     this.showTip(text, rest, links.length ? "#ffffff" : "#ff8a96");
   }

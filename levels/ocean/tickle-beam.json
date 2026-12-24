@@ -1,23 +1,28 @@
 {
   "name": "Tickle Beam",
   "hint": "The beam tickles, so pups can't link through it. Find a way round.",
-  "helmets": 16,
-  "par": 7,
+  "helmets": 18,
+  "par": 9,
   "goals": [
-    { "x": 170, "y": 782 }
+    { "x": 200, "y": 586 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 450, "y": 996, "width": 150, "height": 14 },
-    { "type": "wall", "x": 425, "y": 940, "width": 190, "height": 24 },
-    { "type": "platform", "x": 220, "y": 939, "width": 130, "height": 14 },
-    { "type": "asteroid", "x": 480, "y": 930, "radius": 21 },
-    { "type": "platform", "x": 490, "y": 859, "width": 130, "height": 14 },
-    { "type": "platform", "x": 320, "y": 841, "width": 130, "height": 14 },
-    { "type": "platform", "x": 180, "y": 814, "width": 130, "height": 14 },
-    { "type": "platform", "x": 370, "y": 886, "width": 80, "height": 14 }
+    { "type": "platform", "x": 425, "y": 928, "width": 135, "height": 14 },
+    { "type": "wall", "x": 405, "y": 872, "width": 152, "height": 24 },
+    { "type": "platform", "x": 241, "y": 869, "width": 117, "height": 14 },
+    { "type": "asteroid", "x": 449, "y": 862, "radius": 21 },
+    { "type": "platform", "x": 457, "y": 708, "width": 117, "height": 14 },
+    { "type": "platform", "x": 321, "y": 672, "width": 117, "height": 14 },
+    { "type": "platform", "x": 209, "y": 618, "width": 117, "height": 14 },
+    { "type": "platform", "x": 361, "y": 818, "width": 80, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 438, "y": 965, "width": 80, "height": 14 },
+    { "type": "platform", "x": 449, "y": 805, "width": 80, "height": 14 },
+    { "type": "platform", "x": 478, "y": 757, "width": 80, "height": 14 }
   ],
   "beams": [
-    { "from": { "x": 12, "y": 871 }, "to": { "x": 400, "y": 871 } }
+    { "from": { "x": 75, "y": 732 }, "to": { "x": 385, "y": 732 } }
   ],
-  "gravity": { "x": 0, "y": 0.32 }
+  "gravity": { "x": 0, "y": 0.32 },
+  "sides": [65, 545]
 }

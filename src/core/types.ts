@@ -43,6 +43,10 @@ export interface SurfaceDef {
   button?: number;
   /** Walls only: gone while a pup sits on the matching button. */
   door?: number;
+  /** Puzzles only: a plate that works while the right sort of pup sits on it. */
+  pad?: { id: number; by: Special | "blue" | "red" };
+  /** Puzzles only: slides this far while the pad with this number works. Several add up. A sticky pup on it holds it where it is. */
+  slides?: Array<{ pad: number; x: number; y: number }>;
 }
 
 /** A surface as it is right now. */
@@ -51,6 +55,10 @@ export interface Surface extends SurfaceDef {
   timer?: number;
   gone?: boolean;
   open?: boolean;
+  /** How far along each of its slides it is, from 0 to 1. */
+  slid?: number[];
+  /** A sticky pup is holding on to it, so it can't slide. */
+  held?: boolean;
   /** Put there by the player with a star bridge. */
   bridge?: boolean;
 }
@@ -124,6 +132,8 @@ export interface LevelData {
   /** The fewest helmets that win it with all the stardust and the item. Worked out by tools/perfect.ts, and needed for three stars. */
   par: number;
   origin: Vec;
+  /** A puzzle: shots find a grip nearby, launches can be taken back, and there is no stardust. See src/puzzle/. */
+  puzzle?: boolean;
   /** Out in space everyone wears a helmet, and pups to find are lost and awake: they walk over to link. Elsewhere they sleep where they are. */
   space?: boolean;
   /** Pups to rescue, or ship parts to collect. All of them must be linked to the lineup at the same time. */

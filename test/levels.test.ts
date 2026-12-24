@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ID, levelProblem, modernise, readLevel, slug, worldProblem, writeLevel } from "../src/core/levelFile.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
+import { Round } from "../src/core/Round.ts";
+import { typesAmong } from "../src/core/pupTypes.ts";
 import { replay } from "../src/core/solve.ts";
 import { lockedBy, worlds } from "../src/view/library.ts";
 import { save as keep } from "../src/view/storage.ts";
@@ -119,5 +121,14 @@ test("every level can be won perfectly: all the stardust and the item, with as f
     const r = replay(level, ways[level.name]!.map(([angle, speed, wait]) => ({ shot: { angle: angle!, speed: speed! }, wait: wait! })));
     assert.deepEqual([level.name, r.status, r.gathered, r.used, r.newBubbles], [level.name, "won", true, level.par, 0]);
     assert.equal(r.stars, 3);
+  }
+});
+
+test("no level introduces more than one new type of pup", () => {
+  const known = new Set(["regular"]);
+  for (const level of LEVELS) {
+    const fresh = typesAmong(new Round(level).queue, level).map(({ type }) => type.id).filter((id) => !known.has(id));
+    assert.ok(fresh.length <= 1, `${level.name}: ${fresh.join(", ")}`);
+    for (const id of fresh) known.add(id);
   }
 });

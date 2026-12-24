@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { OutfitId } from "../core/shop.ts";
 import { type Eyes, coverEyes, drawHead, drawOutfit, drawTrunkUnder } from "./PupView.ts";
+import { drawBajaMap, type Corners } from "./earth.ts";
 import { STEEL } from "./saucer.ts";
 import { drawTentacle, mix } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
@@ -96,6 +97,12 @@ const DOOR = { width: 78, height: 40 };
 export const COCKPIT = { x: -148, y: -149 };
 /** Where the red button comes up, in front of the pilot at the back. */
 export const BUTTON = { x: -133.6, y: -143 };
+/** The small screen in front of the pilot at the back: its corners from the top left and clockwise. */
+const PANEL = [{ x: -130.4, y: -147.5 }, { x: -128.6, y: -147.9 }, { x: -127.6, y: -143.1 }, { x: -129.4, y: -142.7 }] as const;
+/** The same from nearer its front, which makes it look wider. */
+const panel = (turn: number): Corners => [{ x: PANEL[0].x - 1.5 * turn, y: PANEL[0].y + 0.33 * turn }, PANEL[1], PANEL[2], { x: PANEL[3].x - 1.5 * turn, y: PANEL[3].y + 0.33 * turn }];
+/** The middle of it, seen from nearer its front. */
+export const MONITOR = { x: -129.75, y: -145.1 };
 /** The little door behind it, for leaving in a hurry. */
 export const ESCAPE = { x: -46, y: 4 - half(-46), turn: -0.29 };
 export const NOSE = { x: TIP, y: 0 };
@@ -123,6 +130,8 @@ export interface BigShip {
   peek?: number;
   /** The pilots have let go of the controls, which are dead. */
   idle?: boolean;
+  /** What the screen in front of the pilot at the back shows: how far a map has come on, how long its red dot has flashed in ms, and from 0 to 1 how much it is seen from its front. */
+  map?: { lit: number; since: number; turn: number };
   /** How far the doors in the side are open, from 0 to 1. */
   hatch?: number;
   /** The same for the little door behind the cockpit. */
@@ -133,7 +142,7 @@ export interface BigShip {
 
 /** What the pilots wear, from the front, and their faces after a shock. */
 const PILOTS: ReadonlyArray<{ wearing: OutfitId; shocked: Eyes }> = [
-  { wearing: "vulpine", shocked: "sweat" }, { wearing: "forge", shocked: "wide" }, { wearing: "db9000", shocked: "grimace" },
+  { wearing: "vulpine", shocked: "wide" }, { wearing: "forge", shocked: "wide" }, { wearing: "db9000", shocked: "grimace" },
 ];
 
 /** How much of the way back up each of them comes for a look over the edge after ducking, and who goes first. */
@@ -143,7 +152,7 @@ const smoothly = (t: number) => Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp(
 const lowered = (duck: number, peek: number, i: number) => smoothly(duck) * (1 - PEEK[i]!.up * smoothly(peek * 1.7 - PEEK[i]!.after));
 
 /** The pilots in a row behind the window, each in a seat with a desk of controls in front. */
-function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach, press, peek, idle }: Required<BigShip>, red: number) {
+function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach, press, peek, idle, map }: Required<BigShip>, red: number) {
   const { x: cx, y: cy } = COCKPIT;
   // Only glass, so whatever is behind the ship shows through
   g.fillStyle(0x8fc4ff, 0.13).fillPoints(PANE, true);
@@ -159,6 +168,11 @@ function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach,
     const desk = (dx: number, dy: number) => V(x + dx, base + dy);
     g.fillStyle(0x59628f).fillPoints([desk(-12, 1), desk(-12, -10), desk(-9.5, -10.5), desk(-5.5, -5), desk(-7, 1)], true);
     g.fillStyle(idle ? 0x2a3158 : alarm ? 0xffb04a : 0x7df0ff).fillPoints([desk(-12.4, -15), desk(-10.6, -15.4), desk(-9.6, -10.6), desk(-11.4, -10.2)], true);
+    if (i === 2 && map.lit) {
+      const corners = panel(map.turn);
+      drawBajaMap(g, corners, map.since);
+      if (map.lit < 1) g.fillStyle(0x7df0ff, 1 - map.lit).fillPoints(corners.map(({ x, y }) => V(x, y)), true);
+    }
     for (const k of [0, 1, 2]) {
       const lit = !idle && Math.sin(s * (alarm ? 4 : 2.2) + i * 1.9 + k * 2.4) > -0.3;
       g.fillStyle(lit ? [0x8dff9a, 0xffe27a, 0xff8a7a][k]! : 0x2a3158).fillCircle(x - 9 + k * 1.3, base - 8.6 + k * 1.7, 0.7);
@@ -231,7 +245,7 @@ function drawLegs(g: G, legs: number) {
   }
 }
 
-const AS_NEW: Required<BigShip> = { faces: 3, alarm: false, bent: false, shock: false, cover: 0, duck: 0, reach: 0, press: 0, peek: 0, idle: false, hatch: 0, escape: 0, legs: 0 };
+const AS_NEW: Required<BigShip> = { faces: 3, alarm: false, bent: false, shock: false, cover: 0, duck: 0, reach: 0, press: 0, peek: 0, idle: false, map: { lit: 0, since: 0, turn: 0 }, hatch: 0, escape: 0, legs: 0 };
 /** The red light: one slow swell every second and a half, never a flicker. */
 const glow = (s: number, alarm: boolean) => (alarm ? 0.5 + 0.5 * Math.sin(s * 4.2) : 0);
 

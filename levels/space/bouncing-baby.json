@@ -2,20 +2,26 @@
   "name": "Bouncing Baby",
   "hint": "Babies fly far and bounce off walls and the sides, but only link up close. Bounce one round the corner.",
   "find": "parasail",
-  "helmets": 9,
-  "par": 5,
+  "helmets": 27,
+  "par": 13,
   "goals": [
-    { "x": 350, "y": 751, "crew": "baby" }
+    { "x": 347, "y": 445, "crew": "baby" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 395, "y": 997, "width": 80, "height": 14 },
-    { "type": "platform", "x": 450, "y": 955, "width": 130, "height": 14 },
-    { "type": "platform", "x": 380, "y": 912, "width": 150, "height": 14 },
-    { "type": "wall", "x": 140, "y": 935, "width": 250, "height": 20 },
-    { "type": "platform", "x": 280, "y": 869, "width": 150, "height": 14 },
-    { "type": "wall", "x": 485, "y": 850, "width": 210, "height": 20 },
-    { "type": "platform", "x": 340, "y": 826, "width": 150, "height": 14 },
-    { "type": "platform", "x": 330, "y": 783, "width": 130, "height": 14 }
+    { "type": "wall", "x": 177, "y": 835, "width": 200, "height": 20 },
+    { "type": "wall", "x": 453, "y": 635, "width": 168, "height": 20 },
+    { "type": "platform", "x": 329, "y": 477, "width": 117, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 376, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 324, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 375, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 334, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 343, "y": 705, "width": 80, "height": 14 },
+    { "type": "platform", "x": 281, "y": 649, "width": 80, "height": 14 },
+    { "type": "platform", "x": 343, "y": 593, "width": 80, "height": 14 },
+    { "type": "platform", "x": 281, "y": 537, "width": 80, "height": 14 },
+    { "type": "platform", "x": 343, "y": 509, "width": 80, "height": 14 }
   ],
-  "specials": [null, "baby"]
+  "specials": [null, null, "baby"],
+  "sides": [65, 545]
 }

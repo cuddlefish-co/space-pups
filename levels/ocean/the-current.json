@@ -2,24 +2,24 @@
   "name": "The Current",
   "hint": "A current runs across the water. Aim into it.",
   "gravity": { "x": -0.1, "y": 0.3 },
-  "helmets": 13,
-  "par": 10,
+  "helmets": 18,
+  "par": 11,
   "goals": [
-    { "x": 430, "y": 506 }
+    { "x": 410, "y": 428 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 405, "y": 989, "width": 110, "height": 14 },
-    { "type": "platform", "x": 485, "y": 908, "width": 100, "height": 14 },
-    { "type": "asteroid", "x": 350, "y": 832, "radius": 25 },
-    { "type": "platform", "x": 170, "y": 742, "width": 140, "height": 14 },
-    { "type": "platform", "x": 370, "y": 642, "width": 140, "height": 14 },
-    { "type": "platform", "x": 420, "y": 538, "width": 150, "height": 14 },
-    { "type": "platform", "x": 390, "y": 737, "width": 80, "height": 14 },
-    { "type": "platform", "x": 500, "y": 680, "width": 80, "height": 14 },
-    { "type": "platform", "x": 500, "y": 604, "width": 80, "height": 14 },
-    { "type": "platform", "x": 348, "y": 934, "width": 80, "height": 14 },
-    { "type": "platform", "x": 428, "y": 790, "width": 80, "height": 14 },
-    { "type": "platform", "x": 364, "y": 688, "width": 80, "height": 14 },
-    { "type": "platform", "x": 404, "y": 592, "width": 80, "height": 14 }
-  ]
+    { "type": "platform", "x": 389, "y": 986, "width": 99, "height": 14 },
+    { "type": "platform", "x": 453, "y": 891, "width": 90, "height": 14 },
+    { "type": "asteroid", "x": 345, "y": 803, "radius": 25 },
+    { "type": "platform", "x": 201, "y": 698, "width": 126, "height": 14 },
+    { "type": "platform", "x": 361, "y": 581, "width": 126, "height": 14 },
+    { "type": "platform", "x": 401, "y": 460, "width": 135, "height": 14 },
+    { "type": "platform", "x": 387, "y": 942, "width": 80, "height": 14 },
+    { "type": "platform", "x": 375, "y": 742, "width": 80, "height": 14 },
+    { "type": "platform", "x": 313, "y": 686, "width": 80, "height": 14 },
+    { "type": "platform", "x": 375, "y": 630, "width": 80, "height": 14 },
+    { "type": "platform", "x": 331, "y": 525, "width": 80, "height": 14 },
+    { "type": "platform", "x": 282, "y": 489, "width": 80, "height": 14 }
+  ],
+  "sides": [65, 545]
 }

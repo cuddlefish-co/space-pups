@@ -1,27 +1,29 @@
 {
   "name": "The Drain",
   "hint": "Somebody pulled the plug. Touch the whirlpool and you get a dizzy ride down.",
-  "helmets": 15,
-  "par": 9,
+  "helmets": 19,
+  "par": 12,
   "goals": [
-    { "x": 260, "y": 653 },
-    { "x": 530, "y": 663 }
+    { "x": 275, "y": 463 },
+    { "x": 490, "y": 479 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 400, "y": 982, "radius": 23 },
-    { "type": "platform", "x": 230, "y": 904, "width": 130, "height": 14 },
-    { "type": "platform", "x": 420, "y": 839, "width": 130, "height": 14 },
-    { "type": "asteroid", "x": 400, "y": 757, "radius": 23 },
-    { "type": "platform", "x": 240, "y": 685, "width": 130, "height": 14 },
-    { "type": "platform", "x": 520, "y": 695, "width": 120, "height": 14 },
-    { "type": "platform", "x": 440, "y": 904, "width": 80, "height": 14 },
-    { "type": "platform", "x": 310, "y": 746, "width": 80, "height": 14 },
-    { "type": "platform", "x": 532, "y": 886, "width": 80, "height": 14 },
-    { "type": "platform", "x": 476, "y": 742, "width": 80, "height": 14 },
-    { "type": "platform", "x": 212, "y": 736, "width": 80, "height": 14 }
+    { "type": "asteroid", "x": 385, "y": 966, "radius": 23 },
+    { "type": "platform", "x": 249, "y": 842, "width": 117, "height": 14 },
+    { "type": "platform", "x": 401, "y": 739, "width": 117, "height": 14 },
+    { "type": "asteroid", "x": 385, "y": 609, "radius": 23 },
+    { "type": "platform", "x": 257, "y": 495, "width": 117, "height": 14 },
+    { "type": "platform", "x": 481, "y": 511, "width": 108, "height": 14 },
+    { "type": "platform", "x": 355, "y": 907, "width": 80, "height": 14 },
+    { "type": "platform", "x": 417, "y": 851, "width": 80, "height": 14 },
+    { "type": "platform", "x": 355, "y": 795, "width": 80, "height": 14 },
+    { "type": "platform", "x": 371, "y": 683, "width": 80, "height": 14 },
+    { "type": "platform", "x": 328, "y": 555, "width": 80, "height": 14 },
+    { "type": "platform", "x": 367, "y": 519, "width": 80, "height": 14 }
   ],
   "holes": [
-    { "x": 130, "y": 784, "radius": 24, "pull": 0.45 }
+    { "x": 169, "y": 652, "radius": 24, "pull": 0.45 }
   ],
-  "gravity": { "x": 0, "y": 0.32 }
+  "gravity": { "x": 0, "y": 0.32 },
+  "sides": [65, 545]
 }

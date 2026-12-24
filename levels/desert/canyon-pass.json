@@ -1,24 +1,29 @@
 {
   "name": "Canyon Pass",
   "hint": "Bounce off the canyon walls.",
-  "helmets": 12,
-  "par": 8,
+  "helmets": 18,
+  "par": 12,
   "goals": [
-    { "x": 300, "y": 563, "part": "wheel" }
+    { "x": 305, "y": 445, "part": "wheel" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 405, "y": 994, "width": 110, "height": 14 },
-    { "type": "platform", "x": 485, "y": 922, "width": 100, "height": 14 },
-    { "type": "wall", "x": 480, "y": 794, "width": 240, "height": 24 },
-    { "type": "wall", "x": 120, "y": 794, "width": 240, "height": 24 },
-    { "type": "platform", "x": 300, "y": 872, "width": 160, "height": 14 },
-    { "type": "platform", "x": 300, "y": 771, "width": 110, "height": 14 },
-    { "type": "platform", "x": 440, "y": 688, "width": 140, "height": 14 },
-    { "type": "platform", "x": 300, "y": 595, "width": 150, "height": 14 },
-    { "type": "platform", "x": 350, "y": 933, "width": 80, "height": 14 },
-    { "type": "platform", "x": 300, "y": 825, "width": 80, "height": 14 },
-    { "type": "platform", "x": 300, "y": 710, "width": 80, "height": 14 },
-    { "type": "platform", "x": 370, "y": 645, "width": 80, "height": 14 },
-    { "type": "platform", "x": 268, "y": 652, "width": 80, "height": 14 }
-  ]
+    { "type": "platform", "x": 389, "y": 990, "width": 99, "height": 14 },
+    { "type": "platform", "x": 453, "y": 897, "width": 90, "height": 14 },
+    { "type": "wall", "x": 449, "y": 733, "width": 192, "height": 24 },
+    { "type": "wall", "x": 161, "y": 733, "width": 192, "height": 24 },
+    { "type": "platform", "x": 305, "y": 833, "width": 144, "height": 14 },
+    { "type": "platform", "x": 305, "y": 703, "width": 99, "height": 14 },
+    { "type": "platform", "x": 417, "y": 597, "width": 126, "height": 14 },
+    { "type": "platform", "x": 305, "y": 477, "width": 135, "height": 14 },
+    { "type": "platform", "x": 318, "y": 934, "width": 80, "height": 14 },
+    { "type": "platform", "x": 316, "y": 878, "width": 80, "height": 14 },
+    { "type": "platform", "x": 275, "y": 801, "width": 80, "height": 14 },
+    { "type": "platform", "x": 305, "y": 737, "width": 80, "height": 14 },
+    { "type": "platform", "x": 366, "y": 781, "width": 80, "height": 14 },
+    { "type": "platform", "x": 275, "y": 647, "width": 80, "height": 14 },
+    { "type": "platform", "x": 306, "y": 591, "width": 80, "height": 14 },
+    { "type": "platform", "x": 255, "y": 535, "width": 80, "height": 14 },
+    { "type": "platform", "x": 296, "y": 507, "width": 80, "height": 14 }
+  ],
+  "sides": [65, 545]
 }

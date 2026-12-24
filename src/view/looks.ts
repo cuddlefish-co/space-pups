@@ -95,7 +95,8 @@ const ALL = {
     music: "deepSpace",
     // Only the pilots and the car they hit, far off and low down
     ground: (g) => drawMoonFloor(g),
-    haze: 0.2,
+    // The rise the car is on has to match the ground in front of it
+    haze: 0,
     behind: (g, rng) => {
       stars(g, rng, 150);
       return drawSmoulder(g);
@@ -151,7 +152,7 @@ const ALL = {
   },
   desert: {
     name: "Desert",
-    card: 872,
+    card: 826,
     sky: [0x24123f, 0x9a4a3a],
     colors: {
       SPACE: 0x24123f, PLATFORM: 0xa8683f, PLATFORM_TOP: 0xecc07c, ASTEROID: 0xb8764a, ASTEROID_DARK: 0x8f5636,
@@ -160,12 +161,15 @@ const ALL = {
     rocks: "stripes",
     sling: "cactuses",
     box: "crate",
-    theme: "desertMachine",
+    // `desertMachine`, the one before, is still in songs.ts
+    theme: "desertCalabaceado",
     music: "desert",
     // Only the ship and its crew, far off and low down
     behind: (g, rng) => {
       stars(g, rng, 80, 520);
       const down = 48;
+      // The dune that is being combed
+      mound(g, 0x7d3f3a, -170, 960, 700, 76, 0.45);
       mound(g, 0x6e3630, -220, 1010, 1000, 96, 0.3);
       g.save().translateCanvas(0, down);
       const crash = drawCrash(g);

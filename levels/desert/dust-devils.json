@@ -1,21 +1,26 @@
 {
   "name": "Dust Devils",
   "hint": "The wind comes in gusts. Launch when it is calm, or use it.",
-  "helmets": 12,
-  "par": 7,
+  "helmets": 22,
+  "par": 14,
   "goals": [
-    { "x": 190, "y": 664, "part": "dome" }
+    { "x": 217, "y": 428, "part": "dome" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 150, "y": 980, "width": 150, "height": 14 },
-    { "type": "wall", "x": 175, "y": 914, "width": 190, "height": 24 },
-    { "type": "asteroid", "x": 350, "y": 908, "radius": 24 },
-    { "type": "platform", "x": 170, "y": 838, "width": 130, "height": 14 },
-    { "type": "asteroid", "x": 370, "y": 767, "radius": 23 },
-    { "type": "platform", "x": 190, "y": 696, "width": 140, "height": 14 },
-    { "type": "platform", "x": 390, "y": 989, "width": 80, "height": 14 },
-    { "type": "platform", "x": 350, "y": 844, "width": 80, "height": 14 },
-    { "type": "platform", "x": 280, "y": 734, "width": 80, "height": 14 }
+    { "type": "platform", "x": 185, "y": 958, "width": 135, "height": 14 },
+    { "type": "wall", "x": 205, "y": 842, "width": 152, "height": 24 },
+    { "type": "asteroid", "x": 345, "y": 832, "radius": 24 },
+    { "type": "platform", "x": 201, "y": 709, "width": 117, "height": 14 },
+    { "type": "asteroid", "x": 361, "y": 584, "radius": 23 },
+    { "type": "platform", "x": 217, "y": 460, "width": 126, "height": 14 },
+    { "type": "platform", "x": 336, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 377, "y": 949, "width": 80, "height": 14 },
+    { "type": "platform", "x": 315, "y": 772, "width": 80, "height": 14 },
+    { "type": "platform", "x": 387, "y": 716, "width": 80, "height": 14 },
+    { "type": "platform", "x": 326, "y": 680, "width": 80, "height": 14 },
+    { "type": "platform", "x": 354, "y": 530, "width": 80, "height": 14 },
+    { "type": "platform", "x": 262, "y": 510, "width": 80, "height": 14 }
   ],
-  "gust": { "x": 0.5, "calm": 200, "blow": 200 }
+  "gust": { "x": 0.5, "calm": 200, "blow": 200 },
+  "sides": [65, 545]
 }

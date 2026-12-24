@@ -1,24 +1,23 @@
 {
   "name": "Mushroom Hop",
   "hint": "Mushrooms throw pups back up, higher than they came.",
-  "helmets": 15,
-  "par": 9,
+  "helmets": 13,
+  "par": 8,
   "goals": [
-    { "x": 160, "y": 691 }
+    { "x": 192, "y": 568 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 150, "y": 973, "width": 150, "height": 14 },
-    { "type": "wall", "x": 175, "y": 903, "width": 190, "height": 24 },
-    { "type": "platform", "x": 350, "y": 911, "width": 110, "height": 14 },
-    { "type": "wall", "x": 200, "y": 854, "width": 440, "height": 24 },
-    { "type": "platform", "x": 520, "y": 996, "width": 130, "height": 14, "bouncy": true },
-    { "type": "platform", "x": 490, "y": 846, "width": 130, "height": 14 },
-    { "type": "platform", "x": 330, "y": 781, "width": 130, "height": 14 },
-    { "type": "platform", "x": 170, "y": 723, "width": 150, "height": 14 },
-    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
-    { "type": "platform", "x": 460, "y": 931, "width": 80, "height": 14 },
-    { "type": "platform", "x": 480, "y": 892, "width": 80, "height": 14 },
-    { "type": "platform", "x": 370, "y": 820, "width": 80, "height": 14 },
-    { "type": "platform", "x": 210, "y": 775, "width": 80, "height": 14 }
-  ]
+    { "type": "wall", "x": 225, "y": 788, "width": 352, "height": 24 },
+    { "type": "platform", "x": 481, "y": 990, "width": 117, "height": 14, "bouncy": true },
+    { "type": "platform", "x": 201, "y": 600, "width": 135, "height": 14 },
+    { "type": "platform", "x": 336, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 334, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 262, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 271, "y": 833, "width": 80, "height": 14 },
+    { "type": "platform", "x": 230, "y": 777, "width": 80, "height": 14 },
+    { "type": "platform", "x": 271, "y": 721, "width": 80, "height": 14 },
+    { "type": "platform", "x": 230, "y": 665, "width": 80, "height": 14 },
+    { "type": "platform", "x": 271, "y": 637, "width": 80, "height": 14 }
+  ],
+  "sides": [65, 545]
 }

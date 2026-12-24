@@ -3,6 +3,7 @@ import type { Stage } from "../core/Stage.ts";
 import type { BlackHole, Magnet, Surface, Vec } from "../core/types.ts";
 import { FLIGHT, TIMING, WORLD, hangs, sidesOf } from "../core/rules.ts";
 import { goop } from "./goo.ts";
+import { drawSlides, markPiece } from "./pieces.ts";
 import { look } from "./looks.ts";
 import { onScreen } from "./screen.ts";
 import { COLORS, label, starShape } from "./theme.ts";
@@ -49,8 +50,10 @@ export class Scenery {
       if (s.move) drawTrack(g, s, level.surfaces[stage.surfaces.indexOf(s)]!);
       const own = scene.add.graphics({ x: s.x, y: s.y }).setDepth(1.1);
       drawSurface(own, s, rng);
+      if (level.puzzle) markPiece(own, s, level);
       return own;
     });
+    if (level.puzzle) drawSlides(g, level);
     this.sides = sidesOf(level).map((x, i) => drawCushions(scene, x, i ? -1 : 1));
     this.live = scene.add.graphics().setDepth(5.5);
     this.addWind();

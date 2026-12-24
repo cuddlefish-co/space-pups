@@ -3,16 +3,20 @@
   "hint": "Pups stick anywhere on an asteroid, even underneath.",
   "sides": [85, 545],
   "find": "rewind",
-  "helmets": 14,
-  "par": 5,
+  "helmets": 15,
+  "par": 9,
   "goals": [
-    { "x": 200, "y": 700, "crew": "long" }
+    { "x": 201, "y": 454, "crew": "long" }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 380, "y": 823, "radius": 31 },
-    { "type": "platform", "x": 210, "y": 732, "width": 180, "height": 14 },
-    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
-    { "type": "platform", "x": 390, "y": 924, "width": 80, "height": 14 },
-    { "type": "platform", "x": 290, "y": 775, "width": 80, "height": 14 }
+    { "type": "asteroid", "x": 380, "y": 658, "radius": 31 },
+    { "type": "platform", "x": 210, "y": 486, "width": 180, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 344, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 346, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 408, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 346, "y": 781, "width": 80, "height": 14 },
+    { "type": "platform", "x": 349, "y": 597, "width": 80, "height": 14 },
+    { "type": "platform", "x": 277, "y": 541, "width": 80, "height": 14 }
   ]
 }

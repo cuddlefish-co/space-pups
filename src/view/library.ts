@@ -3,6 +3,7 @@ import { jobOf } from "../core/pupTypes.ts";
 import { PART_IDS, type PartId } from "../core/parts.ts";
 import { type LevelFile, levelProblem, modernise } from "../core/levelFile.ts";
 import { bestStars, load, played, save } from "./storage.ts";
+import { anyLevel } from "./testing.ts";
 
 /** A level as the menu and the builder see it. */
 export interface Entry {
@@ -58,6 +59,7 @@ const OPEN_AFTER = 2 / 3;
  * and one with no levels yet is passed over. A world someone has already played stays open.
  */
 export function lockedBy(all: WorldEntries[], id: string): { world: WorldEntries; more: number } | null {
+  if (anyLevel()) return null;
   const at = all.findIndex((w) => w.id === id);
   const before = all.slice(0, at).reverse().find((w) => w.entries.length);
   if (!before || all[at]!.entries.some(({ file }) => played(file.name))) return null;
@@ -101,10 +103,13 @@ export const saveBench = (b: Bench) => save("bench", b);
 export const CRASH_WORLD = "desert";
 /** The world where the big ship was wrecked, and its crew is scattered. */
 export const CREW_WORLD = "space";
+/** The world where the saucer sank, and its crew has to get back up. */
+export const DIVE_WORLD = "ocean";
 /** Stories that play the first time a world is opened, and where it is noted that they have been seen. */
 export const OPENINGS: Record<string, { scene: string; seen: string }> = {
   [CRASH_WORLD]: { scene: "StoryScene", seen: "story" },
   [CREW_WORLD]: { scene: "ShipScene", seen: "shipStory" },
+  [DIVE_WORLD]: { scene: "DiveScene", seen: "diveStory" },
 };
 /** Everyone from the big ship: each lost pup in its world is one of them, found once their level is won. */
 export function shipCrew() {

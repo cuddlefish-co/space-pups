@@ -31,9 +31,11 @@ const DRIFTS = "It moves, and links let go if they stretch too far.";
 function surface(s: Surface): { name: string; about: string } {
   const drifts = s.move ? [DRIFTS] : [];
   const say = (name: string, ...about: string[]) => ({ name, about: [...about, ...drifts].join(" ") });
+  if (s.pad) return say(s.pad.by === "heavy" ? "Scale" : `${s.pad.by === "blue" ? "Blue" : "Red"} plate`, `Moves everything marked in its colour, for as long as a ${s.pad.by === "heavy" ? "heavy pup" : `pup with a ${s.pad.by} collar`} sits here.`);
+  if (s.slides) return say(s.type === "wall" ? "Sliding wall" : "Sliding platform", "Slides along the dots when the scale or plate of its colour is worked. A sticky pup on it holds it still.");
   if (s.type === "home") return say("Launcher", "Pull back and let go to launch a pup. A pup that drops back in here gets another go.");
   if (s.door) return say("Door", "Opens while a pup sits on its button. Pups bounce off it until then.");
-  if (s.type === "wall") return say("Springy wall", "Pups bounce off it. Links can reach through it.");
+  if (s.type === "wall") return say("Springy wall", s.bouncy ? "Every pup bounces off it, even a sticky one. Links can reach through it." : "Pups bounce off it. Links can reach through it.");
   if (hangs(s)) {
     return say(s.type === "vine" ? "Vine" : "Rope", s.sticky
       ? "Pups grab on wherever they touch it. This one is sticky, so they can't climb."

@@ -88,7 +88,7 @@ const FANFARE = [
   [83, 1], [79, 1], [74, 1], [71, 1],
 ] as const;
 
-/** A space opera march for brass and drums, before it is blown out. */
+/** A space opera march for brass and drums. */
 function march(out: Out) {
   const { dry, wet } = out;
   /** Two saws slightly apart, opening up as they start, pass for brass. */
@@ -128,35 +128,52 @@ function march(out: Out) {
   }
 }
 
-const LOOP_RATE = 22050;
-let loudLoop: Promise<Float32Array<ArrayBuffer>> | null = null;
+/** Average level of the clean march. Its highest peaks stay well below the limit. */
+const MARCH_LEVEL = 0.07;
 
-/** The blown-out theme as one loop. It is worked out once, the first time it is needed. */
-function makeLoudLoop() {
-  return (loudLoop ??= (async () => {
-    const length = Math.round(MARCH.length * 4 * BEAT * LOOP_RATE);
-    const ctx = new OfflineAudioContext(1, length + 3 * LOOP_RATE, LOOP_RATE);
-    march(output(ctx, ctx.destination));
-    const raw = (await ctx.startRendering()).getChannelData(0);
+/** The march as one loop, clean or blown out. */
+async function marchLoop(rate: number, channels: number, finish: (loops: Array<Float32Array<ArrayBuffer>>) => Array<Float32Array<ArrayBuffer>>): Promise<AudioBuffer> {
+  const length = Math.round(MARCH.length * 4 * BEAT * rate);
+  const ctx = new OfflineAudioContext(channels, length + 3 * rate, rate);
+  march(output(ctx, ctx.destination));
+  const raw = await ctx.startRendering();
+  const loops = finish(Array.from({ length: channels }, (_, c) => {
+    const data = raw.getChannelData(c);
     // The last echoes carry on over the start, so the loop has no seam.
-    const loop = raw.slice(0, length);
-    for (let i = length; i < raw.length; i++) loop[i - length]! += raw[i]!;
-    return new Float32Array(blowOut(loop, LOOP_RATE));
-  })());
+    const loop = data.slice(0, length);
+    for (let i = length; i < data.length; i++) loop[i - length]! += data[i]!;
+    return loop;
+  }));
+  const buffer = ctx.createBuffer(channels, length, rate);
+  loops.forEach((loop, c) => buffer.copyToChannel(loop, c));
+  return buffer;
 }
 
-/** The other opening theme: far too loud for the speakers it is playing on. */
-const themeLoud: Track = ({ ctx, dry, onStop }) => {
+/** Only turned up or down, so nothing in it is cut off. */
+function level(loops: Array<Float32Array<ArrayBuffer>>) {
+  let sum = 0;
+  for (const loop of loops) for (const v of loop) sum += v * v;
+  const gain = MARCH_LEVEL / (Math.sqrt(sum / (loops.length * loops[0]!.length)) || 1);
+  return loops.map((loop) => loop.map((v) => v * gain));
+}
+
+const LOOPS = {
+  themeLoud: () => marchLoop(22050, 1, (loops) => loops.map((loop) => new Float32Array(blowOut(loop, 22050)))),
+  themeMarch: () => marchLoop(32000, 2, level),
+};
+const made: Partial<Record<keyof typeof LOOPS, Promise<AudioBuffer>>> = {};
+/** Each is worked out once, the first time it is needed. */
+const makeLoop = (name: keyof typeof LOOPS) => (made[name] ??= LOOPS[name]());
+
+const looped = (name: keyof typeof LOOPS): Track => ({ ctx, dry, onStop }) => {
   let source: AudioBufferSourceNode | null = null;
   let stopped = false;
   onStop.push(() => {
     stopped = true;
     source?.stop(ctx.currentTime + FADE);
   });
-  void makeLoudLoop().then((loop) => {
+  void makeLoop(name).then((buffer) => {
     if (stopped) return;
-    const buffer = ctx.createBuffer(1, loop.length, LOOP_RATE);
-    buffer.copyToChannel(loop, 0);
     source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
@@ -201,7 +218,10 @@ const ambience = ({ swells, pads }: Ambience): Track => (out, start) => {
 
 export const TRACKS = {
   theme,
-  themeLoud,
+  /** The march, far too loud for the speakers it is playing on. */
+  themeLoud: looped("themeLoud"),
+  /** The same march without the distortion, for the title screen. */
+  themeMarch: looped("themeMarch"),
   ...SONGS,
   // Quiet sounds for during a level.
   deepSpace: ambience({
@@ -247,18 +267,39 @@ function output(ctx: BaseAudioContext, to: AudioNode): Out {
   return { ctx, dry, wet, onStop: [] };
 }
 
-const FADE = 1.5;
+/** How long a track takes to fade out, in seconds. */
+const FADE = 0.6;
+/** From the end of one track being called for to the start of the next, in ms, so that two of them never sound together. */
+const REST = 1000;
+/** The song of the title screen is the loudest, so it leaves a longer quiet behind it. */
+const LONG_REST = 2400;
 const AHEAD = 2.5; // seconds; browsers slow timers down in hidden tabs
 
 let playing: { name: TrackName; stop: () => void } | null = null;
 let wanted: TrackName | null = null;
+/** What last stopped, and when. */
+let last: { name: TrackName; at: number } | null = null;
+/** The next track, waiting for the quiet to be over. */
+let next: ReturnType<typeof setTimeout> | undefined;
 
-/** Fade over to a track. Does nothing if it is already playing. */
+function silence() {
+  if (!playing) return;
+  last = { name: playing.name, at: performance.now() };
+  playing.stop();
+  playing = null;
+}
+
+/** Fade out whatever is playing and, after some quiet, start a track. Does nothing if it is already playing. */
 export function playMusic(name: TrackName) {
   wanted = name;
+  clearTimeout(next);
   if (playing?.name === name || sound.muted) return;
-  playing?.stop();
-  playing = null;
+  silence();
+  const quiet = last ? last.at + (last.name === "themeMarch" && name !== "themeMarch" ? LONG_REST : REST) - performance.now() : 0;
+  if (quiet > 0) {
+    next = setTimeout(() => playMusic(name), quiet);
+    return;
+  }
   const ctx = context();
   if (!ctx) return;
   const bus = ctx.createGain();
@@ -276,8 +317,9 @@ export function playMusic(name: TrackName) {
       clearInterval(timer);
       for (const stop of out.onStop) stop();
       bus.gain.cancelScheduledValues(ctx.currentTime);
-      bus.gain.setTargetAtTime(0, ctx.currentTime, FADE / 4);
-      setTimeout(() => bus.disconnect(), FADE * 1000);
+      bus.gain.setValueAtTime(bus.gain.value, ctx.currentTime);
+      bus.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE);
+      setTimeout(() => bus.disconnect(), FADE * 1000 + 100);
     },
   };
 }
@@ -285,14 +327,14 @@ export function playMusic(name: TrackName) {
 /** Fades out to silence, until some music is asked for again. */
 export function stopMusic() {
   wanted = null;
-  playing?.stop();
-  playing = null;
+  clearTimeout(next);
+  silence();
 }
 
 onMute((muted) => {
   if (muted) {
-    playing?.stop();
-    playing = null;
+    clearTimeout(next);
+    silence();
   } else if (wanted) {
     playMusic(wanted);
   }
@@ -300,7 +342,7 @@ onMute((muted) => {
 
 /** Render a track without playing it, to check how it sounds. */
 export async function renderTrack(name: TrackName, seconds: number): Promise<AudioBuffer> {
-  if (name === "themeLoud") await makeLoudLoop();
+  if (name in LOOPS) await makeLoop(name as keyof typeof LOOPS);
   const ctx = new OfflineAudioContext(1, seconds * 24000, 24000);
   TRACKS[name](output(ctx, ctx.destination), 0.05)(seconds);
   await Promise.resolve();

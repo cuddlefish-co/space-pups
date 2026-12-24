@@ -4,6 +4,7 @@ import { WORLD } from "../core/rules.ts";
 import type { Vec } from "../core/types.ts";
 import { type Eyes, STAND, drawHead, drawOutfit, drawTrunkUnder } from "./PupView.ts";
 import { drawBigShip, drawMoon, drawWreck } from "./bigShip.ts";
+import { drawEarth } from "./earth.ts";
 import { drawHelmet } from "./helmet.ts";
 import { STEEL } from "./saucer.ts";
 import { drawTentacle } from "./tentacle.ts";
@@ -89,10 +90,8 @@ export const COVERS = {
   /** Close together on a small round moon, with home far above them. */
   earthrise(g: G) {
     drawPlain(g, 84, 330);
-    g.fillStyle(0x7fc4ff, 0.12).fillCircle(252, 30, 25).fillStyle(0x2f7fd6).fillCircle(252, 30, 20);
-    g.fillStyle(0x59b368).fillEllipse(246, 24, 15, 10).fillEllipse(259, 36, 12, 9).fillEllipse(243, 38, 8, 5);
-    g.fillStyle(0xffffff, 0.85).fillEllipse(253, 17, 17, 4).fillEllipse(262, 27, 13, 3).fillEllipse(246, 32, 14, 3).fillEllipse(254, 45, 13, 3.4);
-    g.fillStyle(0x0a0a2e, 0.35).slice(252, 30, 20, Math.PI * 0.5, Math.PI * 1.5).fillPath();
+    drawEarth(g.save().translateCanvas(252, 30));
+    g.restore();
     drawFarShip(g, 245, 93, 0.075);
     drawPose(g, [{ x: 42, feet: 138, wearing: "vulpine", facing: 1 }, { x: 160, feet: 138, wearing: "db9000", facing: -1 }, { x: 101, feet: 146, wearing: "forge" }]);
   },
@@ -184,11 +183,16 @@ export function drawMoonFloor(g: G) {
   }
 }
 
-/** What is left of the car, small and still smoking on a rise in the corner, behind whoever works the launcher. */
+/** What is left of the car, small and still smoking on a low rise in the corner, behind whoever works the launcher. */
 export function drawSmoulder(g: G): (live: G, time: number) => void {
-  const [x, y] = [54, 984];
-  g.fillStyle(0x8d90a8).fillEllipse(24, 1074, 290, 150).fillStyle(0x7d8098).fillEllipse(24, 1077, 286, 150);
-  g.fillStyle(0x6c6f87).fillEllipse(112, 1030, 30, 8).fillEllipse(12, 1024, 24, 6).fillEllipse(56, 1003, 78, 7);
+  const [x, y] = [52, 1015];
+  // The same dust as the ground in front of it, rising and falling gently
+  const rise = (down: number) => [
+    ...Array.from({ length: 50 }, (_, i) => new Phaser.Math.Vector2(i * 8 - 50, 1084 - 54 * Math.exp(-(((i * 8 - 95) / 105) ** 2)) + down)),
+    new Phaser.Math.Vector2(342, 1160), new Phaser.Math.Vector2(-50, 1160),
+  ];
+  g.fillStyle(0xdcdee9).fillPoints(rise(0), true).fillStyle(0xb9bbcd).fillPoints(rise(2.5), true);
+  g.fillStyle(0x9497ae).fillEllipse(x, 1035, 74, 6);
   g.save().translateCanvas(x, y).rotateCanvas(Math.PI + 0.1).scaleCanvas(0.48, 0.48);
   drawWreck(g);
   g.restore();

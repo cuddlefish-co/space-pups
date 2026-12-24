@@ -1,22 +1,27 @@
 {
   "name": "Sandstorm",
   "hint": "Wait for the storm to pass, or ride it.",
-  "helmets": 9,
-  "par": 6,
+  "helmets": 16,
+  "par": 10,
   "goals": [
-    { "x": 410, "y": 665, "part": "light" }
+    { "x": 393, "y": 428, "part": "light" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 100, "y": 999, "width": 110, "height": 14 },
-    { "type": "platform", "x": 70, "y": 940, "width": 100, "height": 14 },
-    { "type": "platform", "x": 230, "y": 905, "width": 150, "height": 14 },
-    { "type": "asteroid", "x": 410, "y": 832, "radius": 25 },
-    { "type": "platform", "x": 210, "y": 768, "width": 140, "height": 14 },
-    { "type": "platform", "x": 410, "y": 697, "width": 150, "height": 14 },
-    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
-    { "type": "platform", "x": 390, "y": 924, "width": 80, "height": 14 },
-    { "type": "platform", "x": 410, "y": 762, "width": 80, "height": 14 },
-    { "type": "platform", "x": 510, "y": 736, "width": 80, "height": 14 }
+    { "type": "platform", "x": 145, "y": 999, "width": 99, "height": 14 },
+    { "type": "platform", "x": 121, "y": 887, "width": 90, "height": 14 },
+    { "type": "platform", "x": 249, "y": 826, "width": 135, "height": 14 },
+    { "type": "asteroid", "x": 393, "y": 697, "radius": 25 },
+    { "type": "platform", "x": 233, "y": 585, "width": 126, "height": 14 },
+    { "type": "platform", "x": 393, "y": 460, "width": 135, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 418, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 357, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 379, "y": 810, "width": 80, "height": 14 },
+    { "type": "platform", "x": 363, "y": 636, "width": 80, "height": 14 },
+    { "type": "platform", "x": 404, "y": 580, "width": 80, "height": 14 },
+    { "type": "platform", "x": 363, "y": 524, "width": 80, "height": 14 },
+    { "type": "platform", "x": 404, "y": 496, "width": 80, "height": 14 }
   ],
-  "gust": { "x": 0.5, "calm": 260, "blow": 180 }
+  "gust": { "x": 0.5, "calm": 260, "blow": 180 },
+  "sides": [65, 545]
 }

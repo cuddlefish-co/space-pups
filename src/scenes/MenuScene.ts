@@ -7,10 +7,12 @@ import { drawLogo } from "../view/logo.ts";
 import { drawBigShip } from "../view/bigShip.ts";
 import { drawCatAt, drawPlanet } from "../view/nyan.ts";
 import { playMusic } from "../view/music.ts";
+import { sound } from "../view/sound.ts";
 import { bestStars, dust, load, totalStars } from "../view/storage.ts";
 import { dustLabel } from "../view/ItemCard.ts";
 import { PARTS, PART_IDS } from "../core/parts.ts";
-import { CRASH_WORLD, CREW_WORLD, OPENINGS, type WorldEntries, entries, foundParts, lockedBy, shipCrew, worlds } from "../view/library.ts";
+import { TESTING, anyLevel } from "../view/testing.ts";
+import { CRASH_WORLD, CREW_WORLD, DIVE_WORLD, OPENINGS, type WorldEntries, entries, foundParts, lockedBy, shipCrew, worlds } from "../view/library.ts";
 import { drawPart } from "../view/parts.ts";
 import { drawBackdrop, drawCard, look, useLook } from "../view/looks.ts";
 import { COLORS, button, label, setupCamera, starShape } from "../view/theme.ts";
@@ -18,7 +20,7 @@ import { COLORS, button, label, setupCamera, starShape } from "../view/theme.ts"
 /** The levels are one column down the right side, so the world shows on the left. */
 const LIST = { x: 456, width: 262, card: 60, gap: 98, top: 306, bottom: 1084 };
 /** The cards of the worlds, one above the other. */
-const CARD = { x: 300, width: 560, height: 140, top: 210, bottom: 1084 };
+const CARD = { x: 300, width: 560, height: 176, top: 210, bottom: 1084 };
 /** How far a press can move and still be a tap. */
 const TAP = 12;
 /** Where the player left each world's list. */
@@ -42,29 +44,33 @@ export class MenuScene extends Phaser.Scene {
   /** Comes back to the world last shown, unless it is asked for the list of worlds or for the title screen. */
   create({ index = false, splash = false, cleared = false }: { index?: boolean; splash?: boolean; cleared?: boolean } = {}) {
     setupCamera(this);
-    if (splash) {
-      started = false;
-      playMusic("theme");
-    }
+    if (splash) started = false;
     if (index || splash) showing = null;
-    const all = worlds();
+    // An act with no levels yet isn't listed
+    const all = worlds().filter(({ entries }) => entries.length);
     const world = started ? all.find(({ id }) => id === showing) : undefined;
     useLook(world?.look);
     drawBackdrop(this, { plain: !world });
     const cx = WORLD.WIDTH / 2;
 
     if (!started) {
+      playMusic("themeMarch");
       this.drawFlight();
       drawLogo(this, cx, 250, 480);
-      const prompt = label(this, cx, 965, "Tap to start", 38);
+      // Browsers keep it silent until the first tap, so that one starts the song and stays here to hear it
+      const words = () => (sound.waiting ? "Tap for sound" : "Tap to start");
+      const prompt = label(this, cx, 965, words(), 38);
+      this.time.addEvent({ delay: 100, loop: true, callback: () => prompt.setText(words()) });
       this.tweens.add({ targets: prompt, alpha: 0.35, duration: 800, yoyo: true, repeat: -1 });
       if (cleared) label(this, cx, 918, "All progress deleted", 22, "#a6ee6c", false);
-      const begin = () => {
+      // Only a whole click or tap on this page goes on: no keys, and no press that began somewhere else
+      let pressed = false;
+      this.input.on("pointerdown", () => (pressed = !sound.waiting));
+      this.input.on("pointerup", () => {
+        if (!pressed) return;
         started = true;
         this.scene.restart({});
-      };
-      this.input.on("pointerup", begin);
-      this.input.keyboard?.once("keydown", begin);
+      });
       return;
     }
     drawLogo(this, cx, 142, 470, { lines: ["SPACE PUPS"] });
@@ -78,11 +84,12 @@ export class MenuScene extends Phaser.Scene {
     const first = entries().findIndex((e) => e.world === world.id);
     // One after the other: a level opens once the one before it has been won, with any number of stars
     const won = (i: number) => bestStars(world.entries[i]!.file.name) > 0;
-    const open = (i: number) => i === 0 || won(i - 1) || won(i);
+    const open = (i: number) => i === 0 || won(i - 1) || won(i) || anyLevel();
     const next = world.entries.findIndex((_, i) => !won(i));
     const play = (index: number) => this.scene.start("GameScene", { index });
     if (world.id === CREW_WORLD) this.drawCrew();
     if (world.id === CRASH_WORLD) this.drawParts();
+    if (world.id === DIVE_WORLD) button(this, (LIST.x - LIST.width / 2) / 2, 1048, 210, 46, "Watch Opening", () => this.scene.start("DiveScene"));
     const list = this.add.container(LIST.x, 0);
     const slide = this.listScroll(world.id, world.entries.length, Math.max(0, next), (y) => {
       list.y = LIST.top + LIST.gap / 2 - y;
@@ -140,13 +147,12 @@ export class MenuScene extends Phaser.Scene {
     playMusic("theme");
     const { x, width, height, top, bottom } = CARD;
     // There is a button under them while the game is being made.
-    const gap = Math.min(height + 18, (bottom - top - (import.meta.env.DEV ? 40 : 0)) / all.length);
+    const gap = Math.min(height + 18, (bottom - top - (TESTING ? 40 : 0)) / all.length);
     all.forEach((world, i) => {
       const y = top + gap * (i + 0.5);
       const tall = gap - 18;
       const lock = lockedBy(all, world.id);
-      const empty = !world.entries.length;
-      const shut = empty || !!lock;
+      const shut = !!lock;
       useLook(world.look);
       this.add.graphics().fillStyle(look().sky[1]).fillRect(x - width / 2, y - tall / 2, width, tall);
       drawCard(this, x, y, width, tall).setAlpha(shut ? 0.3 : 1);
@@ -160,18 +166,18 @@ export class MenuScene extends Phaser.Scene {
       const name = label(this, x + 10, y - 20, world.name, 31, shut ? "#a9a9cc" : "#ffe6cc").setOrigin(0, 0.5);
       name.setScale(Math.min(1, (width / 2 - 22) / name.width));
       const won = world.entries.reduce((sum, { file }) => sum + bestStars(file.name), 0);
-      if (empty) line(18, "Coming soon", 16, "#c4c4e4");
-      else if (lock) line(24, `Win ${lock.more} more ${lock.more === 1 ? "level" : "levels"} in ${lock.world.name} to open`, 16, "#c4c4e4");
+      if (lock) line(24, `Win ${lock.more} more ${lock.more === 1 ? "level" : "levels"} in ${lock.world.name} to open`, 16, "#c4c4e4");
       else line(18, `${won} of ${world.entries.length * 3} stars`, 17, "#ffffff");
-      if (lock && !empty) padlock(this.add.graphics({ x: x - width / 4, y }));
+      if (lock) padlock(this.add.graphics({ x: x - width / 4, y }));
       if (shut) return;
       this.add.zone(x, y, width, tall).setInteractive({ useHandCursor: true }).on("pointerup", () => this.open(world.id));
     });
     useLook();
     if (import.meta.env.DEV) {
-      button(this, WORLD.WIDTH / 2 - 118, 1068, 220, 48, "Level builder", () => this.scene.start("BuilderScene"));
-      button(this, WORLD.WIDTH / 2 + 118, 1068, 220, 48, "Gallery", () => this.scene.start("GalleryScene"));
+      button(this, WORLD.WIDTH / 2 - 192, 1068, 180, 48, "Level builder", () => this.scene.start("BuilderScene"));
+      button(this, WORLD.WIDTH / 2 + 192, 1068, 180, 48, "Gallery", () => this.scene.start("GalleryScene"));
     }
+    if (TESTING) button(this, WORLD.WIDTH / 2, 1068, 180, 48, "Puzzle tests", () => this.scene.start("PuzzleScene"));
   }
 
   /** Lets the list be dragged, flicked and scrolled with a wheel. `show` is told how far down it is. */
@@ -247,8 +253,8 @@ export class MenuScene extends Phaser.Scene {
       drawPart(this.add.graphics({ x, y }).setAlpha(has ? 1 : 0.2), id);
       label(this, x, y + 32, PARTS[id].name, 12, has ? "#ffe6cc" : "#a99bc0", false);
     });
-    button(this, cx, 736, 210, 46, "Watch Opening", () => this.scene.start("StoryScene", { act: "crash" }));
-    if (whole) button(this, cx, 796, 210, 46, "Watch the take-off", () => this.scene.start("StoryScene", { act: "launch" }));
+    button(this, cx, 736, 210, 46, "Watch Opening", () => this.scene.start("StoryScene"));
+    if (whole || anyLevel()) button(this, cx, 796, 210, 46, "Watch Ending", () => this.scene.start("RepairScene"));
   }
 
   /** Everyone from the big ship: the ones found, and faint faces for the ones still out there. */
@@ -272,9 +278,10 @@ export class MenuScene extends Phaser.Scene {
       label(this, x, y + 77, `${here}/${kinds.length}`, 15, here >= kinds.length ? "#a6ee6c" : "#ffffff", false);
     });
     button(this, cx, 1048, 210, 46, "Watch Opening", () => this.scene.start("ShipScene"));
+    if ((all && found >= all) || anyLevel()) button(this, cx, LIST.top + height + 40, 210, 46, "Watch Ending", () => this.scene.start("ReturnScene"));
   }
 
-  /** The big ship on its way, too large to fit, with a planet and now and then a cat far behind it. */
+  /** The big ship on its way, too large to fit until the view draws back to show its tail, with a planet and now and then a cat far behind it. */
   private drawFlight() {
     const { WIDTH, HEIGHT } = WORLD;
     const stars = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random() * HEIGHT, far: Math.random() ** 2 }));
@@ -282,7 +289,7 @@ export class MenuScene extends Phaser.Scene {
     // It is drawn at its own place in the sky, so this moves it to 112, 868
     drawPlanet(this.add.graphics({ x: 112 - 150 * 0.62, y: 868 - 905 * 0.62 }).setScale(0.62).setAlpha(0.85));
     const cat = this.add.graphics();
-    const ship = this.add.graphics().setScale(0.78);
+    const ship = this.add.graphics();
     const from = this.time.now;
     const fly = (time: number) => {
       const s = (time - from) / 1000;
@@ -300,7 +307,9 @@ export class MenuScene extends Phaser.Scene {
         const x = -50 + across * (WIDTH + 100);
         drawCatAt(cat, time, { x: below ? WIDTH - x : x, y: (below ? 905 : 458) + Math.sin(s * 0.7) * 16 });
       }
-      ship.clear().setPosition(385 + Math.sin(s * 0.45) * 12, 693 + Math.sin(s * 0.9) * 9).setRotation(0.1 + Math.sin(s * 0.45) * 0.02);
+      // Every 14 seconds the view eases back until the whole ship fits, then in again
+      const back = (0.5 - 0.5 * Math.cos((s / 14) * Math.PI * 2)) ** 1.4;
+      ship.clear().setScale(0.8 - back * 0.19).setPosition(392 - back * 104 + Math.sin(s * 0.45) * 12, 693 + Math.sin(s * 0.9) * 9).setRotation(0.1 + Math.sin(s * 0.45) * 0.02);
       drawBigShip(ship, time);
     };
     fly(from);

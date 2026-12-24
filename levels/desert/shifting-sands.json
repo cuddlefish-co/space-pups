@@ -2,23 +2,24 @@
   "name": "Shifting Sands",
   "hint": "Cracked sand gives way 12 seconds after a pup lands, then drifts back. Save it for last.",
   "sides": [100, 570],
-  "helmets": 13,
-  "par": 9,
+  "helmets": 18,
+  "par": 11,
   "goals": [
-    { "x": 390, "y": 593, "part": "seat" }
+    { "x": 390, "y": 458, "part": "seat" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 405, "y": 989, "width": 110, "height": 14 },
-    { "type": "platform", "x": 485, "y": 909, "width": 100, "height": 14 },
-    { "type": "platform", "x": 260, "y": 833, "width": 170, "height": 14, "crumble": true },
-    { "type": "platform", "x": 390, "y": 733, "width": 180, "height": 14 },
-    { "type": "platform", "x": 390, "y": 625, "width": 170, "height": 14 },
-    { "type": "platform", "x": 210, "y": 969, "width": 80, "height": 14 },
-    { "type": "platform", "x": 250, "y": 905, "width": 80, "height": 14 },
-    { "type": "platform", "x": 400, "y": 801, "width": 80, "height": 14 },
-    { "type": "platform", "x": 440, "y": 681, "width": 80, "height": 14 },
-    { "type": "platform", "x": 372, "y": 940, "width": 80, "height": 14 },
-    { "type": "platform", "x": 420, "y": 856, "width": 80, "height": 14 },
-    { "type": "platform", "x": 308, "y": 784, "width": 80, "height": 14 }
+    { "type": "platform", "x": 405, "y": 982, "width": 110, "height": 14 },
+    { "type": "platform", "x": 485, "y": 874, "width": 100, "height": 14 },
+    { "type": "platform", "x": 260, "y": 771, "width": 170, "height": 14, "crumble": true },
+    { "type": "platform", "x": 390, "y": 636, "width": 180, "height": 14 },
+    { "type": "platform", "x": 390, "y": 490, "width": 170, "height": 14 },
+    { "type": "platform", "x": 336, "y": 1017, "width": 80, "height": 14 },
+    { "type": "platform", "x": 419, "y": 926, "width": 80, "height": 14 },
+    { "type": "platform", "x": 413, "y": 818, "width": 80, "height": 14 },
+    { "type": "platform", "x": 422, "y": 762, "width": 80, "height": 14 },
+    { "type": "platform", "x": 360, "y": 706, "width": 80, "height": 14 },
+    { "type": "platform", "x": 369, "y": 670, "width": 80, "height": 14 },
+    { "type": "platform", "x": 360, "y": 580, "width": 80, "height": 14 },
+    { "type": "platform", "x": 369, "y": 540, "width": 80, "height": 14 }
   ]
 }

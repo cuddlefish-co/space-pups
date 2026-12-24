@@ -1,19 +1,26 @@
 {
   "name": "Blast Off",
   "hint": "Rocket pups fly in a straight line until they run out of puff.",
-  "helmets": 8,
-  "par": 5,
+  "helmets": 15,
+  "par": 9,
   "goals": [
-    { "x": 300, "y": 736, "crew": "heavy" }
+    { "x": 305, "y": 445, "crew": "heavy" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 390, "y": 992, "width": 110, "height": 14 },
-    { "type": "wall", "x": 215, "y": 835, "width": 24, "height": 195 },
-    { "type": "wall", "x": 385, "y": 835, "width": 24, "height": 195 },
-    { "type": "platform", "x": 300, "y": 940, "width": 90, "height": 14 },
-    { "type": "platform", "x": 300, "y": 885, "width": 90, "height": 14 },
-    { "type": "platform", "x": 300, "y": 827, "width": 90, "height": 14 },
-    { "type": "platform", "x": 300, "y": 768, "width": 110, "height": 14 }
+    { "type": "wall", "x": 237, "y": 625, "width": 24, "height": 430 },
+    { "type": "wall", "x": 373, "y": 625, "width": 24, "height": 430 },
+    { "type": "platform", "x": 305, "y": 477, "width": 99, "height": 14 },
+    { "type": "platform", "x": 336, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 377, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 315, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 317, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 296, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 294, "y": 705, "width": 80, "height": 14 },
+    { "type": "platform", "x": 295, "y": 649, "width": 80, "height": 14 },
+    { "type": "platform", "x": 293, "y": 593, "width": 80, "height": 14 },
+    { "type": "platform", "x": 294, "y": 537, "width": 80, "height": 14 },
+    { "type": "platform", "x": 315, "y": 509, "width": 80, "height": 14 }
   ],
-  "specials": [null, "rocket", "rocket"]
+  "specials": [null, "rocket", "rocket"],
+  "sides": [65, 545]
 }

@@ -60,7 +60,9 @@ export const LAUNCH = {
   NEAR: 60,
   /** Pull in pixels: less than MIN_PULL cancels, PULL is full power. */
   MIN_PULL: 14,
-  PULL: 180,
+  PULL: 220,
+  /** How much slower power grows at the start of a pull than at the end, so short hops are easy to aim. 0 would be a straight line. */
+  CURVE: 1.6,
   /** Pulls that begin near the bottom of the screen reach full power sooner, but never sooner than this. */
   MIN_ROOM: 50,
   MIN_SPEED: 3, // pixels per tick
@@ -118,4 +120,6 @@ export const TIMING = {
   /** How often pups look for a better place to stand while things move. */
   RETHINK: 30,
   FREEZE: 600,
+  /** How long a piece of a puzzle takes to slide into place. */
+  SLIDE: 70,
 };

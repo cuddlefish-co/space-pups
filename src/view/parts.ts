@@ -92,7 +92,7 @@ export function drawPart(g: G, id: PartId) {
 }
 
 /** Where each piece goes on a saucer drawn around 0,0. The rest are stowed inside. */
-const FITTED: Partial<Record<PartId, { x: number; y: number; scale: number; turn?: number }>> = {
+export const FITTED: Partial<Record<PartId, { x: number; y: number; scale: number; turn?: number }>> = {
   fin: { x: -66, y: -24, scale: 0.85 },
   leg: { x: 34, y: 34, scale: 0.7 },
   engine: { x: 0, y: 33, scale: 0.75 },

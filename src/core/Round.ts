@@ -1,6 +1,7 @@
 import type { LevelData, PupKind, Special, Surface, SurfaceDef, Vec } from "./types.ts";
 import { BABY_REACH, FLIGHT, HUG_STRETCH, LONG_REACH, MEGA_REACH, PART_REACH, PUP, REACH, TIMING, WORLD, hangs, has, sidesOf, under } from "./rules.ts";
 import { Stage, toSegment } from "./Stage.ts";
+import { typeOf } from "./pupTypes.ts";
 import { DUST_REACH, parcelFor, specksFor } from "./dust.ts";
 
 export interface PupNode extends Vec {
@@ -407,6 +408,18 @@ export class Round {
     for (const s of this.surfaces) {
       if (s.door) s.open = this.pups.some((p) => p.id > 0 && !p.asleep && this.surfaceOf(p).button === s.door);
     }
+    if (this.level.puzzle) this.press();
+  }
+
+  /** Puzzles: work out which pads have the right pup on them, and what sticky pups hold still. */
+  private press() {
+    const { pressed } = this.stage;
+    pressed.clear();
+    this.surfaces.forEach((s, i) => {
+      const on = this.pups.filter((p) => p.surface === i && p.id > 0 && !p.stray);
+      if (s.pad && on.some(({ kind }) => typeOf(kind, this.level).id === s.pad!.by)) pressed.add(s.pad.id);
+      if (s.slides) s.held = on.some(({ kind }) => has(kind, "sticky"));
+    });
   }
 
   /** Link, walk over and stretch until nothing changes. */

@@ -69,7 +69,7 @@ export function* solving(level: LevelData): Generator<void, number | null> {
  * It keeps the most promising rounds for each number of things still to pick up,
  * so that neither the links nor the stardust are left too late.
  */
-export function* perfecting(level: LevelData, width = 5): Generator<void, Option[] | null> {
+export function* perfecting(level: LevelData, width = 5, steady = 2): Generator<void, Option[] | null> {
   type Try = { r: Round; way: Option[] };
   const left = ({ r }: Try) => r.specks.length - r.dust.size + Number(r.parcel !== null);
   const pick = (all: Try[]) => {
@@ -89,7 +89,7 @@ export function* perfecting(level: LevelData, width = 5): Generator<void, Option
     // Pups that drop back in the net cost nothing, so a round can gain some of those first
     for (let i = 0; i < beam.length; i++) {
       const at = beam[i]!;
-      for (const o of errands(at.r)) {
+      for (const o of errands(at.r, steady)) {
         const r = play(at.r, o.shot, o.wait);
         const t = { r, way: [...at.way, o] };
         yield;
@@ -106,8 +106,8 @@ export function* perfecting(level: LevelData, width = 5): Generator<void, Option
 }
 
 /** The same without pausing. */
-export function perfect(level: LevelData, width?: number): Option[] | null {
-  const work = perfecting(level, width);
+export function perfect(level: LevelData, width?: number, steady?: number): Option[] | null {
+  const work = perfecting(level, width, steady);
   for (;;) {
     const { done, value } = work.next();
     if (done) return value;

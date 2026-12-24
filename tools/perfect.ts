@@ -38,7 +38,9 @@ if (process.argv.includes("--save")) {
   const { round } = Math;
   const roomy = { ...level, helmets: Math.max(level.helmets, 20) };
   // Levels where things move take far longer to try, so fewer rounds are followed there
-  const way = perfect(roomy, cycle(new Round(roomy)) ? 4 : 30);
+  const width = cycle(new Round(roomy)) ? 4 : 30;
+  // Trickier shots only where the steady ones aren't enough
+  const way = perfect(roomy, width) ?? perfect(roomy, width, 1);
   // Pups that dropped back in the net don't count, which is why the number isn't the length
   let r = new Round(roomy);
   const shots = way?.map(({ shot, wait }) => [round(shot.angle * 1e5) / 1e5, round(shot.speed * 1e4) / 1e4, wait]) ?? [];

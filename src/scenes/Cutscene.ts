@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { WORLD } from "../core/rules.ts";
 import type { Vec } from "../core/types.ts";
 import { stopMusic } from "../view/music.ts";
+import { onScreen } from "../view/screen.ts";
 import { context, sound } from "../view/sound.ts";
 import { button, label, setupCamera } from "../view/theme.ts";
 
@@ -34,11 +35,9 @@ export abstract class Cutscene extends Phaser.Scene {
     this.air = this.add.graphics().setDepth(8);
     this.input.on("pointerup", (_p: unknown, over: unknown[]) => over.length || this.hold());
     this.input.keyboard?.on("keydown-SPACE", () => this.hold());
-    const hint = label(this, WIDTH / 2, HEIGHT - 14, "Tap to pause", 13, "#ffe6cc").setAlpha(0.6).setDepth(40);
-    this.controls = [
-      button(this, WIDTH - 60, 40, 96, 46, "Skip", () => this.leave()).setDepth(40),
-      hint,
-    ];
+    // They stay put when the view of the story moves
+    const hint = onScreen(this, () => label(this, WIDTH / 2, HEIGHT - 14, "Tap to pause", 13, "#ffe6cc").setAlpha(0.6).setDepth(40));
+    this.controls = [onScreen(this, () => button(this, WIDTH - 60, 40, 96, 46, "Skip", () => this.leave()).setDepth(40)), hint];
     this.events.on("pause", () => hint.setVisible(false));
     this.events.on("resume", () => hint.active && hint.setVisible(true));
     this.events.once("shutdown", () => this.events.off("pause").off("resume"));
@@ -62,6 +61,11 @@ export abstract class Cutscene extends Phaser.Scene {
   protected puff(at: Vec, color: number, r: number, life: number, speed: number, wind = 0) {
     const a = -Math.PI * Math.random();
     this.puffs.push({ ...at, vx: Math.cos(a) * speed + wind, vy: Math.sin(a) * speed, r: r * (0.6 + Math.random() * 0.7), age: 0, life, color });
+  }
+
+  /** All of the smoke is gone at once, for a cut to another place. */
+  protected clearAir() {
+    this.puffs = [];
   }
 
   /** Everything stops where it is until the next tap. */

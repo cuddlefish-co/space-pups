@@ -3,18 +3,23 @@
   "hint": "Pups walk over to link when they can. You can also drag them. Tap a dragged pup to let it roam again.",
   "sides": [90, 540],
   "find": "goo",
-  "helmets": 11,
-  "par": 6,
+  "helmets": 15,
+  "par": 10,
   "goals": [
-    { "x": 210, "y": 723 }
+    { "x": 211, "y": 558 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 270, "y": 960, "width": 120, "height": 14 },
-    { "type": "platform", "x": 230, "y": 901, "width": 140, "height": 14 },
-    { "type": "platform", "x": 410, "y": 830, "width": 140, "height": 14 },
-    { "type": "platform", "x": 220, "y": 755, "width": 170, "height": 14 },
-    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
-    { "type": "platform", "x": 210, "y": 846, "width": 80, "height": 14 },
-    { "type": "platform", "x": 210, "y": 807, "width": 80, "height": 14 }
+    { "type": "platform", "x": 270, "y": 928, "width": 120, "height": 14 },
+    { "type": "platform", "x": 230, "y": 831, "width": 140, "height": 14 },
+    { "type": "platform", "x": 410, "y": 714, "width": 140, "height": 14 },
+    { "type": "platform", "x": 220, "y": 590, "width": 170, "height": 14 },
+    { "type": "platform", "x": 244, "y": 965, "width": 80, "height": 14 },
+    { "type": "platform", "x": 334, "y": 957, "width": 80, "height": 14 },
+    { "type": "platform", "x": 336, "y": 993, "width": 80, "height": 14 },
+    { "type": "platform", "x": 300, "y": 872, "width": 80, "height": 14 },
+    { "type": "platform", "x": 241, "y": 775, "width": 80, "height": 14 },
+    { "type": "platform", "x": 250, "y": 719, "width": 80, "height": 14 },
+    { "type": "platform", "x": 241, "y": 663, "width": 80, "height": 14 },
+    { "type": "platform", "x": 250, "y": 627, "width": 80, "height": 14 }
   ]
 }

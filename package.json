@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:test": "tsc && vite build --mode testing",
     "preview": "vite preview",
     "test": "node --test test/*.test.ts",
-    "ios": "npm run build && cap sync ios && cap open ios",
+    "ios": "npm run build:test && cap sync ios && cap open ios",
+    "ios:release": "npm run build && cap sync ios && cap open ios",
     "check-levels": "seq 1 $(ls levels/*/*.json | wc -l) | xargs -P 6 -n 1 node tools/check-levels.ts",
     "perfect": "seq 1 $(ls levels/*/*.json | wc -l) | xargs -P 6 -n 1 node tools/perfect.ts | node tools/perfect.ts --save"
   },

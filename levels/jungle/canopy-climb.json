@@ -1,22 +1,25 @@
 {
   "name": "Canopy Climb",
   "hint": "Mushrooms are springy. Bounce off one to reach the branches.",
-  "helmets": 12,
-  "par": 9,
+  "helmets": 21,
+  "par": 11,
   "goals": [
-    { "x": 180, "y": 635 }
+    { "x": 208, "y": 445 }
   ],
   "surfaces": [
-    { "type": "rope", "x": 180, "y": 901, "height": 115 },
-    { "type": "platform", "x": 520, "y": 989, "width": 120, "height": 14, "bouncy": true },
-    { "type": "platform", "x": 360, "y": 895, "width": 140, "height": 14 },
-    { "type": "platform", "x": 220, "y": 823, "width": 140, "height": 14 },
-    { "type": "platform", "x": 390, "y": 745, "width": 140, "height": 14 },
-    { "type": "platform", "x": 190, "y": 667, "width": 150, "height": 14 },
-    { "type": "platform", "x": 390, "y": 983, "width": 80, "height": 14 },
-    { "type": "platform", "x": 350, "y": 944, "width": 80, "height": 14 },
-    { "type": "platform", "x": 350, "y": 846, "width": 80, "height": 14 },
-    { "type": "platform", "x": 180, "y": 768, "width": 80, "height": 14 },
-    { "type": "platform", "x": 180, "y": 723, "width": 80, "height": 14 }
-  ]
+    { "type": "rope", "x": 209, "y": 841, "height": 155 },
+    { "type": "platform", "x": 481, "y": 978, "width": 108, "height": 14, "bouncy": true },
+    { "type": "platform", "x": 353, "y": 832, "width": 126, "height": 14 },
+    { "type": "platform", "x": 241, "y": 720, "width": 126, "height": 14 },
+    { "type": "platform", "x": 377, "y": 598, "width": 126, "height": 14 },
+    { "type": "platform", "x": 217, "y": 477, "width": 135, "height": 14 },
+    { "type": "platform", "x": 306, "y": 1001, "width": 80, "height": 14 },
+    { "type": "platform", "x": 284, "y": 965, "width": 80, "height": 14 },
+    { "type": "platform", "x": 179, "y": 754, "width": 80, "height": 14 },
+    { "type": "platform", "x": 308, "y": 664, "width": 80, "height": 14 },
+    { "type": "platform", "x": 246, "y": 608, "width": 80, "height": 14 },
+    { "type": "platform", "x": 287, "y": 552, "width": 80, "height": 14 },
+    { "type": "platform", "x": 246, "y": 516, "width": 80, "height": 14 }
+  ],
+  "sides": [65, 545]
 }

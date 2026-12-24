@@ -1,20 +1,20 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { PARTS, PART_IDS, type PartId } from "../core/parts.ts";
-import { WORLD } from "../core/rules.ts";
+import { PUP, WORLD } from "../core/rules.ts";
 import { Cutscene } from "./Cutscene.ts";
 import { PUP_SIZE, PupView, STAND } from "../view/PupView.ts";
 import { drawHulk } from "../view/crash.ts";
 import { CRASH_WORLD, worlds } from "../view/library.ts";
 import { drawBackdrop, useLook } from "../view/looks.ts";
 import { drawFitted, drawPart } from "../view/parts.ts";
+import { drawGlobe, drawHeat, drawLookBack } from "../view/reentry.ts";
 import { AT_WINDOW, drawWholeSaucer } from "../view/saucer.ts";
+import { lookAt } from "../view/screen.ts";
 import { sound } from "../view/sound.ts";
 import { load, save } from "../view/storage.ts";
-import { button, gooTitle, label, setupCamera } from "../view/theme.ts";
+import { RES, button, label, setupCamera } from "../view/theme.ts";
 
-type Act = "crash" | "launch";
-
-const { WIDTH, GROUND_Y } = WORLD;
+const { WIDTH, HEIGHT, GROUND_Y } = WORLD;
 /** Where the ship comes to rest, and how big it is up close. */
 const REST = { x: 300, y: 815, scale: 1.9, tilt: 0.16 };
 const CREW_SIZE = PUP_SIZE;
@@ -24,45 +24,67 @@ const FLOOR = SAND - STAND * CREW_SIZE;
 /** Where each of the crew ends up. The last is the smallest. */
 const SPOTS = [178, 239, 300, 361, 422] as const;
 const TINY = SPOTS.length - 1;
+/** Who lands head first. */
+const HEAD_FIRST = [1, 3];
+/** The crew from the ship's side: where each stands, how it takes the news, and how large all of them are from there. */
+const CLOSE = 2.7;
+const FACES: ReadonlyArray<{ x: number; y: number; how: "grimace" | "hide" | "sad" }> = [
+  { x: 490, y: 905, how: "grimace" }, { x: 398, y: 765, how: "sad" }, { x: 300, y: 915, how: "hide" }, { x: 202, y: 765, how: "grimace" }, { x: 112, y: 905, how: "sad" },
+];
 
-/** The story of the ship, told without words: how it came down in Baja, and how it takes off again. A tap pauses it. */
+/** The start of the story, told without words: how the ship came down in Baja. RepairScene has the end. */
 export class StoryScene extends Cutscene {
-  private act: Act = "crash";
-  private ship = { x: 0, y: 0, scale: 1, turn: 0, shake: 0, smoke: 0, broken: false, shown: true };
+  private ship = { x: 0, y: 0, scale: 1, turn: 0, shake: 0, smoke: 0, broken: false, shown: true, heat: 0, way: 0 };
+  /** Earth from above while the ship is still in space: its middle, its size, and how much of the view is glare. */
+  private space = { on: false, x: 0, y: 0, r: 0, glare: 0 };
+  /** How much closer than usual the camera is, with the ground always at the bottom. */
+  private lens = { zoom: 1 };
+  private globe!: Phaser.GameObjects.Graphics;
+  private glare!: Phaser.GameObjects.Graphics;
   private fitted = new Set<PartId>();
   private art!: Phaser.GameObjects.Graphics;
   private crew: PupView[] = [];
+  /** Sand around the heads that are stuck in it. */
+  private heaps: Phaser.GameObjects.Graphics[] = [];
 
   constructor() {
     super("StoryScene");
   }
 
-  init(data: { act?: Act }) {
+  init() {
     this.begin();
-    this.act = data.act ?? "crash";
-    this.ship = { x: -260, y: 300, scale: 1.25, turn: 0, shake: 0, smoke: 0, broken: false, shown: true };
+    this.ship = { x: -260, y: 300, scale: 1.25, turn: 0, shake: 0, smoke: 0, broken: false, shown: true, heat: 0, way: 0 };
+    this.lens = { zoom: 1 };
+    this.space = { on: false, x: 330, y: 660, r: 150, glare: 0 };
     this.fitted = new Set(PART_IDS);
     this.crew = [];
+    this.heaps = [];
   }
 
   create() {
     setupCamera(this);
+    lookAt(this, [0, WIDTH]);
     useLook(worlds().find(({ id }) => id === CRASH_WORLD)!.look);
     drawBackdrop(this, { wreck: false });
+    this.globe = this.add.graphics().setDepth(1);
+    this.glare = this.add.graphics().setDepth(20);
     this.art = this.add.graphics().setDepth(2);
     this.stage();
-    if (this.act === "crash") {
-      this.first = !load("story", false);
-      save("story", true);
-      void this.crash();
-    } else void this.launch();
+    this.first = !load("story", false);
+    save("story", true);
+    void this.crash();
   }
 
   protected draw(time: number) {
-    const { x, y, scale, turn, shake, smoke, broken, shown } = this.ship;
+    const { x, y, scale, turn, shake, smoke, broken, shown, heat, way } = this.ship;
+    const { zoom } = this.lens;
+    this.cameras.main.setZoom(RES * zoom).setScroll((WIDTH - WIDTH / zoom) / 2, HEIGHT - HEIGHT / zoom);
+    this.drawSpace();
     this.art.clear();
     if (shown) {
-      this.art.save().translateCanvas(x + Math.sin(time / 23) * shake, y + Math.cos(time / 19) * shake).rotateCanvas(turn).scaleCanvas(scale, scale);
+      this.art.save().translateCanvas(x + Math.sin(time / 23) * shake, y + Math.cos(time / 19) * shake).scaleCanvas(scale, scale);
+      drawHeat(this.art, time, way, heat);
+      this.art.rotateCanvas(turn);
       if (broken) drawHulk(this.art, (id) => this.fitted.has(id));
       else {
         drawFitted(this.art, (id) => this.fitted.has(id));
@@ -73,6 +95,19 @@ export class StoryScene extends Cutscene {
       if (broken) this.art.fillStyle(0x7d4238).fillEllipse(x + 95, y + 74, 300, 62).fillStyle(0x6e3630).fillEllipse(x + 20, y + 88, 460, 64);
     }
     if (smoke && Math.random() < smoke) this.puff({ x: x + (broken ? 120 : -70) * scale * 0.6 + (Math.random() - 0.5) * 30, y: y + (broken ? -10 : 14) }, 0xcbb3c4, 24, 1500, 40);
+  }
+
+  /** Stars with Earth among them, and the glare of the fall over everything. */
+  private drawSpace() {
+    const { on, x, y, r, glare } = this.space;
+    this.glare.clear();
+    if (glare) this.glare.fillStyle(0xffe2b0, glare).fillRect(0, 0, WIDTH, HEIGHT);
+    this.globe.clear();
+    if (!on) return;
+    this.globe.fillStyle(0x0a0a1e).fillRect(0, 0, WIDTH, HEIGHT);
+    const rng = new Phaser.Math.RandomDataGenerator(["fall"]);
+    for (let i = 0; i < 130; i++) this.globe.fillStyle(0xffffff, rng.realInRange(0.3, 0.9)).fillCircle(rng.between(0, WIDTH), rng.between(0, HEIGHT), rng.realInRange(0.7, 2));
+    drawGlobe(this.globe, x, y, r);
   }
 
   /** A piece comes off and sails away over the dunes. */
@@ -95,62 +130,74 @@ export class StoryScene extends Cutscene {
   }
 
   private async crash() {
-    const { ship } = this;
-    sound.hum(180, 240, 1.6);
-    this.tweens.add({ targets: ship, turn: { from: -0.06, to: 0.06 }, duration: 900, yoyo: true, repeat: 2, ease: "Sine.inOut" });
-    await this.move(ship, { x: 285, y: 330 }, 2200, "Sine.out");
-    this.chorus(1.15);
-    await this.wait(1500);
+    const { ship, space } = this;
+    // High over Earth, and already in trouble
+    space.on = true;
+    Object.assign(ship, { x: -190, y: 150, scale: 1.1, turn: -0.35, shake: 3, smoke: 0.3, way: 0.85 });
+    sound.hum(240, 150, 1.8);
+    this.tweens.add({ targets: ship, turn: 0.4, duration: 520, yoyo: true, repeat: 1, ease: "Sine.inOut" });
+    this.time.delayedCall(700, () => this.chorus(1.2));
+    this.time.delayedCall(1150, () => {
+      sound.pop();
+      this.lose("antenna", -380, -120);
+    });
+    await this.move(ship, { x: 235, y: 330 }, 2100, "Sine.out");
 
+    // Round and round it goes, as Earth comes up and the air starts to burn
     sound.pop();
-    this.tweens.killTweensOf(ship);
-    ship.shake = 3;
-    ship.smoke = 0.25;
-    this.lose("antenna", -420, -60);
-    await this.move(ship, { y: 300, turn: 0.22 }, 420, "Back.out");
-    this.chorus(0.95);
-    await this.wait(1200);
+    this.lose("engine", 420, -260);
     ship.shake = 6;
     ship.smoke = 0.5;
-    this.lose("engine", 460, 260);
-    sound.hum(260, 70, 1.3);
-    this.chorus(1.3);
-    await this.wait(1200);
+    sound.roar(4.4);
+    this.time.delayedCall(500, () => this.chorus(1.35));
+    this.tweens.add({ targets: ship, turn: Math.PI * 6, duration: 4300, ease: "Sine.in" });
+    this.tweens.add({ targets: ship, heat: 1, duration: 1700, delay: 300 });
+    this.tweens.add({ targets: space, r: 520, duration: 2500, ease: "Quad.in" });
+    await this.move(ship, { x: 215, y: 370 }, 2500);
 
-    // Down it spins, shedding the rest on the way
+    // Straight down on Baja
+    ship.smoke = 0;
+    this.tweens.add({ targets: space, r: 3000, x: WIDTH / 2, y: 640, duration: 1800, ease: "Quad.in" });
+    this.tweens.add({ targets: ship, scale: 0.07, duration: 1800, ease: "Sine.in" });
+    await this.move(ship, { x: WIDTH / 2, y: 640 }, 1800, "Quad.in");
+    await this.move(space, { glare: 1 }, 160);
+    space.on = false;
+    this.clearAir();
+
+    // Out of the evening sky over the desert, shedding the rest on the way
+    Object.assign(ship, { x: 60, y: -90, scale: 1.1, turn: 0, shake: 5, smoke: 0.5, heat: 0.9, way: 1.25 });
+    this.tweens.add({ targets: space, glare: 0, duration: 420 });
     const rest = PART_IDS.filter((id) => this.fitted.has(id));
-    rest.forEach((id, i) => this.time.delayedCall(120 + i * 180, () => this.lose(id, (i % 2 ? -1 : 1) * (380 + i * 25), 120 - i * 50)));
-    sound.hum(620, 90, 1.7);
-    this.tweens.add({ targets: ship, x: REST.x, duration: 1750, ease: "Sine.inOut" });
-    this.tweens.add({ targets: ship, turn: Math.PI * 4 + REST.tilt, scale: REST.scale, duration: 1750, ease: "Sine.in" });
-    await this.move(ship, { y: REST.y }, 1750, "Quad.in");
+    rest.forEach((id, i) => this.time.delayedCall(160 + i * 170, () => this.lose(id, (i % 2 ? -1 : 1) * (380 + i * 25), 120 - i * 50)));
+    sound.hum(620, 90, 1.9);
+    this.tweens.add({ targets: ship, x: REST.x, duration: 1900, ease: "Sine.inOut" });
+    this.tweens.add({ targets: ship, turn: Math.PI * 4 + REST.tilt, scale: REST.scale, heat: 0.45, duration: 1900, ease: "Sine.in" });
+    await this.move(ship, { y: REST.y }, 1900, "Quad.in");
 
     sound.thud();
     this.cameras.main.shake(480, 0.012);
-    Object.assign(ship, { broken: true, turn: REST.tilt, shake: 0, smoke: 0.12 });
+    Object.assign(ship, { broken: true, turn: REST.tilt, shake: 0, smoke: 0.12, heat: 0 });
     this.fitted.clear();
     for (let i = 0; i < 80; i++) this.puff({ x: REST.x + (Math.random() - 0.5) * 380, y: REST.y + 50 }, i % 3 ? 0xd9a06a : 0xecc07c, 46, 1500 + Math.random() * 1100, 120 + Math.random() * 320);
 
-    // Everyone bounces out into the soft sand, and sits there with swirls for eyes
+    // Everyone is thrown out into the soft sand, some of them head first
     SPOTS.forEach((x, i) => this.time.delayedCall(260 + i * 170, () => this.bounceOut(x, i)));
-    await this.wait(3700);
+    await this.wait(1100);
+    await this.move(this.lens, { zoom: 1.7 }, 1500, "Cubic.inOut");
+    await this.wait(1200);
 
-    // One by one the swirls stop, the smallest last of all
-    for (const [who, pitch] of [[1, 0.9], [0, 1], [3, 1.05], [2, 0.95], [TINY, 1.25]] as const) {
-      this.crew[who]!.comeTo();
-      this.crew[who]!.chirp({ pitch, volume: 0.6 });
-      await this.wait(520);
+    // One by one they get up, and turn to the ship
+    for (const [who, pitch] of [[2, 0.9], [1, 1], [0, 0.95], [3, 1.05], [TINY, 1.25]] as const) {
+      this.getUp(who);
+      this.crew[who]!.chirp({ pitch, volume: 0.5 });
+      await this.wait(430);
     }
-    await this.wait(500);
-
-    // They look up at what is left of the ship, can't bear it, and then make up their minds
-    this.crew.forEach((pup) => pup.look(-Math.PI / 2));
-    await this.wait(900);
-    this.crew.forEach((pup) => pup.feel("hide"));
-    this.crew[0]!.chirp({ pitch: 0.85, volume: 0.6 });
-    await this.wait(1700);
-    this.party();
-    await this.wait(900);
+    await this.wait(1500);
+    // As if that were not enough
+    sound.clink();
+    for (let i = 0; i < 8; i++) this.puff({ x: REST.x + 60, y: REST.y - 30 }, 0x8d7a90, 22, 1100, 90);
+    await this.wait(1300);
+    await this.lookBack();
     this.mission();
   }
 
@@ -158,31 +205,94 @@ export class StoryScene extends Cutscene {
     const pup = new PupView(this, { color: i, ...(i === TINY && { specials: ["baby" as const] }) }, CREW_SIZE, false, "none");
     pup.voice = i * 5 + 2;
     this.crew[i] = pup;
+    const under = HEAD_FIRST.includes(i);
     sound.boing();
     const from = { x: REST.x, y: REST.y - 40 };
-    pup.setDizzy(true);
+    const to = under ? SAND - 5 : FLOOR;
+    pup.setDizzy(!under);
     this.tweens.addCounter({
       from: 0,
       to: 1,
       duration: 900,
       onUpdate: (tween) => {
         const t = tween.getValue() ?? 1;
-        pup.tilt(t * Math.PI * 2 * (x < REST.x ? -1 : 1));
-        pup.moveTo(from.x + (x - from.x) * t, from.y + (FLOOR - from.y) * t - Math.sin(t * Math.PI) * 210);
+        pup.tilt(t * Math.PI * (under ? 3 : 2) * (x < REST.x ? -1 : 1));
+        pup.moveTo(from.x + (x - from.x) * t, from.y + (to - from.y) * t - Math.sin(t * Math.PI) * 210);
       },
       onComplete: () => {
         sound.flop();
         for (let n = 0; n < 6; n++) this.puff({ x, y: SAND }, 0xecc07c, 16, 700, 70);
-        pup.sitWith({ x, y: FLOOR });
+        if (!under) return pup.sitWith({ x, y: FLOOR });
+        pup.plant({ x, y: to });
+        // The sand its head is in
+        this.heaps[i] = this.add.graphics().setDepth(7).fillStyle(0x6e3630).fillEllipse(x, SAND + 5, 44, 17).fillStyle(0x935142).fillEllipse(x, SAND - 1, 27, 6);
       },
     });
   }
 
-  private party() {
-    this.crew.forEach((pup, i) => {
-      pup.feel("party", i * 60);
-      this.time.delayedCall(i * 90, () => pup.chirp({ pitch: 1.2, volume: 0.4 }));
+  /** On to its feet, with its back to us because it looks at the ship. */
+  private getUp(i: number) {
+    const pup = this.crew[i]!;
+    const x = SPOTS[i]!;
+    const stand = () => {
+      pup.stand({ type: "platform", x, y: SAND + 10, width: 200, height: 20 });
+      pup.moveTo(x, SAND - PUP.RADIUS - PUP.LIFT);
+      this.time.delayedCall(260, () => pup.make("back"));
+    };
+    if (!HEAD_FIRST.includes(i)) {
+      pup.comeTo(false);
+      return stand();
+    }
+    // Out of the sand with a pop, and the right way up
+    sound.pop();
+    pup.unplant();
+    for (let n = 0; n < 6; n++) this.puff({ x, y: SAND }, 0xecc07c, 14, 600, 80);
+    const side = x < REST.x ? 1 : -1;
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 420,
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 1;
+        pup.tilt(Math.PI * (1 - t) * side);
+        pup.moveTo(x, SAND - 5 + (FLOOR - SAND + 5) * t - Math.sin(t * Math.PI) * 38);
+      },
+      onComplete: () => {
+        this.heaps[i]?.destroy();
+        stand();
+      },
     });
+  }
+
+  /** The other way round: their faces, from where the ship lies. */
+  private async lookBack() {
+    this.crew.forEach((pup) => pup.destroy());
+    this.lens.zoom = 1;
+    this.ship.shown = false;
+    this.ship.smoke = 0;
+    this.clearAir();
+    drawLookBack(this.add.graphics().setDepth(1), this.add.graphics().setDepth(7));
+    this.crew = FACES.map(({ x, y, how }, i) => {
+      const size = CLOSE * (i === TINY ? 0.74 : 1);
+      const pup = new PupView(this, { color: i, ...(i === TINY && { specials: ["baby" as const] }) }, CLOSE, false, "none");
+      pup.voice = i * 5 + 2;
+      pup.stand({ type: "platform", x, y: y + 10, width: 400, height: 20 });
+      pup.moveTo(x, y - STAND * size);
+      pup.setDepth(4 + y / 1000);
+      if (how === "hide") pup.feel("hide", 700, true);
+      else {
+        pup.make(how);
+        // Sad ones hang their heads, and the others are stiff with worry
+        const sad = how === "sad";
+        this.tweens.addCounter({ from: -1, to: 1, duration: sad ? 1500 : 90, yoyo: true, repeat: -1, ease: "Sine.inOut", onUpdate: (tween) => pup.tilt((tween.getValue() ?? 0) * (sad ? 0.07 : 0.012)) });
+      }
+      return pup;
+    });
+    for (const [i, ms] of [[1, 500], [2, 900], [TINY, 700]] as const) {
+      await this.wait(ms);
+      this.crew[i]!.sigh();
+    }
+    await this.wait(1900);
   }
 
   /** What to look for, before setting off. */
@@ -202,43 +312,5 @@ export class StoryScene extends Cutscene {
     });
     box.add(button(this, 0, 130, 210, 58, this.first ? "Let's go!" : "Done", () => this.leave(), true));
     this.tweens.add({ targets: box, scale: { from: 0.7, to: 1 }, duration: 260, ease: "Back.out" });
-  }
-
-  /** Every piece is back on, and the ship flies again. */
-  private async launch() {
-    const { ship } = this;
-    Object.assign(ship, { x: REST.x, y: REST.y, scale: REST.scale, turn: REST.tilt, broken: true });
-    this.fitted = new Set(PART_IDS);
-    SPOTS.forEach((x, i) => {
-      const pup = new PupView(this, { color: i, ...(i === TINY && { specials: ["baby" as const] }) }, CREW_SIZE, false, "none");
-      pup.voice = i * 5 + 2;
-      this.crew[i] = pup;
-      pup.sitWith({ x, y: FLOOR });
-      pup.comeTo();
-    });
-    await this.wait(1100);
-    this.party();
-    await this.wait(2100);
-    this.crew.forEach((pup, i) => this.time.delayedCall(i * 170, () => {
-      sound.boing();
-      pup.hopTo({ x: REST.x - 12, y: REST.y - 70 }, () => pup.destroy());
-    }));
-    await this.wait(1250);
-    ship.broken = false;
-    ship.shake = 2.5;
-    sound.hum(70, 260, 2);
-    for (let i = 0; i < 40; i++) this.puff({ x: REST.x + (Math.random() - 0.5) * 300, y: REST.y + 60 }, 0xecc07c, 34, 1500, 90 + Math.random() * 220);
-    await this.move(ship, { y: 560, turn: 0 }, 1900);
-    ship.shake = 0;
-    this.chorus(1.25);
-    await this.wait(1400);
-    sound.hum(240, 900, 1.4);
-    await this.move(ship, { x: 760, y: 120, scale: 0.5, turn: -0.35 }, 1500, "Quad.in");
-    ship.shown = false;
-    this.endControls();
-    sound.win();
-    gooTitle(this, WIDTH / 2, 360, "Baja blasts off!", 72).setDepth(35);
-    label(this, WIDTH / 2, 440, "The whole crew is back in the sky.", 24, "#ffe6cc").setDepth(35);
-    button(this, WIDTH / 2, 530, 210, 58, "Levels", () => this.scene.start("MenuScene"), true).setDepth(36);
   }
 }

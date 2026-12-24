@@ -4,7 +4,9 @@ import { drawBackdrop, useLook } from "../view/looks.ts";
 import { drawCog } from "../view/icons.ts";
 import { sound } from "../view/sound.ts";
 import { resetProgress } from "../view/storage.ts";
-import { COLORS, button, gooTitle, label, setupCamera } from "../view/theme.ts";
+import { playMusic } from "../view/music.ts";
+import { BAJA_SONGS, TESTING, anyLevel, setAnyLevel } from "../view/testing.ts";
+import { COLORS, button, gooTitle, label, setupCamera, toggle } from "../view/theme.ts";
 
 const { WIDTH, HEIGHT } = WORLD;
 
@@ -35,19 +37,35 @@ export class SettingsScene extends Phaser.Scene {
     drawCog(this.add.graphics(), title.x - title.width / 2 - 38, 152, 32, 0x8fd64a, COLORS.SPACE);
 
     this.row(300, "Sound", "Music, chirps and everything else");
-    const state = () => (sound.muted ? "Off" : "On");
-    const mute = button(this, 470, 300, 130, 54, state(), () => {
-      sound.toggle();
-      (mute.getData("caption") as Phaser.GameObjects.Text).setText(state());
-    }, true);
+    toggle(this, 482, 300, () => !sound.muted, () => sound.toggle());
 
     this.row(430, "Reset game", "Deletes all of your progress");
     button(this, 470, 430, 130, 54, "Reset", () => this.askReset());
+
+    if (!TESTING) return;
+    this.row(560, "Play any level", "Only in test versions of the game");
+    toggle(this, 482, 560, anyLevel, () => setAnyLevel(!anyLevel()));
+    // Not over a level, which has music of its own
+    if (!this.over) this.songs(690);
   }
 
-  private row(y: number, name: string, about: string) {
-    const g = this.add.graphics().fillStyle(0x17174a, 0.9).fillRoundedRect(30, y - 54, WIDTH - 60, 108, 16);
-    g.lineStyle(2, 0x6666aa, 0.6).strokeRoundedRect(30, y - 54, WIDTH - 60, 108, 16);
+  /** Songs for Baja Blastoff and the part to come before it. Tapping one only plays it. */
+  private songs(y: number) {
+    this.row(y, "Baja songs", "Calabaceado is the one in Act 2 for now", 88);
+    let row: Phaser.GameObjects.Container[] = [];
+    const show = (now?: string) => {
+      for (const b of row) b.destroy();
+      row = BAJA_SONGS.map(([name, text], i) => button(this, 103 + i * 131.5, y + 72, 122, 50, text, () => {
+        playMusic(name);
+        show(name);
+      }, name === now));
+    };
+    show();
+  }
+
+  private row(y: number, name: string, about: string, more = 0) {
+    const g = this.add.graphics().fillStyle(0x17174a, 0.9).fillRoundedRect(30, y - 54, WIDTH - 60, 108 + more, 16);
+    g.lineStyle(2, 0x6666aa, 0.6).strokeRoundedRect(30, y - 54, WIDTH - 60, 108 + more, 16);
     label(this, 58, y - 14, name, 30, "#ffe6cc").setOrigin(0, 0.5);
     label(this, 58, y + 20, about, 17, "#c6cffa", false).setOrigin(0, 0.5);
   }

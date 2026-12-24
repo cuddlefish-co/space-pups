@@ -2,17 +2,23 @@
   "name": "First Sands",
   "hint": "The sand crumbles under you after 12 seconds, then drifts back.",
   "sides": [80, 530],
-  "helmets": 8,
-  "par": 5,
+  "helmets": 16,
+  "par": 10,
   "goals": [
-    { "x": 420, "y": 726, "part": "antenna" }
+    { "x": 419, "y": 468, "part": "antenna" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 330, "y": 979, "width": 120, "height": 14 },
-    { "type": "platform", "x": 360, "y": 924, "width": 140, "height": 14 },
-    { "type": "platform", "x": 180, "y": 869, "width": 150, "height": 14, "crumble": true },
-    { "type": "platform", "x": 370, "y": 817, "width": 150, "height": 14 },
-    { "type": "platform", "x": 410, "y": 758, "width": 150, "height": 14 },
-    { "type": "platform", "x": 360, "y": 872, "width": 80, "height": 14 }
+    { "type": "platform", "x": 330, "y": 948, "width": 120, "height": 14 },
+    { "type": "platform", "x": 360, "y": 837, "width": 140, "height": 14 },
+    { "type": "platform", "x": 180, "y": 725, "width": 150, "height": 14, "crumble": true },
+    { "type": "platform", "x": 370, "y": 619, "width": 150, "height": 14 },
+    { "type": "platform", "x": 410, "y": 500, "width": 150, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 395, "y": 892, "width": 80, "height": 14 },
+    { "type": "platform", "x": 309, "y": 781, "width": 80, "height": 14 },
+    { "type": "platform", "x": 371, "y": 725, "width": 80, "height": 14 },
+    { "type": "platform", "x": 309, "y": 669, "width": 80, "height": 14 },
+    { "type": "platform", "x": 378, "y": 563, "width": 80, "height": 14 },
+    { "type": "platform", "x": 470, "y": 539, "width": 80, "height": 14 }
   ]
 }

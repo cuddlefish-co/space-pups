@@ -3,18 +3,21 @@
   "hint": "A gentle shot goes a long way down here.",
   "gravity": { "x": 0, "y": 0.3 },
   "sides": [90, 560],
-  "helmets": 12,
-  "par": 7,
+  "helmets": 16,
+  "par": 10,
   "goals": [
-    { "x": 200, "y": 620 }
+    { "x": 200, "y": 441 }
   ],
   "surfaces": [
-    { "type": "asteroid", "x": 400, "y": 976, "radius": 23 },
-    { "type": "asteroid", "x": 360, "y": 895, "radius": 21 },
-    { "type": "platform", "x": 200, "y": 818, "width": 130, "height": 14 },
-    { "type": "asteroid", "x": 360, "y": 737, "radius": 23 },
-    { "type": "platform", "x": 200, "y": 652, "width": 130, "height": 14 },
-    { "type": "asteroid", "x": 350, "y": 806, "radius": 20 },
-    { "type": "asteroid", "x": 270, "y": 713, "radius": 20 }
+    { "type": "asteroid", "x": 400, "y": 959, "radius": 23 },
+    { "type": "asteroid", "x": 360, "y": 838, "radius": 21 },
+    { "type": "platform", "x": 200, "y": 722, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 360, "y": 601, "radius": 23 },
+    { "type": "platform", "x": 200, "y": 473, "width": 130, "height": 14 },
+    { "type": "asteroid", "x": 350, "y": 704, "radius": 20 },
+    { "type": "asteroid", "x": 270, "y": 565, "radius": 20 },
+    { "type": "platform", "x": 360, "y": 900, "width": 80, "height": 14 },
+    { "type": "platform", "x": 390, "y": 785, "width": 80, "height": 14 },
+    { "type": "platform", "x": 230, "y": 513, "width": 80, "height": 14 }
   ]
 }

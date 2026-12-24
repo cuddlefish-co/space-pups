@@ -2,7 +2,7 @@
 // Each launch is [tick to let go at, aim in degrees, pull in pixels].
 import { LEVELS } from "../src/core/levels.ts";
 import { Round } from "../src/core/Round.ts";
-import { LAUNCH } from "../src/core/rules.ts";
+import { pullFor, speedOf } from "../src/core/flight.ts";
 import { options, play, score } from "../src/core/sim.ts";
 
 for (const arg of process.argv.slice(2)) {
@@ -14,8 +14,8 @@ for (const arg of process.argv.slice(2)) {
     for (const { shot, wait } of options(r)) {
       // Whole degrees and pixels, as a mouse would give.
       const deg = Math.round((shot.angle * 180) / Math.PI);
-      const pull = Math.round(LAUNCH.MIN_PULL + ((LAUNCH.PULL - LAUNCH.MIN_PULL) * (shot.speed - LAUNCH.MIN_SPEED)) / (LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED));
-      const speed = LAUNCH.MIN_SPEED + ((LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED) * (pull - LAUNCH.MIN_PULL)) / (LAUNCH.PULL - LAUNCH.MIN_PULL);
+      const pull = Math.round(pullFor(shot.speed));
+      const speed = speedOf(pull);
       const next = play(r, { angle: (deg * Math.PI) / 180, speed }, wait);
       const s = score(next);
       if (!best || s < best.s) best = { r: next, s, at: `[${r.stage.t + wait},${deg},${pull}]` };

@@ -3,21 +3,24 @@
   "hint": "Two pups are lost up there. Link to both. Lost pups only link to a rescuer, never to each other.",
   "find": "hug",
   "sides": [75, 535],
-  "helmets": 14,
-  "par": 6,
+  "helmets": 19,
+  "par": 12,
   "goals": [
-    { "x": 136, "y": 752 },
-    { "x": 464, "y": 752, "crew": "long" }
+    { "x": 139, "y": 454 },
+    { "x": 461, "y": 454, "crew": "long" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 216, "y": 999, "width": 88, "height": 14 },
-    { "type": "platform", "x": 152, "y": 934, "width": 80, "height": 14 },
-    { "type": "platform", "x": 300, "y": 872, "width": 152, "height": 14 },
-    { "type": "platform", "x": 164, "y": 784, "width": 136, "height": 14 },
-    { "type": "platform", "x": 436, "y": 784, "width": 136, "height": 14 },
-    { "type": "platform", "x": 372, "y": 983, "width": 64, "height": 14 },
-    { "type": "platform", "x": 372, "y": 931, "width": 64, "height": 14 },
-    { "type": "platform", "x": 196, "y": 833, "width": 64, "height": 14 },
-    { "type": "platform", "x": 404, "y": 833, "width": 64, "height": 14 }
+    { "type": "platform", "x": 164, "y": 486, "width": 136, "height": 14 },
+    { "type": "platform", "x": 436, "y": 486, "width": 136, "height": 14 },
+    { "type": "platform", "x": 336, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 324, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 252, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 250, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 189, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 251, "y": 705, "width": 80, "height": 14 },
+    { "type": "platform", "x": 189, "y": 649, "width": 80, "height": 14 },
+    { "type": "platform", "x": 251, "y": 593, "width": 80, "height": 14 },
+    { "type": "platform", "x": 189, "y": 537, "width": 80, "height": 14 },
+    { "type": "platform", "x": 333, "y": 541, "width": 80, "height": 14 }
   ]
 }

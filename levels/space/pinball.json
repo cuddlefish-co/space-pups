@@ -1,24 +1,35 @@
 {
   "name": "Pinball",
-  "hint": "Lots to bounce off. Save the babies for the places nobody else can reach.",
-  "helmets": 11,
-  "par": 6,
+  "hint": "A red magnet pulls red pups in and pushes blue ones away.",
+  "helmets": 21,
+  "par": 14,
   "goals": [
-    { "x": 290, "y": 759, "crew": "sticky" }
+    { "x": 297, "y": 445, "crew": "sticky" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 410, "y": 999, "width": 130, "height": 14, "move": { "x": 25, "y": 0, "period": 480 } },
-    { "type": "wall", "x": 120, "y": 932, "width": 24, "height": 100 },
-    { "type": "wall", "x": 484, "y": 922, "width": 24, "height": 65 },
-    { "type": "platform", "x": 320, "y": 964, "width": 170, "height": 14 },
-    { "type": "wall", "x": 240, "y": 874, "width": 200, "height": 24 },
-    { "type": "platform", "x": 415, "y": 929, "width": 100, "height": 14 },
-    { "type": "platform", "x": 545, "y": 906, "width": 100, "height": 14 },
-    { "type": "platform", "x": 480, "y": 869, "width": 120, "height": 14 },
-    { "type": "platform", "x": 560, "y": 834, "width": 80, "height": 14 },
-    { "type": "platform", "x": 150, "y": 821, "width": 120, "height": 14 },
-    { "type": "platform", "x": 410, "y": 829, "width": 140, "height": 14 },
-    { "type": "platform", "x": 290, "y": 791, "width": 140, "height": 14 }
+    { "type": "platform", "x": 393, "y": 999, "width": 117, "height": 14, "move": { "x": 20, "y": 0, "period": 480 } },
+    { "type": "wall", "x": 161, "y": 821, "width": 24, "height": 240 },
+    { "type": "wall", "x": 452, "y": 797, "width": 24, "height": 156 },
+    { "type": "platform", "x": 321, "y": 899, "width": 153, "height": 14 },
+    { "type": "wall", "x": 257, "y": 641, "width": 160, "height": 24 },
+    { "type": "platform", "x": 397, "y": 814, "width": 90, "height": 14 },
+    { "type": "platform", "x": 501, "y": 758, "width": 90, "height": 14 },
+    { "type": "platform", "x": 449, "y": 667, "width": 108, "height": 14 },
+    { "type": "platform", "x": 513, "y": 582, "width": 80, "height": 14 },
+    { "type": "platform", "x": 185, "y": 588, "width": 108, "height": 14 },
+    { "type": "platform", "x": 393, "y": 570, "width": 126, "height": 14 },
+    { "type": "platform", "x": 297, "y": 477, "width": 126, "height": 14 },
+    { "type": "platform", "x": 329, "y": 943, "width": 80, "height": 14 },
+    { "type": "platform", "x": 328, "y": 851, "width": 80, "height": 14 },
+    { "type": "platform", "x": 320, "y": 758, "width": 80, "height": 14 },
+    { "type": "platform", "x": 382, "y": 702, "width": 80, "height": 14 },
+    { "type": "platform", "x": 363, "y": 611, "width": 80, "height": 14 },
+    { "type": "platform", "x": 368, "y": 526, "width": 80, "height": 14 }
   ],
-  "specials": [null, null, "baby"]
+  "specials": [null, null, "baby"],
+  "sides": [65, 545],
+  "colors": [0, 1],
+  "magnets": [
+    { "x": 125, "y": 520, "color": 1, "pull": 0.25 }
+  ]
 }

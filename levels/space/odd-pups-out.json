@@ -2,25 +2,29 @@
   "name": "Odd Pups Out",
   "hint": "Splitters land as two pups, so one launch goes further.",
   "find": "revive",
-  "helmets": 19,
-  "par": 7,
+  "helmets": 16,
+  "par": 11,
   "goals": [
-    { "x": 510, "y": 678, "crew": "baby" },
-    { "x": 80, "y": 678, "crew": "split" }
+    { "x": 477, "y": 445, "crew": "baby" },
+    { "x": 125, "y": 445, "crew": "split" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 360, "y": 922, "width": 120, "height": 14 },
-    { "type": "platform", "x": 490, "y": 858, "width": 130, "height": 14 },
-    { "type": "platform", "x": 300, "y": 800, "width": 150, "height": 14 },
-    { "type": "platform", "x": 470, "y": 710, "width": 150, "height": 14 },
-    { "type": "platform", "x": 120, "y": 710, "width": 150, "height": 14 },
-    { "type": "platform", "x": 390, "y": 989, "width": 80, "height": 14 },
-    { "type": "platform", "x": 480, "y": 942, "width": 80, "height": 14 },
-    { "type": "platform", "x": 510, "y": 809, "width": 80, "height": 14 },
-    { "type": "platform", "x": 510, "y": 763, "width": 80, "height": 14 },
-    { "type": "platform", "x": 290, "y": 710, "width": 80, "height": 14 },
-    { "type": "platform", "x": 348, "y": 664, "width": 80, "height": 14 },
-    { "type": "platform", "x": 204, "y": 664, "width": 80, "height": 14 }
+    { "type": "platform", "x": 441, "y": 477, "width": 135, "height": 14 },
+    { "type": "platform", "x": 161, "y": 477, "width": 135, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 408, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 451, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 451, "y": 705, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 649, "width": 80, "height": 14 },
+    { "type": "platform", "x": 451, "y": 593, "width": 80, "height": 14 },
+    { "type": "platform", "x": 410, "y": 537, "width": 80, "height": 14 },
+    { "type": "platform", "x": 451, "y": 509, "width": 80, "height": 14 },
+    { "type": "platform", "x": 318, "y": 601, "width": 80, "height": 14 },
+    { "type": "platform", "x": 296, "y": 545, "width": 80, "height": 14 },
+    { "type": "platform", "x": 204, "y": 525, "width": 80, "height": 14 }
   ],
-  "specials": ["split", "long", "heavy"]
+  "specials": ["split", "long", "heavy"],
+  "sides": [65, 545]
 }

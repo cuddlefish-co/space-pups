@@ -1,21 +1,28 @@
 {
   "name": "Opposites",
-  "hint": "A magnet pulls pups of its own colour and pushes the others away.",
+  "hint": "A magnet pulls pups of its own colour towards it.",
   "find": "bridge",
-  "helmets": 12,
-  "par": 4,
+  "helmets": 15,
+  "par": 9,
   "goals": [
-    { "x": 400, "y": 748, "crew": "red" }
+    { "x": 385, "y": 445, "crew": "blue" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 390, "y": 983, "width": 90, "height": 14 },
-    { "type": "platform", "x": 350, "y": 931, "width": 110, "height": 14 },
-    { "type": "platform", "x": 310, "y": 880, "width": 120, "height": 14 },
-    { "type": "platform", "x": 350, "y": 829, "width": 110, "height": 14 },
-    { "type": "platform", "x": 400, "y": 780, "width": 140, "height": 14 }
+    { "type": "platform", "x": 385, "y": 477, "width": 126, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 397, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 356, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 397, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 356, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 397, "y": 705, "width": 80, "height": 14 },
+    { "type": "platform", "x": 356, "y": 649, "width": 80, "height": 14 },
+    { "type": "platform", "x": 397, "y": 593, "width": 80, "height": 14 },
+    { "type": "platform", "x": 356, "y": 537, "width": 80, "height": 14 },
+    { "type": "platform", "x": 397, "y": 509, "width": 80, "height": 14 }
   ],
-  "colors": [0, 1],
+  "colors": [0],
   "magnets": [
-    { "x": 110, "y": 806, "color": 0, "pull": 0.35 }
-  ]
+    { "x": 153, "y": 538, "color": 0, "pull": 0.2 }
+  ],
+  "sides": [65, 545]
 }

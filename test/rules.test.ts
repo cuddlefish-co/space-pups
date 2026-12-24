@@ -5,7 +5,8 @@ import { PARTS } from "../src/core/parts.ts";
 import { explain } from "../src/core/explain.ts";
 import { crewRoles, jobOf, typeOf, typesAmong } from "../src/core/pupTypes.ts";
 import { GOAL, ORIGIN, Round, dist } from "../src/core/Round.ts";
-import { pointAt, pullBack, startFlight, stepFlight } from "../src/core/flight.ts";
+import { pointAt, pullBack, pullFor, speedOf, startFlight, stepFlight } from "../src/core/flight.ts";
+import { AROUND, BEATS, LIFE, ON_CHART, SIGHTINGS, type Animal, beatAt, chartDepth, startOf } from "../src/core/dive.ts";
 import { LAUNCH, MEGA_REACH, PART_REACH, PUP, REACH, WORLD, sidesOf } from "../src/core/rules.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
 import { ITEMS } from "../src/core/shop.ts";
@@ -665,4 +666,34 @@ test("a reset deletes progress, and nothing else", () => {
   resetProgress();
   assert.deepEqual([bestStars("First Steps"), dust(), met("long")], [0, 0, false]);
   assert.deepEqual([load("muted", false), load<number[]>("drafts", [])], [true, [1]]);
+});
+
+test("power grows slowly at the start of a pull and faster towards the end", () => {
+  const { MIN_PULL, PULL, MIN_SPEED, MAX_SPEED } = LAUNCH;
+  assert.equal(speedOf(MIN_PULL), MIN_SPEED);
+  assert.ok(Math.abs(speedOf(PULL) - MAX_SPEED) < 1e-9);
+  assert.ok(speedOf((MIN_PULL + PULL) / 2) < MIN_SPEED + (MAX_SPEED - MIN_SPEED) * 0.35);
+  for (let pull = MIN_PULL + 2; pull < PULL; pull++) {
+    assert.ok(speedOf(pull + 1) - speedOf(pull) > speedOf(pull) - speedOf(pull - 1));
+    assert.ok(Math.abs(pullFor(speedOf(pull)) - pull) < 1e-6);
+  }
+});
+
+test("every animal in the dive is shown at a depth where it really lives", () => {
+  const lives = (what: Animal, depth: number) => assert.ok(depth >= LIFE[what][0] && depth <= LIFE[what][1], `${what} at ${Math.round(depth)} m`);
+  for (const { id, from, to } of BEATS) {
+    for (const { what, depth } of SIGHTINGS[id] ?? []) {
+      lives(what, depth);
+      assert.ok(depth >= from && depth <= to, `${what} is not passed during ${id}`);
+    }
+    for (const what of AROUND[id] ?? []) [from, to].forEach((depth) => lives(what, depth));
+  }
+  for (const { what, y } of ON_CHART) lives(what, chartDepth(y));
+});
+
+test("the parts of the dive follow on from each other", () => {
+  assert.equal(beatAt(0).id, "slice");
+  assert.equal(beatAt(startOf("edge") + 0.01).id, "edge");
+  assert.equal(beatAt(1e4).id, "chart");
+  for (const [i, { from }] of BEATS.entries()) if (i && BEATS[i]!.id !== "chart") assert.ok(from >= BEATS[i - 1]!.to, "it only ever sinks");
 });

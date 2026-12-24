@@ -2,20 +2,25 @@
   "name": "Lost in Space",
   "hint": "Steer clear of the black hole. It pulls pups in and leaves them dizzy.",
   "gravity": { "x": 0, "y": 0.5 },
-  "helmets": 19,
-  "par": 7,
+  "helmets": 18,
+  "par": 9,
   "goals": [
-    { "x": 410, "y": 736, "crew": "heavy" }
+    { "x": 393, "y": 463, "crew": "red" }
   ],
   "surfaces": [
-    { "type": "platform", "x": 330, "y": 979, "width": 170, "height": 14 },
-    { "type": "platform", "x": 230, "y": 937, "width": 120, "height": 14 },
-    { "type": "platform", "x": 430, "y": 888, "width": 120, "height": 14 },
-    { "type": "asteroid", "x": 230, "y": 828, "radius": 25, "pull": 0.35 },
-    { "type": "platform", "x": 410, "y": 768, "width": 140, "height": 14 },
-    { "type": "platform", "x": 320, "y": 807, "width": 80, "height": 14 }
+    { "type": "asteroid", "x": 249, "y": 623, "radius": 25, "pull": 0.2 },
+    { "type": "platform", "x": 393, "y": 495, "width": 126, "height": 14 },
+    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
+    { "type": "platform", "x": 387, "y": 929, "width": 80, "height": 14 },
+    { "type": "platform", "x": 325, "y": 873, "width": 80, "height": 14 },
+    { "type": "platform", "x": 313, "y": 817, "width": 80, "height": 14 },
+    { "type": "platform", "x": 241, "y": 761, "width": 80, "height": 14 },
+    { "type": "platform", "x": 282, "y": 725, "width": 80, "height": 14 },
+    { "type": "platform", "x": 258, "y": 567, "width": 80, "height": 14 },
+    { "type": "platform", "x": 350, "y": 547, "width": 80, "height": 14 }
   ],
   "holes": [
-    { "x": 90, "y": 739, "radius": 22, "pull": 0.4 }
-  ]
+    { "x": 137, "y": 563, "radius": 22, "pull": 0.22 }
+  ],
+  "sides": [65, 545]
 }

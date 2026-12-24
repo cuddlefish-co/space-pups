@@ -2,18 +2,20 @@
   "name": "Hanging Vines",
   "hint": "Aim for the vines. A pup can climb as far as the vine goes.",
   "sides": [90, 540],
-  "helmets": 10,
-  "par": 6,
+  "helmets": 16,
+  "par": 10,
   "goals": [
-    { "x": 220, "y": 694 }
+    { "x": 220, "y": 484 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 330, "y": 979, "width": 120, "height": 14 },
-    { "type": "vine", "x": 330, "y": 893, "height": 100 },
-    { "type": "vine", "x": 195, "y": 821, "height": 100 },
-    { "type": "vine", "x": 330, "y": 762, "height": 85 },
-    { "type": "platform", "x": 220, "y": 726, "width": 130, "height": 14 },
-    { "type": "platform", "x": 268, "y": 844, "width": 80, "height": 14 },
-    { "type": "platform", "x": 268, "y": 772, "width": 80, "height": 14 }
+    { "type": "platform", "x": 330, "y": 957, "width": 120, "height": 14 },
+    { "type": "vine", "x": 330, "y": 807, "height": 135 },
+    { "type": "vine", "x": 195, "y": 682, "height": 135 },
+    { "type": "vine", "x": 330, "y": 579, "height": 115 },
+    { "type": "platform", "x": 220, "y": 516, "width": 130, "height": 14 },
+    { "type": "platform", "x": 346, "y": 1009, "width": 80, "height": 14 },
+    { "type": "platform", "x": 360, "y": 722, "width": 80, "height": 14 },
+    { "type": "platform", "x": 298, "y": 686, "width": 80, "height": 14 },
+    { "type": "platform", "x": 340, "y": 556, "width": 80, "height": 14 }
   ]
 }

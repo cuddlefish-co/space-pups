@@ -32,7 +32,7 @@ export function save(key: string, value: unknown) {
 }
 
 /** Everything the player has won, bought, chosen for the pups or been shown. The sound setting and anything made in the level builder are not part of it. */
-const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "found", "outfits"];
+const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "found", "outfits"];
 
 /** Back to how it was before the first launch. */
 export function resetProgress() {

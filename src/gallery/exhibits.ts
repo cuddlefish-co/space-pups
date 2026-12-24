@@ -3,6 +3,7 @@ import { readLevel } from "../core/levelFile.ts";
 import { PART_IDS, PARTS } from "../core/parts.ts";
 import { dist, restingPoint } from "../core/Round.ts";
 import { BASE, LAUNCH, PUP, WORLD } from "../core/rules.ts";
+import { type Animal, LIFE, NAMES } from "../core/dive.ts";
 import { ITEMS, OUTFITS } from "../core/shop.ts";
 import { Stage } from "../core/Stage.ts";
 import type { Goal, PupKind, Special, SurfaceDef, Vec } from "../core/types.ts";
@@ -18,14 +19,18 @@ import { ICONS, drawSpeck } from "../view/icons.ts";
 import { drawPosts, standCrew } from "../view/Launcher.ts";
 import { drawLink } from "../view/link.ts";
 import { LOOKS, drawBackdrop, look } from "../view/looks.ts";
+import { drawGlobe, drawHeat } from "../view/reentry.ts";
+import { drawBajaMap, drawEarth } from "../view/earth.ts";
+import { FACES, FAMILIES, type Family } from "../view/faces.ts";
 import { TRACKS, type TrackName, playMusic } from "../view/music.ts";
 import { COVERS } from "../view/stranded.ts";
 import { drawCat, drawPlanet } from "../view/nyan.ts";
 import { drawPart } from "../view/parts.ts";
-import { MOODS, type Mood, PUP_SIZE, PupView, STAND, drawHead } from "../view/PupView.ts";
+import { MOODS, type Mood, PUP_SIZE, PupView, STAND } from "../view/PupView.ts";
 import { drawWholeSaucer } from "../view/saucer.ts";
 import { Scenery } from "../view/scenery.ts";
 import { SLINGS } from "../view/slings.ts";
+import { ANIMALS } from "../view/seaLife.ts";
 import { sound } from "../view/sound.ts";
 import { LOGOS, LOGO_IDS, drawLogo } from "../view/logo.ts";
 import { drawBigShip, drawFire, drawMoon, drawRoadster, drawWreck } from "../view/bigShip.ts";
@@ -228,6 +233,7 @@ const animations = (): Exhibit[] => [
     },
   },
   acting("Land", "pup.standOn(surface)", 1300, (pup, c) => pup.standOn(ground(c.x, c.floor))),
+  acting("Head in the sand", "pup.plant(at)\npup.unplant()", 100000, () => {}, (pup) => pup.plant({ x: pup.x, y: pup.y + 21 })),
   acting("Stuck in goo", "pup.struggle()", 1300, (pup) => pup.struggle()),
   acting("Wake up", "pup.setAsleep(false)", 1900, (pup) => pup.setAsleep(!pup.waiting), (pup) => pup.setAsleep(true)),
   {
@@ -350,9 +356,10 @@ const ship = (): Exhibit[] => [
   picture("Flying saucer", "drawWholeSaucer(g, time)", (g, time) => drawWholeSaucer(g, time), { scale: 0.8, moving: true }),
   picture("Interstellar ship", "drawBigShip(g, time, { faces, shock, cover, alarm, bent, hatch, escape, legs })", (g, time) => drawBigShip(g, time), { scale: 0.17, moving: true }),
   picture("Interstellar ship, hit", "drawBigShip(g, time, { alarm: true, bent: true, shock: true, hatch: 1, legs: 1 })", (g, time) => drawBigShip(g, time, { alarm: true, bent: true, shock: true, hatch: 1, legs: 1 }), { scale: 0.17, moving: true }),
-  picture("Scared face", 'drawHead(g, null, false, "sweat")', (g) => drawHead(g, null, false, "sweat"), { scale: 1.6 }),
-  picture("Grimace", 'drawHead(g, null, false, "grimace")', (g) => drawHead(g, null, false, "grimace"), { scale: 1.6 }),
-  picture("Shocked face", 'drawHead(g, null, false, "wide")', (g) => drawHead(g, null, false, "wide"), { scale: 1.6 }),
+  picture("Earth", "drawEarth(g)", drawEarth, { scale: 1.8 }),
+  picture("Earth over Baja", "drawGlobe(g, x, y, r)", (g) => drawGlobe(g, 0, 0, 38)),
+  picture("Burning up", "drawHeat(g, time, way, heat)", (g, time) => drawHeat(g, time, Math.PI / 2, 1), { y: 60, scale: 0.24, moving: true }),
+  picture("Map of Baja", "drawBajaMap(g, corners, since)", (g, time) => drawBajaMap(g, [{ x: -31, y: -45 }, { x: 31, y: -45 }, { x: 31, y: 45 }, { x: -31, y: 45 }], time), { moving: true }),
   picture("Roadster", "drawRoadster(g)", drawRoadster, { scale: 0.9 }),
   picture("Wrecked roadster", "drawWreck(g)", drawWreck, { scale: 0.9 }),
   picture("Fire", "drawFire(g, time, width, seed)", (g, time) => drawFire(g, time, 90), { y: 40, moving: true }),
@@ -471,15 +478,33 @@ function launcher(scene: Scene) {
   };
 }
 
+/** How large each animal shows here. TypeScript complains here when there is a new one. */
+const SEA: Record<Animal, [scale: number, x?: number, y?: number]> = {
+  sardine: [0.26], turtle: [0.9], seal: [0.65, 45], manta: [0.75], swordfish: [0.65], squid: [0.7], lanternfish: [0.75, 0, -25],
+  whale: [0.18, 80], siphonophore: [0.35, 180], gulper: [0.45, 110], atolla: [0.7, 0, -50], dumbo: [1], tripod: [0.7, 0, 36], seaPig: [1.3, 0, 20], shrimp: [1.6, -15],
+  comb: [0.65, 0, -40], crossota: [1, 0, -15], jelly: [0.9, 0, -20], snailfish: [0.95, 18], amphipod: [2.6],
+};
+const seaLife = (): Exhibit[] => (Object.keys(SEA) as Animal[]).map((id) => {
+  const [scale, x = 0, y = 0] = SEA[id];
+  const [from, to] = LIFE[id];
+  return picture(`${NAMES[id]}, ${from} to ${to} m`, `ANIMALS.${id}(g, seconds)\nLives ${from} to ${to} m down (src/core/dive.ts)`, (g, time) => ANIMALS[id](g, time / 1000), { x, y, scale, moving: true });
+});
+
+/** Every face, a family at a time. */
+const faces = (): Exhibit[] => (Object.keys(FAMILIES) as Family[]).flatMap((family) => FACES.filter((f) => f.family === family).map(({ name, means, seen, use, draw }) =>
+  picture(name, `${FAMILIES[family]}: ${means}\n${seen}\n${use}`, (g, time) => draw(g, time / 1000), { scale: 1.6, moving: true })));
+
 const none = () => [];
 
 export const PAGES: Page[] = [
   { id: "pups", name: "Pups", about: "Every kind of pup, and what they can wear.", columns: 4, exhibits: pups },
+  { id: "faces", name: "Faces", about: "Every face a pup can make, with what it means and where it is seen.", columns: 4, exhibits: faces },
   { id: "animations", name: "Animations", about: "These repeat by themselves. The last two make sounds, so tap them.", columns: 4, exhibits: animations },
   { id: "pieces", name: "Level pieces", about: "Everything the level builder can add. Tap springy ones and vines to shake them. The big circles are how far heavy rocks, black holes and magnets pull.", columns: 3, exhibits: pieces },
   { id: "scenery", name: "Scenery", about: "The world's page in the game. Pick another look to see the rest.", columns: 1, exhibits: none, whole: (scene) => { drawBackdrop(scene); return () => {}; } },
   { id: "launchers", name: "Launchers", about: "Each look has its own. This is also the sky behind its levels, with gusts of wind.", columns: 1, exhibits: none, whole: launcher },
   { id: "ship", name: "Ship and sky", about: "The saucer, its parts, and what drifts about in space.", columns: 3, exhibits: ship },
+  { id: "sea", name: "Sea life", about: "What lives in the sea, from the surface down to the trenches, and how deep.", columns: 4, exhibits: seaLife },
   { id: "extras", name: "Items and signs", about: "Pictures of the items, and what the pages are made of.", columns: 3, exhibits: extras },
   { id: "sounds", name: "Sounds", about: "Tap one to hear it.", columns: 4, exhibits: sounds },
   { id: "music", name: "Music", about: "Tap one to play it.", columns: 3, exhibits: music },

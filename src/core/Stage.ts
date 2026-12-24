@@ -12,6 +12,8 @@ export class Stage {
   t = 0;
   /** Ticks left of a time freeze. Flying pups keep going. */
   frozen = 0;
+  /** Numbers of the pads that have the right sort of pup on them. */
+  pressed = new Set<number>();
   /** Whether anything here changes with time. */
   readonly timed: boolean;
 
@@ -19,7 +21,7 @@ export class Stage {
     this.level = level;
     this.surfaces = level.surfaces.map((s) => ({ ...s }));
     this.timed = Boolean(
-      level.gust || level.comets?.length || level.beams?.some((b) => b.blink) || level.surfaces.some((s) => s.move || s.crumble),
+      level.gust || level.comets?.length || level.beams?.some((b) => b.blink) || level.surfaces.some((s) => s.move || s.crumble || s.slides),
     );
     this.place();
   }
@@ -28,6 +30,7 @@ export class Stage {
     const c = new Stage(this.level);
     c.t = this.t;
     c.frozen = this.frozen;
+    c.pressed = new Set(this.pressed);
     c.surfaces = this.surfaces.map((s) => ({ ...s }));
     return c;
   }
@@ -47,14 +50,32 @@ export class Stage {
     }
   }
 
+  /** Whether something is on its way to where a pad sends it, or back. */
+  get sliding(): boolean {
+    return this.surfaces.some((s) => s.slides && !s.held && s.slides.some(({ pad }, k) => (s.slid?.[k] ?? 0) !== Number(this.pressed.has(pad))));
+  }
+
   private place() {
     this.surfaces.forEach((s, i) => {
+      if (s.slides) this.slide(s, this.level.surfaces[i]!);
       if (!s.move) return;
       const { x, y } = this.level.surfaces[i]!;
       const a = Math.PI * 2 * (this.t / s.move.period + (s.move.phase ?? 0));
       s.x = x + Math.sin(a) * s.move.x;
       s.y = y + (s.move.orbit ? Math.cos(a) : Math.sin(a)) * s.move.y;
     });
+  }
+
+  /** One step towards where the pads want it. */
+  private slide(s: Surface, { x, y }: Vec) {
+    if (s.held) return;
+    const step = 1 / TIMING.SLIDE;
+    const slid = s.slides!.map(({ pad }, k) => Math.max(0, Math.min(1, (s.slid?.[k] ?? 0) + (this.pressed.has(pad) ? step : -step))));
+    // Exact at both ends, and gentle in between
+    s.slid = slid.map((n) => (n < step / 2 ? 0 : n > 1 - step / 2 ? 1 : n));
+    const ease = (n: number) => n * n * (3 - 2 * n);
+    s.x = x + s.slides!.reduce((sum, to, k) => sum + to.x * ease(s.slid![k]!), 0);
+    s.y = y + s.slides!.reduce((sum, to, k) => sum + to.y * ease(s.slid![k]!), 0);
   }
 
   /** Wind blowing right now, on top of the level's gravity. */

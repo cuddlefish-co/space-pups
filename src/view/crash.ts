@@ -54,8 +54,9 @@ export function drawHulk(g: G, has: (id: PartId) => boolean) {
   g.fillStyle(0x2a2140).fillRoundedRect(-52, -4, 25, 15, 3);
 }
 
-/** A flying saucer that came down in the dunes. Nobody was hurt, and the crew is fixing it. */
+/** A flying saucer that came down in the dunes. Nobody was hurt, and the crew is fixing it, while two of them comb the desert behind it. */
 export function drawCrash(g: G): (live: G, time: number) => void {
+  drawCombed(g);
   // The furrow it ploughed on the way in
   g.fillStyle(SAND_DARK, 0.75).fillEllipse(AT.x + 6, AT.y + 26, 214, 34);
 
@@ -91,7 +92,7 @@ export function drawCrash(g: G): (live: G, time: number) => void {
 
   const arm = (live: G, from: Vec, to: Vec, sag = 5) =>
     drawTentacle(live, from, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag }, to, COLORS.GLORP, 3, 2);
-  const head = (live: G, { x, y }: Vec, lean: number) => {
+  const head: DrawHead = (live, { x, y }, lean) => {
     live.save().translateCanvas(x, y).rotateCanvas(lean).scaleCanvas(SIZE, SIZE);
     drawHead(live, null);
     // Hard hat
@@ -154,17 +155,127 @@ export function drawCrash(g: G): (live: G, time: number) => void {
       }
     }
 
-    // Tapping out a dent, with a rest after every four taps
-    const beat = (s * 1.6) % 6;
-    const lift = beat < 4 ? Math.sin(Math.PI * (beat % 1)) ** 0.7 : 0.25;
-    const hand = { x: hammerer.x + 13, y: hammerer.y + 8 - lift * 9 };
-    const swing = 0.95 - lift * 1.7;
-    const top = { x: hand.x + Math.cos(swing) * 15, y: hand.y + Math.sin(swing) * 15 };
-    head(live, hammerer, 0.12 - lift * 0.1);
-    live.lineStyle(2.8, SHAFT).lineBetween(hand.x, hand.y, top.x, top.y);
-    const [ax, ay] = [-Math.sin(swing) * 6, Math.cos(swing) * 6];
-    live.lineStyle(6, STEEL.light).lineBetween(top.x - ax, top.y - ay, top.x + ax, top.y + ay);
-    arm(live, { x: hammerer.x + 2, y: hammerer.y + 5 }, hand, 3);
-    arm(live, { x: hammerer.x - 2, y: hammerer.y + 5 }, { x: hammerer.x - 9, y: hammerer.y + 13 }, 2);
+    hammering(live, s, hammerer, head, arm);
+    combing(live, s);
   };
+}
+
+type DrawHead = (live: G, at: Vec, lean: number) => void;
+type DrawArm = (live: G, from: Vec, to: Vec, sag?: number) => void;
+
+/** Hammering out a dent: where the hammer lands on the hull, and how the handle lies and the hand is held then and when it is raised. */
+const DENT = on(66, -12);
+const HANDLE = 17;
+const DOWN = { turn: 0.38, angle: 0.93, reach: 11 };
+const RAISED = { turn: -2, angle: -1.05, reach: 15 };
+/** One blow, in seconds: up, a moment at the top, down fast, and a moment on the metal. */
+const BLOW = { up: 0.58, top: 0.1, down: 0.17, rest: 0.25 };
+const EACH = BLOW.up + BLOW.top + BLOW.down + BLOW.rest;
+
+/** A tentacle is wrapped round the handle, so arm and hammer swing together from the shoulder. A rest comes after every four blows. */
+function hammering(live: G, s: number, pup: Vec, head: DrawHead, arm: DrawArm) {
+  const t = s % (EACH * 4 + 1.6);
+  const now = t < EACH * 4 ? t % EACH : EACH;
+  const { InOut } = Phaser.Math.Easing.Sine;
+  const falling = Phaser.Math.Clamp((now - BLOW.up - BLOW.top) / BLOW.down, 0, 1);
+  const raised = falling ? 1 - falling ** 2 : InOut(Math.min(1, now / BLOW.up));
+  // The heavy end trails behind the hand on the way down, and lands with it
+  const trail = falling ? 1 - falling ** 3.4 : raised;
+  const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  const body = { x: pup.x + mix(1.2, -1, raised), y: pup.y + mix(1.2, -0.6, raised) };
+  const shoulder = { x: pup.x + 2.6, y: pup.y + 5.8 };
+  const angle = mix(DOWN.angle, RAISED.angle, raised);
+  const reach = mix(DOWN.reach, RAISED.reach, raised);
+  const turn = mix(DOWN.turn, RAISED.turn, trail);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const hand = { x: shoulder.x + Math.cos(angle) * reach, y: shoulder.y + Math.sin(angle) * reach };
+  /** A place on the hammer: along the handle from the hand, and across it toward the face that hits. */
+  const at = (along: number, across = 0) => ({ x: hand.x + cos * along - sin * across, y: hand.y + sin * along + cos * across });
+  const line = (width: number, color: number, p: Vec, q: Vec) => live.lineStyle(width, color).lineBetween(p.x, p.y, q.x, q.y);
+
+  head(live, body, mix(0.16, -0.14, raised));
+  line(2.8, SHAFT, at(-5), at(HANDLE));
+  line(6.4, STEEL.dark, at(HANDLE, -4.6), at(HANDLE, 4.6));
+  line(5, STEEL.light, at(HANDLE, -4), at(HANDLE, 4));
+  // One tentacle holds it, and the other steadies the pup on the hull
+  arm(live, { x: body.x - 2, y: body.y + 5 }, { x: pup.x - 9, y: pup.y + 13 }, 2);
+  arm(live, { x: body.x + 2.4, y: body.y + 5.4 }, hand, 3);
+  // Its end goes three times round the handle
+  for (const k of [-2.2, 0, 2.2]) {
+    const [p, q] = [{ x: hand.x + cos * k - sin * 2.1, y: hand.y + sin * k + cos * 2.1 }, { x: hand.x + cos * (k + 0.8) + sin * 2.1, y: hand.y + sin * (k + 0.8) - cos * 2.1 }];
+    line(1.9, COLORS.GLORP, p, q);
+    live.fillStyle(COLORS.GLORP).fillCircle(p.x, p.y, 0.95).fillCircle(q.x, q.y, 0.95);
+  }
+  // Sparks as it lands
+  const since = now - (EACH - BLOW.rest);
+  if (t < EACH * 4 && since >= 0 && since < 0.13) {
+    live.lineStyle(1.6, 0xffe27a, 1 - since / 0.15);
+    for (const a of [-2.7, -2.1, -0.9, -0.3]) live.lineBetween(DENT.x + Math.cos(a) * (6 + since * 40), DENT.y + Math.sin(a) * (4 + since * 30), DENT.x + Math.cos(a) * (10 + since * 70), DENT.y + Math.sin(a) * (7 + since * 50));
+  }
+}
+
+/** The dune behind the ship that is being combed: from where to where, the line in its middle, and how far off it is. */
+const COMBED = { left: 90, right: 218, y: 866, size: 0.31 };
+const COMB = { half: 40, tall: 27, slant: 7 };
+
+/** The strip that has been combed already. */
+function drawCombed(g: G) {
+  for (let i = 0; i < 7; i++) {
+    const down = (i / 6 - 0.5) * COMB.slant * 2;
+    const [from, to] = [COMBED.left - 62 + i * 5, COMBED.right + 58 - i * 6];
+    g.lineStyle(1, SAND_DARK, 0.6).lineBetween(from, COMBED.y + down, to, COMBED.y + down).lineStyle(0.8, 0xb8704f, 0.55).lineBetween(from, COMBED.y + down + 1.1, to, COMBED.y + down + 1.1);
+  }
+}
+
+/** Two of the crew comb the desert, with a comb as tall as they are between them. They go to and fro. */
+function combing(live: G, s: number) {
+  const { left, right, y, size } = COMBED;
+  const way = (s / 17) % 2;
+  const facing = way < 1 ? 1 : -1;
+  // It moves in tugs
+  const middle = left + (right - left) * (way < 1 ? way : 2 - way) + Math.sin(s * 4.4) * 0.9;
+  const lean = facing * 0.06 + Math.sin(s * 4.4) * 0.015;
+  /** A place on the comb: from -1 to 1 along it, and how far up. One end is nearer to us. */
+  const at = (along: number, up: number) => new Phaser.Math.Vector2(middle + along * COMB.half + up * lean, y + along * COMB.slant - up);
+
+  const carrier = (side: number) => {
+    const step = s * 4.4 + side;
+    const feet = y + side * COMB.slant + 1;
+    const pup = { x: middle + side * (COMB.half + 9) + facing * 1.5, y: feet - 12.4 - Math.abs(Math.sin(step)) * 0.8 };
+    live.fillStyle(SAND_DARK, 0.45).fillEllipse(pup.x, feet + 0.5, 19, 4);
+    drawTrunkUnder(live, pup, size, feet - pup.y - 2);
+    for (const [i, k] of [-1, 1, -0.5, 0.5, 0].entries()) {
+      const foot = { x: pup.x + k * 4.2 + Math.sin(step + i * 2.4) * 1.7, y: feet - Math.max(0, Math.cos(step + i * 2.4)) * 1.2 };
+      drawTentacle(live, { x: pup.x + k * 2.2, y: pup.y + 3.8 }, { x: pup.x + k * 4.2, y: pup.y + 8 }, foot, COLORS.GLORP, 2.2, 1.1);
+    }
+    live.save().translateCanvas(pup.x, pup.y).rotateCanvas(facing * 0.08 + Math.sin(step) * 0.03).scaleCanvas(size, size);
+    drawHead(live, null, false, "open", facing);
+    live.restore();
+    for (const up of [COMB.tall - 6, COMB.tall - 12]) {
+      const hand = at(side * 0.95, up);
+      drawTentacle(live, { x: pup.x - side * 1.4, y: pup.y + 4 }, { x: (pup.x + hand.x) / 2, y: Math.max(pup.y + 5, hand.y) + 3 }, hand, COLORS.GLORP, 2.6, 1.7);
+      live.fillStyle(COLORS.GLORP).fillCircle(hand.x, hand.y, 1.2);
+    }
+  };
+
+  carrier(-1);
+  // Teeth close together on one half and further apart on the other, a thick end on each side, and a back that curves
+  const [dark, light] = [0x211a30, 0x5b5278];
+  live.fillStyle(SAND_DARK, 0.45).fillPoints([at(-1, 0), at(1, 0), at(0.9, -5), at(-1.05, -4)], true);
+  for (let along = -0.88; along < 0.9; along += along < 0 ? 0.062 : 0.1) {
+    const [p, q] = [at(along, COMB.tall - 8), at(along, -1)];
+    live.lineStyle(along < 0 ? 1.1 : 1.9, dark).lineBetween(p.x, p.y, q.x, q.y);
+  }
+  for (const k of [-1, 1]) live.fillStyle(dark).fillPoints([at(k, COMB.tall - 5), at(k * 0.92, COMB.tall - 5), at(k * 0.94, -1), at(k * 0.98, -1)], true);
+  const back = Array.from({ length: 13 }, (_, i) => at(i / 6 - 1, COMB.tall - 3.5 + 4.5 * (1 - (i / 6 - 1) ** 2)));
+  live.fillStyle(dark).fillPoints([...back, at(1, COMB.tall - 9.5), at(-1, COMB.tall - 9.5)], true);
+  live.lineStyle(1.2, light).strokePoints(back);
+  carrier(1);
+  // Sand pushed up on the side it is going to
+  live.fillStyle(0xecc07c, 0.3);
+  for (let i = 0; i < 6; i++) {
+    const t = (s * 0.8 + i / 6) % 1;
+    const p = at(-0.8 + i * 0.32, 0);
+    live.fillCircle(p.x - facing * t * 9, p.y - Math.sin(t * Math.PI) * 4, 1 + t * 1.6);
+  }
 }
