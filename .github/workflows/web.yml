@@ -1,4 +1,4 @@
-# Puts one tagged version of the game on GitHub Pages.
+# Puts one tagged version of the game on GitHub Pages, with everything `npm run dev` has.
 # Run it with: gh workflow run web.yml -f version=v0.1.0
 name: Web
 on:
@@ -31,7 +31,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - run: npm run build:site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

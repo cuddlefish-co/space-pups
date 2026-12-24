@@ -11,7 +11,7 @@ import { sound } from "../view/sound.ts";
 import { bestStars, dust, load, totalStars } from "../view/storage.ts";
 import { dustLabel } from "../view/ItemCard.ts";
 import { PARTS, PART_IDS } from "../core/parts.ts";
-import { TESTING, anyLevel } from "../view/testing.ts";
+import { TOOLS, TESTING, anyLevel } from "../view/testing.ts";
 import { CRASH_WORLD, CREW_WORLD, DIVE_WORLD, OPENINGS, type WorldEntries, entries, foundParts, lockedBy, shipCrew, worlds } from "../view/library.ts";
 import { drawPart } from "../view/parts.ts";
 import { drawBackdrop, drawCard, look, useLook } from "../view/looks.ts";
@@ -173,7 +173,7 @@ export class MenuScene extends Phaser.Scene {
       this.add.zone(x, y, width, tall).setInteractive({ useHandCursor: true }).on("pointerup", () => this.open(world.id));
     });
     useLook();
-    if (import.meta.env.DEV) {
+    if (TOOLS) {
       button(this, WORLD.WIDTH / 2 - 192, 1068, 180, 48, "Level builder", () => this.scene.start("BuilderScene"));
       button(this, WORLD.WIDTH / 2 + 192, 1068, 180, 48, "Gallery", () => this.scene.start("GalleryScene"));
     }

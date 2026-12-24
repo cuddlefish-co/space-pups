@@ -20,13 +20,13 @@ quickShapes();
 // The game still works in plain lettering if the drippy kind won't load.
 Promise.allSettled([loadLettering(), keepProgress()]).then(async () => {
   const scenes = [MenuScene, GameScene, ShopScene, SettingsScene, StoryScene, ShipScene, DiveScene, ReturnScene, RepairScene, PausedScene];
-  // The level builder and the gallery are for making the game, so they are only there with `npm run dev`.
-  const tools = import.meta.env.DEV ? [(await import("./builder/BuilderScene.ts")).BuilderScene, (await import("./gallery/GalleryScene.ts")).GalleryScene] : [];
+  // The level builder and the gallery are for making the game, so they are only there with `npm run dev` and on the website.
+  const tools = import.meta.env.DEV || import.meta.env.MODE === "site" ? [(await import("./builder/BuilderScene.ts")).BuilderScene, (await import("./gallery/GalleryScene.ts")).GalleryScene] : [];
   // A reload goes straight back to the gallery, or to the level on the builder's table.
   const [builder, gallery] = tools;
   const first = location.hash === "#gallery" ? gallery : bench()?.open ? builder : undefined;
-  // Puzzles are being tried out, so only test versions have them.
-  const trials = import.meta.env.DEV || import.meta.env.MODE === "testing" ? [(await import("./scenes/PuzzleScene.ts")).PuzzleScene] : [];
+  // Puzzles are being tried out, so only test versions and the website have them.
+  const trials = import.meta.env.DEV || import.meta.env.MODE === "site" || import.meta.env.MODE === "testing" ? [(await import("./scenes/PuzzleScene.ts")).PuzzleScene] : [];
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     width: WORLD.WIDTH * RES,

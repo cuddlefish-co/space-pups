@@ -43,7 +43,8 @@ The landing trace, switched on and off in the kit (or with T), shows exactly whe
     npm test              # rules, level files and saving from the builder
     npm run check-levels  # proves every level can be won; run after editing levels
     node tools/check-levels.ts --upgraded  # the same with a spare helmet
-    npm run build         # static site in dist/, for players
+    npm run build         # static site in dist/, for players: what the App Store gets
+    npm run build:site    # everything npm run dev has, for the website
     npm run build:test    # the same with every level open, for testing
 
 - `src/core/`: rules, flight and levels, with no rendering. Tuning is in `rules.ts`.
@@ -74,14 +75,14 @@ The landing trace, switched on and off in the kit (or with T), shows exactly whe
 
 ## Making levels
 
-With `npm run dev` and in what `npm run build:test` makes, every act and level can be played without winning the ones before. "Play any level" in the settings switches that off, to see the game as players do. The website is made with `npm run build`, which has neither (`src/view/testing.ts`).
+With `npm run dev`, on the website and in what `npm run build:test` makes, every act and level can be played without winning the ones before. "Play any level" in the settings switches that off, to see the game as players do. `npm run build`, for the App Store, has neither (`src/view/testing.ts`). The website is made with `npm run build:site`, and has everything `npm run dev` has.
 
-The builder is for making the game, so it is there only with `npm run dev`, never in a build, the website or the iPhone app. Press Level builder under the list of worlds. Pick something to add and tap where it goes, drag things to move them, and drag the white dots to resize or aim them. Everything about the selected thing and the level itself is in the panel. Play it tries the level straight away, and "Can it be won?" has the computer look for a way to win and suggests how many helmets to give.
+The builder is for making the game, so it is there only with `npm run dev` and on the website, never in the iPhone app. Press Level builder under the list of worlds. Pick something to add and tap where it goes, drag things to move them, and drag the white dots to resize or aim them. Everything about the selected thing and the level itself is in the panel. Play it tries the level straight away, and "Can it be won?" has the computer look for a way to win and suggests how many helmets to give.
 
-The gallery is there only with `npm run dev` too: press Gallery under the list of worlds, or open http://localhost:5173/#gallery. It shows every kind of pup, animation, level piece, launcher, picture, sound and piece of music, and tapping one shows the code or the level JSON that uses it. New pups, moods, items, ship parts, level pieces, sounds, tracks and looks turn up by themselves; anything else is added in `src/gallery/exhibits.ts`. Animations the game no longer uses, such as the old celebration, are kept there for later.
+The gallery is there only with `npm run dev` and on the website too: press Gallery under the list of worlds, or open http://localhost:5173/#gallery. It shows every kind of pup, animation, level piece, launcher, picture, sound and piece of music, and tapping one shows the code or the level JSON that uses it. New pups, moods, items, ship parts, level pieces, sounds, tracks and looks turn up by themselves; anything else is added in `src/gallery/exhibits.ts`. Animations the game no longer uses, such as the old celebration, are kept there for later.
 
 - **Save** keeps a level in that browser, where it shows in the menu marked "mine". It never changes the game for anyone else.
-- **Save to project files** writes `levels/<world>/<level>.json` and puts the level in `levels/worlds.json`, so it is in the next build.
+- **Save to project files** writes `levels/<world>/<level>.json` and puts the level in `levels/worlds.json`, so it is in the next build. Only with `npm run dev`: on the website, levels are saved in the browser.
 - **JSON** copies a level out, or loads one that is pasted in.
 
 `levels/worlds.json` lists the worlds in order, each with its `id`, `name`, `look` and the order of its `levels`. A level is one file:
@@ -100,7 +101,7 @@ The gallery is there only with `npm run dev` too: press Gallery under the list o
 
 ## Puzzle tests
 
-An experiment with planning instead of aiming, behind "Puzzle tests" under the list of acts, with `npm run dev` and in what `npm run build:test` makes, never on the website. The levels are in `src/puzzle/puzzles.ts` and not in `levels/`, so no act, star or crew count includes them.
+An experiment with planning instead of aiming, behind "Puzzle tests" under the list of acts, with `npm run dev`, on the website and in what `npm run build:test` makes, never in the App Store version. The levels are in `src/puzzle/puzzles.ts` and not in `levels/`, so no act, star or crew count includes them.
 
 - A `pad` works while the right sort of pup sits on it, and moves every piece whose `slides` name its number. A sticky pup on a piece holds it still (`press` in `Round.ts`, `slide` in `Stage.ts`).
 - A shot that would miss becomes the closest one that lands (`src/core/assist.ts`), the path always shows, and Undo takes back any number of launches. There is no stardust, kit or stars.
