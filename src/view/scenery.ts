@@ -3,7 +3,8 @@ import type { Stage } from "../core/Stage.ts";
 import type { BlackHole, Magnet, Surface, Vec } from "../core/types.ts";
 import { FLIGHT, TIMING, WORLD, hangs, sidesOf } from "../core/rules.ts";
 import { goop } from "./goo.ts";
-import { drawSlides, markPiece } from "./pieces.ts";
+import { drawPulls, drawRails, drawSlides, lightDots, markPiece } from "./pieces.ts";
+import { drawLadder } from "./ladder.ts";
 import { look } from "./looks.ts";
 import { onScreen } from "./screen.ts";
 import { COLORS, label, starShape } from "./theme.ts";
@@ -25,16 +26,22 @@ export class Scenery {
   private streaks: Phaser.GameObjects.Rectangle[] = [];
   /** How hard each vine or rope was last shaken, fading away. */
   private shaken: number[] = [];
+  /** How many of the dots on each pad that goes by weight are lit, which takes a moment to catch up. */
+  private lit: number[] = [];
   private sides: Phaser.GameObjects.Graphics[][];
+  private base: Phaser.GameObjects.Graphics;
   private forecast: Phaser.GameObjects.Text | null = null;
 
-  constructor(scene: Phaser.Scene, stage: Stage) {
+  /** With `bare`, only what is in the level and not the world around it. */
+  constructor(scene: Phaser.Scene, stage: Stage, bare = false) {
     this.scene = scene;
     this.stage = stage;
     const { level } = stage;
     const g = scene.add.graphics().setDepth(1);
+    this.base = g;
     const { ground } = look();
-    if (ground) ground(g);
+    if (bare) g.setDepth(1);
+    else if (ground) ground(g);
     else {
       g.fillStyle(COLORS.GROUND).fillRect(-100, WORLD.GROUND_Y, WORLD.WIDTH + 200, 60);
       g.fillStyle(COLORS.SLIME).fillRect(-100, WORLD.GROUND_Y, WORLD.WIDTH + 200, 4);
@@ -44,17 +51,21 @@ export class Scenery {
     for (const h of level.holes ?? []) drawHole(scene, h);
     for (const m of level.magnets ?? []) drawMagnet(scene, m);
     for (const pair of level.wormholes ?? []) pair.forEach((at, i) => drawWormhole(scene, at, WORMHOLES[i]!));
+    if (level.ladder) drawLadder(g, level.ladder);
     const rng = new Phaser.Math.RandomDataGenerator([level.name]);
     this.surfaces = stage.surfaces.map((s) => {
       if (s.pull) drawPull(scene, s, 0xffa26b);
       if (s.move) drawTrack(g, s, level.surfaces[stage.surfaces.indexOf(s)]!);
       const own = scene.add.graphics({ x: s.x, y: s.y }).setDepth(1.1);
-      drawSurface(own, s, rng);
+      drawSurface(own, s, rng, level.puzzle && !s.bouncy);
       if (level.puzzle) markPiece(own, s, level);
       return own;
     });
-    if (level.puzzle) drawSlides(g, level);
-    this.sides = sidesOf(level).map((x, i) => drawCushions(scene, x, i ? -1 : 1));
+    if (level.puzzle) {
+      drawSlides(g, level);
+      drawRails(g, level);
+    }
+    this.sides = bare ? [] : sidesOf(level).map((x, i) => drawCushions(scene, x, i ? -1 : 1));
     this.live = scene.add.graphics().setDepth(5.5);
     this.addWind();
     this.update(0);
@@ -68,6 +79,11 @@ export class Scenery {
     return own;
   }
 
+  /** Take it all down again. Only for bare ones. */
+  destroy() {
+    for (const g of [this.base, this.live, ...this.surfaces]) g.destroy();
+  }
+
   update(time: number) {
     const { stage, live } = this;
     live.clear();
@@ -78,6 +94,12 @@ export class Scenery {
       if (this.shaken[i]) this.shaken[i] = this.shaken[i]! < 0.05 ? 0 : this.shaken[i]! * 0.95;
       const swing = (this.shaken[i] ?? 0) * Math.sin(time / 38) * 3.5;
       g.setPosition(s.x + shake + swing, s.y).setAlpha(s.gone || s.open ? 0.14 : 1);
+      if (s.pad?.by === "weight") {
+        const [was, now] = [this.lit[i] ?? 0, Math.min(s.load ?? 0, s.pad.need ?? 1)];
+        this.lit[i] = now > was ? Math.min(now, was + 0.05) : Math.max(now, was - 0.08);
+        lightDots(live, s, stage.level, this.lit[i]!, time);
+      }
+      for (const pull of stage.pulls(i)) drawPulls(live, s, pull, time);
       if (giving) {
         const w = (s.width ?? 100) * (s.timer! / TIMING.CRUMBLE);
         live.fillStyle(s.timer! < 180 ? 0xff8a5f : COLORS.STAR).fillRect(s.x - w / 2, s.y + 14, w, 4);
@@ -192,7 +214,7 @@ export class Scenery {
 }
 
 /** Draws a surface around 0,0 so it can move. */
-function drawSurface(g: Phaser.GameObjects.Graphics, s: Surface, rng: Phaser.Math.RandomDataGenerator) {
+function drawSurface(g: Phaser.GameObjects.Graphics, s: Surface, rng: Phaser.Math.RandomDataGenerator, soft = false) {
   if (s.type === "asteroid") {
     const r = s.radius ?? 40;
     g.fillStyle(s.pull ? COLORS.HEAVY : COLORS.ASTEROID).fillCircle(0, 0, r);
@@ -212,11 +234,13 @@ function drawSurface(g: Phaser.GameObjects.Graphics, s: Surface, rng: Phaser.Mat
     // The mat under the sling is drawn with it.
     return;
   }
+  if (s.stuck?.line) return drawHook(g, s, rng);
+  if (s.stuck) return drawGoo(g, s);
   if (hangs(s)) {
     drawHanging(g, s.type === "vine", top, h, rng);
     if (s.sticky) for (let y = top + 16; y < top + h - 6; y += 22) g.fillStyle(COLORS.GOO).fillEllipse(0, y, 13, 10).fillRoundedRect(-3, y, 6, rng.between(9, 16), 3);
   } else if (s.type === "wall") {
-    drawSpringy(g, w, h, s.door !== undefined);
+    drawSpringy(g, w, h, s.door !== undefined, soft);
   } else if (s.bridge) {
     g.fillStyle(0xb58a2a).fillRoundedRect(left, top, w, h, 5);
     g.fillStyle(0xffe27a).fillRoundedRect(left, top, w, 6, 3);
@@ -266,8 +290,43 @@ function drawSurface(g: Phaser.GameObjects.Graphics, s: Surface, rng: Phaser.Mat
   }
 }
 
-/** A wall is a trampoline on both sides: two pads with springs between them. */
-function drawSpringy(g: Phaser.GameObjects.Graphics, w: number, h: number, door: boolean) {
+/** Goo from the sling: a ledge on the side of something, a step on top of it, or a rope underneath. */
+function drawGoo(g: Phaser.GameObjects.Graphics, s: Surface) {
+  const [w, h] = [s.width ?? 44, s.height ?? 10];
+  const shine = (x: number, y: number, rx: number, ry: number) => g.fillStyle(0xffffff, 0.6).fillEllipse(x, y, rx, ry);
+  if (hangs(s)) {
+    // Splashed against what it hangs from, and thinner and thicker on the way down
+    g.fillStyle(COLORS.GOO_DARK).fillEllipse(0, -h / 2 + 2, 34, 11).fillRoundedRect(-4.5, -h / 2, 9, h, 4.5);
+    g.fillStyle(COLORS.GOO).fillEllipse(0, -h / 2 + 1, 31, 9).fillTriangle(-10, -h / 2 + 3, 10, -h / 2 + 3, 0, -h / 2 + 18).fillRoundedRect(-3.2, -h / 2, 6.4, h, 3.2);
+    for (const [at, r] of [[0.42, 4.6], [0.68, 4], [0.97, 6.2]] as const) g.fillCircle(0, -h / 2 + h * at, r);
+    shine(-8, -h / 2, 8, 2.6);
+    return shine(-2, h / 2 - 4, 2.4, 4);
+  }
+  const { side } = s.stuck!;
+  if (side) {
+    g.fillStyle(COLORS.GOO_DARK).fillEllipse((side * w) / 2, 3, 11, 35);
+    g.fillStyle(COLORS.GOO).fillEllipse((side * w) / 2, 2, 9, 31).fillTriangle((side * w) / 2, 17, (side * w) / 2, -2, -side * w * 0.2, 2);
+  }
+  goop(g, { x: -w / 2 + 2, y: h / 2 - 2, length: w - 4, color: COLORS.GOO, longest: 13, seed: 7, gap: 10 });
+  g.fillStyle(COLORS.GOO_DARK).fillRoundedRect(-w / 2, -h / 2, w, h, 5);
+  g.fillStyle(COLORS.GOO).fillRoundedRect(-w / 2, -h / 2, w, h - 2, 4);
+  shine(-side * 4, -h / 2 + 2.6, w * 0.5, 2.6);
+}
+
+/** A rope from the sling: a hook over the end of a ledge, and the rope down past it. */
+function drawHook(g: Phaser.GameObjects.Graphics, s: Surface, rng: Phaser.Math.RandomDataGenerator) {
+  const top = -(s.height ?? 100) / 2;
+  const { side } = s.stuck!;
+  drawHanging(g, false, top, s.height ?? 100, rng);
+  // From the ring, up and over the edge of the ledge
+  for (const [wide, color] of [[5.6, 0x596390], [3, 0xaab6d6]] as const) {
+    g.lineStyle(wide, color).beginPath().arc(side * 9, top + 1, 10, side > 0 ? Math.PI : 0, side > 0 ? Math.PI * 2.1 : -Math.PI * 1.1, side < 0).strokePath();
+    g.fillStyle(color).fillCircle(side * 18.5, top + 5, wide / 2);
+  }
+}
+
+/** A wall is a trampoline on both sides: two pads with springs between them. In puzzles the ones that goo and sticky pups hold on to are `soft`, and look it. */
+function drawSpringy(g: Phaser.GameObjects.Graphics, w: number, h: number, door: boolean, soft = false) {
   const upright = h > w;
   const [long, thick] = upright ? [h, w] : [w, h];
   const pad = Math.min(8, thick * 0.32);
@@ -282,11 +341,12 @@ function drawSpringy(g: Phaser.GameObjects.Graphics, w: number, h: number, door:
   g.lineStyle(2.4, door ? COLORS.STAR : SPRINGY.coil);
   const turns = Math.max(2, Math.round((long - 16) / 9));
   g.strokePoints(Array.from({ length: turns + 1 }, (_, i) => point(a + 8 + ((long - 16) * i) / turns, i % 2 ? near : far)));
+  const pads = door ? { dark: 0x9a7420, pad: COLORS.STAR, light: 0xfff0b0 } : soft ? { dark: 0x3d7f8a, pad: 0x7fd6dc, light: 0xd6fbff } : SPRINGY;
   for (const side of [-1, 1]) {
     const edge = side < 0 ? b : -b - pad;
-    box(door ? 0x9a7420 : SPRINGY.dark, a, edge, long, pad, pad / 2);
-    box(door ? COLORS.STAR : SPRINGY.pad, a, side < 0 ? edge : edge + 1.5, long, pad - 1.5, pad / 2 - 0.75);
-    box(door ? 0xfff0b0 : SPRINGY.light, a + 5, side < 0 ? edge + 1 : edge + pad - 3, long - 10, 2, 1);
+    box(pads.dark, a, edge, long, pad, pad / 2);
+    box(pads.pad, a, side < 0 ? edge : edge + 1.5, long, pad - 1.5, pad / 2 - 0.75);
+    box(pads.light, a + 5, side < 0 ? edge + 1 : edge + pad - 3, long - 10, 2, 1);
   }
 }
 

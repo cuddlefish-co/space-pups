@@ -1,0 +1,28 @@
+{
+  "name": "Hang in There",
+  "hint": "A pup that hangs can still reach for others.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 240, "y": 715, "crew": "heavy" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 240, "y": 745, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 665, "width": 54, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 372, "y": 668 },
+    { "x": 372, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 146, "y": 810 },
+    { "x": 239, "y": 671 },
+    { "x": 300, "y": 903 },
+    { "x": 300, "y": 851 },
+    { "x": 300, "y": 805 },
+    { "x": 300, "y": 759 },
+    { "x": 300, "y": 710 }
+  ]
+}

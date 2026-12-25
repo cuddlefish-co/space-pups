@@ -1,0 +1,38 @@
+{
+  "name": "All Hands",
+  "hint": "Open the way first, then get someone up there.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "specials": ["heavy", null, null],
+  "goals": [
+    { "x": 222, "y": 685 },
+    { "x": 277, "y": 643 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 222, "y": 715, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 277, "y": 673, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 280, "y": 805, "width": 76, "height": 10 },
+    { "type": "platform", "x": 280, "y": 735, "width": 56, "height": 10 },
+    { "type": "wall", "x": 259.5, "y": 747, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 300.5, "y": 747, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 674, "width": 8, "height": 28, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 723.5, "width": 8, "height": 47, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 682.5, "width": 8, "height": 45, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 732, "width": 8, "height": 30, "bouncy": true },
+    { "type": "wall", "x": 259, "y": 660, "width": 22, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 297, "y": 660, "width": 30, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 280, "y": 758, "width": 64, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": -66, "y": 0 }] },
+    { "type": "platform", "x": 168, "y": 825, "width": 70, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 340, "y": 716 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 410, "y": 802 },
+    { "x": 437, "y": 630 },
+    { "x": 177, "y": 569 }
+  ]
+}

@@ -55,6 +55,9 @@ export const hangs = (s: SurfaceDef) => s.type === "vine" || s.type === "rope";
 /** Whether a pup is this kind of special, by itself or thanks to an item. */
 export const has = (kind: PupKind, special: Special) => kind.special === special || kind.boost === special;
 
+/** Things that are launched like pups, but aren't: goo and ropes. */
+export const isThing = (kind: PupKind) => has(kind, "goo") || has(kind, "line");
+
 export const LAUNCH = {
   /** Pointing closer to the pup than this doesn't turn the sling. */
   NEAR: 60,
@@ -109,8 +112,6 @@ export const FLIGHT = {
   GLIDE_SPEED: 5,
   GLIDE_TURN: 0.06,
   GLIDE_TICKS: 900,
-  /** Steerable helmets: sideways push per tick. Much weaker than a parasail. */
-  HELMET_PUSH: 0.03,
 };
 
 /** Times in ticks, 60 to the second. */
@@ -123,3 +124,6 @@ export const TIMING = {
   /** How long a piece of a puzzle takes to slide into place. */
   SLIDE: 70,
 };
+
+/** Puzzles: how far from a piece on a rail a pup with a collar still moves it, and how many pixels it goes each tick. */
+export const MAGNET = { REACH: 110, SPEED: 1.5 };

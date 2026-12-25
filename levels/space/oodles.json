@@ -1,0 +1,57 @@
+{
+  "name": "Oodles",
+  "hint": "Everything pink is on your side.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "specials": ["baby"],
+  "goals": [
+    { "x": 275, "y": 892, "crew": "noodle" },
+    { "x": 315, "y": 690 },
+    { "x": 418, "y": 582, "crew": "noodle" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 335, "y": 922, "width": 56, "height": 10 },
+    { "type": "platform", "x": 327, "y": 764, "width": 56, "height": 10 },
+    { "type": "platform", "x": 434, "y": 652, "width": 56, "height": 10 },
+    { "type": "platform", "x": 275, "y": 922, "width": 30, "height": 10 },
+    { "type": "platform", "x": 315, "y": 720, "width": 30, "height": 10 },
+    { "type": "platform", "x": 418, "y": 612, "width": 30, "height": 10 },
+    { "type": "wall", "x": 119, "y": 591, "width": 16, "height": 84, "bouncy": true },
+    { "type": "wall", "x": 106, "y": 676, "width": 119, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 513, "y": 547, "width": 16, "height": 90, "bouncy": true },
+    { "type": "wall", "x": 185, "y": 769, "width": 95, "height": 16, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 392, "y": 608 },
+    { "x": 392, "y": 666 },
+    { "x": 369, "y": 730 },
+    { "x": 369, "y": 778 },
+    { "x": 377, "y": 888 },
+    { "x": 377, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 215, "y": 981 },
+    { "x": 327, "y": 872 },
+    { "x": 478, "y": 854 },
+    { "x": 117, "y": 867 },
+    { "x": 395, "y": 716 },
+    { "x": 95, "y": 717 },
+    { "x": 245, "y": 702 },
+    { "x": 119, "y": 781 },
+    { "x": 413, "y": 932 },
+    { "x": 359, "y": 652 },
+    { "x": 506, "y": 715 },
+    { "x": 243, "y": 933 },
+    { "x": 422, "y": 806 },
+    { "x": 361, "y": 785 },
+    { "x": 109, "y": 944 },
+    { "x": 165, "y": 833 },
+    { "x": 481, "y": 889 },
+    { "x": 514, "y": 852 },
+    { "x": 208, "y": 887 },
+    { "x": 393, "y": 646 },
+    { "x": 314, "y": 733 },
+    { "x": 178, "y": 746 }
+  ]
+}

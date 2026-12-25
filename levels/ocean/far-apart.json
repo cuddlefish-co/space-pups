@@ -1,0 +1,35 @@
+{
+  "name": "Far Apart",
+  "hint": "Who can wait outside, and who has to go in?",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["long", null],
+  "goals": [
+    { "x": 240, "y": 712 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 240, "y": 742, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 705, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 741, "width": 8, "height": 36, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 708.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 744.5, "width": 8, "height": 29, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 175, "y": 825, "width": 70, "height": 12, "pad": { "id": 1, "by": "weight", "need": 1 }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 420, "y": 730 },
+    { "x": 420, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 445, "y": 646 },
+    { "x": 428, "y": 604 },
+    { "x": 152, "y": 647 },
+    { "x": 310, "y": 910 },
+    { "x": 315, "y": 865 },
+    { "x": 321, "y": 815 }
+  ]
+}

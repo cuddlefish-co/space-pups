@@ -1,0 +1,58 @@
+{
+  "name": "Next Floor",
+  "hint": "The lift doesn't go all the way.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["heavy", null, null, null],
+  "goals": [
+    { "x": 160, "y": 636, "crew": "baby" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 250, "y": 670, "width": 76, "height": 10 },
+    { "type": "wall", "x": 224.5, "y": 613, "width": 97, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 322.5, "y": 613, "width": 75, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 180, "y": 624, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 180, "y": 665.5, "width": 8, "height": 45, "bouncy": true },
+    { "type": "wall", "x": 239, "y": 684, "width": 110, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 623.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 653, "width": 8, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 684, "width": 8, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 757, "width": 8, "height": 54, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -113 }] },
+    { "type": "platform", "x": 326, "y": 720, "width": 48, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -50 }] },
+    { "type": "wall", "x": 326, "y": 730, "width": 48, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -50 }] },
+    { "type": "platform", "x": 140, "y": 791, "width": 54, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 185, "y": 860, "width": 54, "height": 10 },
+    { "type": "platform", "x": 160, "y": 666, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 125, "y": 860, "width": 42, "height": 10 },
+    { "type": "wall", "x": 125, "y": 808, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 125, "y": 870, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 100, "y": 841, "width": 8, "height": 66, "bouncy": true },
+    { "type": "wall", "x": 150, "y": 814.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 150, "y": 856.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "platform", "x": 245, "y": 860, "width": 42, "height": 10 },
+    { "type": "wall", "x": 245, "y": 808, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 245, "y": 870, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 220, "y": 814.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 220, "y": 856.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 270, "y": 841, "width": 8, "height": 66, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 280, "y": 578 },
+    { "x": 486, "y": 610 },
+    { "x": 475, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 125, "y": 830 },
+    { "x": 245, "y": 830 },
+    { "x": 427, "y": 921 },
+    { "x": 480, "y": 851 },
+    { "x": 477, "y": 635 },
+    { "x": 364, "y": 909 },
+    { "x": 405, "y": 846 },
+    { "x": 120, "y": 601 },
+    { "x": 461, "y": 896 },
+    { "x": 386, "y": 757 }
+  ]
+}

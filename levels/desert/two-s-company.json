@@ -1,0 +1,34 @@
+{
+  "name": "Two's Company",
+  "hint": "The dots show how many pups the plate needs.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 270, "y": 702, "part": "seat" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 270, "y": 732, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 701.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 737.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 710.5, "width": 8, "height": 23, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 746.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 185, "y": 815, "width": 90, "height": 12, "pad": { "id": 1, "by": "weight", "need": 2 }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 392, "y": 736 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 227, "y": 748 },
+    { "x": 282, "y": 647 },
+    { "x": 280, "y": 599 },
+    { "x": 310, "y": 910 },
+    { "x": 315, "y": 865 },
+    { "x": 321, "y": 815 }
+  ]
+}

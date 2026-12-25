@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 import type { OutfitId } from "../core/shop.ts";
-import { type Eyes, coverEyes, drawHead, drawOutfit, drawTrunkUnder } from "./PupView.ts";
+import { HEAD, type Reach, drawFigure, drawReach, tall } from "./figure.ts";
+import { type Eyes, coverEyes, drawHead, drawOutfit, drawSweat } from "./PupView.ts";
 import { drawBajaMap, type Corners } from "./earth.ts";
 import { STEEL } from "./saucer.ts";
-import { drawTentacle, mix } from "./tentacle.ts";
+import { mix } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
 
 type G = Phaser.GameObjects.Graphics;
@@ -142,7 +143,7 @@ export interface BigShip {
 
 /** What the pilots wear, from the front, and their faces after a shock. */
 const PILOTS: ReadonlyArray<{ wearing: OutfitId; shocked: Eyes }> = [
-  { wearing: "vulpine", shocked: "wide" }, { wearing: "forge", shocked: "wide" }, { wearing: "db9000", shocked: "grimace" },
+  { wearing: "vulpine", shocked: "wide" }, { wearing: "forge", shocked: "wide" }, { wearing: "db9000", shocked: "teeth" },
 ];
 
 /** How much of the way back up each of them comes for a look over the edge after ducking, and who goes first. */
@@ -150,6 +151,9 @@ const PEEK = [{ up: 0.5, after: 0.35 }, { up: 0.62, after: 0 }, { up: 0.45, afte
 const smoothly = (t: number) => Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp(t, 0, 1));
 /** How low one of the pilots is: 0 is up in its seat, and 1 is out of sight. */
 const lowered = (duck: number, peek: number, i: number) => smoothly(duck) * (1 - PEEK[i]!.up * smoothly(peek * 1.7 - PEEK[i]!.after));
+
+/** How large the pilots are. */
+const PILOT = 0.25 / HEAD;
 
 /** The pilots in a row behind the window, each in a seat with a desk of controls in front. */
 function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach, press, peek, idle, map }: Required<BigShip>, red: number) {
@@ -181,17 +185,19 @@ function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach,
     const low = lowered(duck, peek, i);
     const beat = i * 2.1;
     const y = base - 13.5 + low * 7.5 + Math.sin(s * (alarm ? 9 : 1.8) + beat) * (alarm ? 0.6 : 0.3) * (1 - low);
-    drawTrunkUnder(g, { x, y }, 0.25);
-    // Most tentacles hang off the seat and two work the controls
-    for (const side of [-0.7, -0.2, 0.3, 0.8]) drawTentacle(g, { x: x + side * 2, y: y + 2.5 }, { x: x + side * 3.4 - 1, y: y + 7 }, { x: x + side * 3.6 - 1.6, y: y + 11.5 }, COLORS.GLORP, 1.9, 1);
+    // Two of its tentacles work the controls, or cover its eyes
+    const reaches: Reach[] = [];
     const eyes = i === 1 ? cover : 0;
     if (!idle && !eyes && !low) for (const k of i === 2 && reach ? [0] : [0, 1]) {
       const tap = Math.max(0, Math.sin(s * (alarm ? 9 : 3) + beat + k * 2.6)) * 1.6;
-      drawTentacle(g, { x: x - 1.5, y: y + 3 }, { x: x - 4.5, y: y + 6 - tap }, { x: x - 7.6 - k * 1.2, y: base - 7.4 - k * 1.6 - tap }, COLORS.GLORP, 1.7, 0.9);
+      reaches.push({ to: { x: x - 7.6 - k * 1.2, y: base - 7.4 - k * 1.6 - tap }, side: -1, bend: { x: x - 4.5, y: y + 6 - tap } });
     }
-    g.save().translateCanvas(x, y).scaleCanvas(0.25, 0.25);
-    drawHead(g, null, false, shock ? PILOTS[i]!.shocked : "open", -1);
+    const hiding = low > 0.7 || eyes > 0;
+    drawFigure(g, { middle: { x, y }, size: PILOT, feet: { x, y: y + tall(PILOT) }, reaches, away: hiding ? [1, 1] : i === 2 && reach ? [1, 0] : [0, 0] });
+    g.save().translateCanvas(x, y).scaleCanvas(PILOT * HEAD, PILOT * HEAD);
+    drawHead(g, null, false, shock ? PILOTS[i]!.shocked : "open", -1, COLORS.GLORP, { visor: PILOTS[i]!.wearing === "forge" });
     drawOutfit(g, PILOTS[i]!.wearing, 0, -1);
+    if (shock && PILOTS[i]!.shocked === "teeth") drawSweat(g, s);
     // Over the eyes, or higher up over the whole head
     if (low > 0.7) coverEyes(g.translateCanvas(0, -11), Phaser.Math.Clamp((low - 0.7) * 5, 0, 1), COLORS.GLORP);
     else if (eyes) coverEyes(g.translateCanvas(-4, -2.5), eyes, COLORS.GLORP);
@@ -214,7 +220,7 @@ function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach,
     const [x, y] = [-118, base - 13.5];
     const tip = { x: x - 5 + (bx + 0.6 - x + 5) * reach, y: y + 5 + (top - dome * 0.27 - 0.4 - 6 * (1 - press) - y - 5) * reach };
     // From low on the body, and round the side of its face
-    drawTentacle(g, { x: x - 1.5, y: y + 6.2 }, [{ x: x - 9, y: y + 7 }, { x: x - 10, y: tip.y - 4 * reach }], tip, COLORS.GLORP, 1.9, 1.1);
+    drawReach(g, { middle: { x, y }, size: PILOT }, { to: tip, side: -1, root: { x: -4.7, y: 19 }, bend: [{ x: x - 9, y: y + 7 }, { x: x - 10, y: tip.y - 4 * reach }] });
   }
   // Whatever of them is below the window is behind the hull
   g.fillStyle(STEEL.mid).fillRect(-188, WINDOW.bottom, 96, 24);

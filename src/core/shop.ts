@@ -27,10 +27,8 @@ export const ITEMS: Item[] = [
 export const item = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
 
 /** Lasting upgrades, unlocked by the total number of stars won. */
-export type PerkId = "trace" | "steer" | "lineup";
+export type PerkId = "lineup";
 export const PERKS: Array<{ id: PerkId; name: string; about: string; stars: number }> = [
-  { id: "trace", name: "Landing trace", about: "See landings after Act 1 too", stars: 10 },
-  { id: "steer", name: "Steerable helmets", about: "Nudge every pup left or right as it flies", stars: 18 },
   { id: "lineup", name: "Spare helmet", about: "One more helmet on every level", stars: 45 },
 ];
 export type OutfitId = "none" | "party" | "bow" | "vulpine" | "wool" | "db9000" | "crown" | "forge";
@@ -50,11 +48,14 @@ export const OUTFITS: Array<{ id: OutfitId; name: string; stars: number; price: 
 export const GIFT_AFTER = 3;
 export const GIFTS: ItemId[] = ["bridge", "revive", "hug", "rewind"];
 
-/** A level as it is with the player's lasting upgrades. */
-export function equip(level: LevelData, perks: { lineup: boolean; steer: boolean }): LevelData {
-  return {
-    ...level,
-    helmets: level.helmets + (perks.lineup ? 1 : 0),
-    steerable: perks.steer,
-  };
+/** Stardust for the first time a puzzle is solved, on top of what was picked up in it. */
+export const PUZZLE_DUST = 5;
+
+/** What a level's hint costs in stardust: as much as solving a puzzle brings in. */
+export const HINT_PRICE = 5;
+
+/** A level as it is with the player's lasting upgrades. They would spoil a puzzle. */
+export function equip(level: LevelData, perks: { lineup: boolean }): LevelData {
+  if (level.puzzle) return level;
+  return { ...level, helmets: level.helmets + (perks.lineup ? 1 : 0) };
 }

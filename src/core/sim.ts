@@ -1,9 +1,9 @@
 // Plays shots on a Round exactly as the game does, to work out whether levels can be won.
 import type { Round } from "./Round.ts";
 import { type Shot, startFlight, stepFlight } from "./flight.ts";
-import { DUST_REACH, parcelFor } from "./dust.ts";
+import { dustReach, parcelFor } from "./dust.ts";
 import { toSegment } from "./Stage.ts";
-import { LAUNCH } from "./rules.ts";
+import { LAUNCH, isThing } from "./rules.ts";
 
 /** Ticks from landing to the next launch, allowing for walking and aiming. */
 const TURN = 200;
@@ -34,13 +34,14 @@ export function fly(round: Round, shot: Shot) {
   const f = startFlight(round.level.launcher, shot, round.queue[0]);
   // What it passes on the way: numbers of specks, and -1 for the item
   const passed = new Set<number>();
+  const reach = dustReach(round.level);
   for (let ticks = 1; ; ticks++) {
     stage.tick();
     const was = { x: f.x, y: f.y };
     const e = stepFlight(f, stage);
     if (e?.type !== "warp") {
-      round.specks.forEach((s, i) => !round.dust.has(i) && !passed.has(i) && toSegment(s, was, f) < DUST_REACH && passed.add(i));
-      if (round.parcel && toSegment(round.parcel, was, f) < DUST_REACH) passed.add(-1);
+      round.specks.forEach((s, i) => !round.dust.has(i) && !passed.has(i) && toSegment(s, was, f) < reach && passed.add(i));
+      if (round.parcel && toSegment(round.parcel, was, f) < reach) passed.add(-1);
     }
     if (e?.type === "land") return { x: f.x, y: f.y, surface: e.surface, ticks, passed };
     if (e?.type === "miss") return { x: f.x, y: f.y, surface: null, ticks, passed };
@@ -60,7 +61,8 @@ export function play(round: Round, shot: Shot, wait = 0): Round {
   }
   r.advance(end.ticks);
   if (end.surface === null) r.miss();
-  else if (r.level.surfaces[end.surface]!.type === "home") r.rejoin(kind);
+  else if (r.surfaces[end.surface]!.type === "home") r.rejoin(kind);
+  else if (isThing(kind)) r.set(kind, end.x, end.y, end.surface);
   else r.land(end.x, end.y, end.surface, kind);
   // Launch on a quarter of the cycle, so flights can be reused between rounds.
   const quarter = cycle(r) / 4;

@@ -1,0 +1,31 @@
+{
+  "name": "Leg Up",
+  "hint": "Drag a pup up to where you want it. It needs a friend to stand on.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 222, "y": 685 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 222, "y": 715, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 280, "y": 805, "width": 76, "height": 10 },
+    { "type": "platform", "x": 280, "y": 735, "width": 56, "height": 10 },
+    { "type": "wall", "x": 280, "y": 660, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 259.5, "y": 747, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 300.5, "y": 747, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 674, "width": 8, "height": 28, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 723.5, "width": 8, "height": 47, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 682.5, "width": 8, "height": 45, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 732, "width": 8, "height": 30, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 340, "y": 716 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 305, "y": 905 },
+    { "x": 307, "y": 858 }
+  ]
+}

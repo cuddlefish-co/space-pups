@@ -1,0 +1,32 @@
+{
+  "name": "Over the Edge",
+  "hint": "Drag the pup sideways until it goes over the edge.",
+  "puzzle": true,
+  "helmets": 1,
+  "par": 1,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 222, "y": 726 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 222, "y": 756, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 695, "width": 72, "height": 10 },
+    { "type": "platform", "x": 282, "y": 770, "width": 56, "height": 10 },
+    { "type": "wall", "x": 261.5, "y": 705, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 302.5, "y": 705, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 282, "y": 782, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 250, "y": 716, "width": 8, "height": 22, "bouncy": true },
+    { "type": "wall", "x": 250, "y": 760.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 314, "y": 723, "width": 8, "height": 36, "bouncy": true },
+    { "type": "wall", "x": 314, "y": 767.5, "width": 8, "height": 29, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 338, "y": 752 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 362, "y": 723 },
+    { "x": 382, "y": 635 },
+    { "x": 303, "y": 578 }
+  ]
+}

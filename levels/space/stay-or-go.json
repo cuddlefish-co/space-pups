@@ -1,0 +1,59 @@
+{
+  "name": "Stay or Go",
+  "hint": "Two go down. Do two come back up?",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [75, 525],
+  "specials": ["heavy", null, null, null],
+  "goals": [
+    { "x": 258, "y": 598 },
+    { "x": 232, "y": 866 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 300, "y": 650, "width": 76, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": 100 }] },
+    { "type": "wall", "x": 300, "y": 660, "width": 76, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": 100 }] },
+    { "type": "wall", "x": 300, "y": 584, "width": 76, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": 100 }] },
+    { "type": "wall", "x": 254, "y": 729, "width": 8, "height": 122, "bouncy": true },
+    { "type": "wall", "x": 386, "y": 729, "width": 8, "height": 122, "bouncy": true },
+    { "type": "platform", "x": 356, "y": 890, "width": 50, "height": 10 },
+    { "type": "wall", "x": 333, "y": 812, "width": 26, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 378, "y": 812, "width": 28, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 324, "y": 836.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 324, "y": 885.5, "width": 8, "height": 29, "bouncy": true },
+    { "type": "wall", "x": 388, "y": 832.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 388, "y": 881.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 904, "width": 72, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 125, "y": 731, "width": 54, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 170, "y": 800, "width": 54, "height": 10 },
+    { "type": "platform", "x": 384, "y": 634, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 294, "y": 898, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 258, "y": 628, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 232, "y": 896, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 110, "y": 800, "width": 42, "height": 10 },
+    { "type": "wall", "x": 110, "y": 748, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 110, "y": 810, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 85, "y": 781, "width": 8, "height": 66, "bouncy": true },
+    { "type": "wall", "x": 135, "y": 754.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 135, "y": 796.5, "width": 8, "height": 35, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 404, "y": 624 },
+    { "x": 418, "y": 642 },
+    { "x": 418, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 384, "y": 604 },
+    { "x": 294, "y": 868 }
+  ],
+  "dust": [
+    { "x": 110, "y": 770 },
+    { "x": 406, "y": 922 },
+    { "x": 427, "y": 726 },
+    { "x": 493, "y": 572 },
+    { "x": 261, "y": 917 },
+    { "x": 220, "y": 831 },
+    { "x": 440, "y": 893 },
+    { "x": 481, "y": 791 }
+  ]
+}

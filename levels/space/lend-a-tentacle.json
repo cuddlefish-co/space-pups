@@ -1,0 +1,32 @@
+{
+  "name": "Lend a Tentacle",
+  "hint": "Drag a pup off its ledge and it hangs from its friend. The arrow lets it go.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 222, "y": 736 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 222, "y": 766, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 665, "width": 72, "height": 10 },
+    { "type": "platform", "x": 282, "y": 786, "width": 56, "height": 10 },
+    { "type": "wall", "x": 261.5, "y": 705, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 302.5, "y": 705, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 282, "y": 798, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 250, "y": 722, "width": 8, "height": 34, "bouncy": true },
+    { "type": "wall", "x": 250, "y": 774.5, "width": 8, "height": 47, "bouncy": true },
+    { "type": "wall", "x": 314, "y": 733.5, "width": 8, "height": 57, "bouncy": true },
+    { "type": "wall", "x": 314, "y": 786, "width": 8, "height": 24, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 342, "y": 778 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 173, "y": 661 },
+    { "x": 348, "y": 728 },
+    { "x": 373, "y": 596 }
+  ]
+}

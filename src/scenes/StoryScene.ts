@@ -4,7 +4,7 @@ import { PUP, WORLD } from "../core/rules.ts";
 import { Cutscene } from "./Cutscene.ts";
 import { PUP_SIZE, PupView, STAND } from "../view/PupView.ts";
 import { drawHulk } from "../view/crash.ts";
-import { CRASH_WORLD, worlds } from "../view/library.ts";
+import { CRASH_WORLD, shipParts, worlds } from "../view/library.ts";
 import { drawBackdrop, useLook } from "../view/looks.ts";
 import { drawFitted, drawPart } from "../view/parts.ts";
 import { drawGlobe, drawHeat, drawLookBack } from "../view/reentry.ts";
@@ -28,8 +28,8 @@ const TINY = SPOTS.length - 1;
 const HEAD_FIRST = [1, 3];
 /** The crew from the ship's side: where each stands, how it takes the news, and how large all of them are from there. */
 const CLOSE = 2.7;
-const FACES: ReadonlyArray<{ x: number; y: number; how: "grimace" | "hide" | "sad" }> = [
-  { x: 490, y: 905, how: "grimace" }, { x: 398, y: 765, how: "sad" }, { x: 300, y: 915, how: "hide" }, { x: 202, y: 765, how: "grimace" }, { x: 112, y: 905, how: "sad" },
+const FACES: ReadonlyArray<{ x: number; y: number; how: "teeth" | "hide" | "sad" }> = [
+  { x: 490, y: 905, how: "teeth" }, { x: 398, y: 765, how: "sad" }, { x: 300, y: 915, how: "hide" }, { x: 202, y: 765, how: "teeth" }, { x: 112, y: 905, how: "sad" },
 ];
 
 /** The start of the story, told without words: how the ship came down in Baja. RepairScene has the end. */
@@ -299,15 +299,16 @@ export class StoryScene extends Cutscene {
   private mission() {
     this.endControls();
     const [cx, cy] = [WIDTH / 2, 370];
+    const { all, of } = shipParts();
     const g = this.add.graphics();
     g.fillStyle(0x17103a, 0.94).fillRoundedRect(-250, -190, 500, 380, 22);
     g.lineStyle(3.5, 0xecc07c).strokeRoundedRect(-250, -190, 500, 380, 22);
-    const box = this.add.container(cx, cy, [g, label(this, 0, -150, `Find the ${PART_IDS.length} ship parts`, 34, "#ffe27a")]).setDepth(35);
+    const box = this.add.container(cx, cy, [g, label(this, 0, -150, `Find the ${all} ship parts`, 34, "#ffe27a")]).setDepth(35);
     PART_IDS.forEach((id, i) => {
       const at = { x: ((i % 5) - 2) * 92, y: i < 5 ? -76 : 18 };
       const icon = this.add.graphics(at);
       drawPart(icon, id);
-      box.add([icon, label(this, at.x, at.y + 34, PARTS[id].name, 12, "#ffe6cc", false)]);
+      box.add([icon, label(this, at.x, at.y + 34, of(id).all > 1 ? `${of(id).all} x ${PARTS[id].name}` : PARTS[id].name, 12, "#ffe6cc", false)]);
       this.tweens.add({ targets: icon, scale: { from: 0, to: 1 }, duration: 260, delay: 150 + i * 70, ease: "Back.out" });
     });
     box.add(button(this, 0, 130, 210, 58, this.first ? "Let's go!" : "Done", () => this.leave(), true));

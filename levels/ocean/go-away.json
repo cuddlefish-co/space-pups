@@ -1,0 +1,33 @@
+{
+  "name": "Go Away",
+  "hint": "Red pushes blue away. Which pup goes first?",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [0, 1],
+  "goals": [
+    { "x": 270, "y": 702 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 270, "y": 732, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 701.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 737.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 711, "width": 8, "height": 24, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 747, "width": 8, "height": 24, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "rail": { "color": 0, "x": 60, "y": 0 } },
+    { "type": "platform", "x": 274, "y": 825, "width": 44, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 388, "y": 740 },
+    { "x": 388, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 300, "y": 910 },
+    { "x": 300, "y": 860 },
+    { "x": 321, "y": 815 }
+  ]
+}

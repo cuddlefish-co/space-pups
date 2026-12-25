@@ -1,0 +1,55 @@
+{
+  "name": "Last Job",
+  "hint": "The heavy pup isn't done when the scale goes down.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [90, 510],
+  "specials": ["heavy", null, null, null, null],
+  "goals": [
+    { "x": 180, "y": 690, "crew": "long" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 300, "y": 730, "width": 50, "height": 10 },
+    { "type": "platform", "x": 362, "y": 730, "width": 50, "height": 10 },
+    { "type": "wall", "x": 331, "y": 673, "width": 134, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 268, "y": 686.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 268, "y": 722.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 686.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 722.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 689.5, "width": 8, "height": 21, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 725.5, "width": 8, "height": 27, "bouncy": true },
+    { "type": "platform", "x": 236, "y": 730, "width": 56, "height": 10 },
+    { "type": "wall", "x": 238, "y": 673, "width": 68, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 204, "y": 684, "width": 8, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 204, "y": 724.5, "width": 8, "height": 47, "bouncy": true },
+    { "type": "wall", "x": 213.5, "y": 744, "width": 27, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 258.5, "y": 744, "width": 27, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 750, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": -62, "y": 0 }] },
+    { "type": "wall", "x": 424, "y": 806, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": -124, "y": -56 }] },
+    { "type": "platform", "x": 212, "y": 802, "width": 100, "height": 10, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 122, "y": 733, "width": 50, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 454, "y": 802, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 430, "y": 744, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 180, "y": 720, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 440, "y": 832 },
+    { "x": 440, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 454, "y": 772 },
+    { "x": 430, "y": 714 }
+  ],
+  "dust": [
+    { "x": 165, "y": 917 },
+    { "x": 300, "y": 769 },
+    { "x": 126, "y": 668 },
+    { "x": 168, "y": 916 },
+    { "x": 135, "y": 832 },
+    { "x": 298, "y": 897 },
+    { "x": 297, "y": 799 },
+    { "x": 322, "y": 878 },
+    { "x": 338, "y": 793 }
+  ]
+}

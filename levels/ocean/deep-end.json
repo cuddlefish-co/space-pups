@@ -1,0 +1,38 @@
+{
+  "name": "Deep End",
+  "hint": "Three pups, three jobs.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [1],
+  "specials": ["sticky", null, "long"],
+  "goals": [
+    { "x": 216, "y": 690 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 216, "y": 720, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 702.5, "width": 8, "height": 7, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 738.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 708.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 744.5, "width": 8, "height": 29, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "rail": { "color": 0, "x": -64, "y": 0 } },
+    { "type": "platform", "x": 268, "y": 735, "width": 44, "height": 12, "ice": true },
+    { "type": "platform", "x": 390, "y": 815, "width": 40, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 420, "y": 730 },
+    { "x": 439, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 327, "y": 907 },
+    { "x": 341, "y": 857 },
+    { "x": 354, "y": 813 },
+    { "x": 451, "y": 686 },
+    { "x": 432, "y": 638 },
+    { "x": 408, "y": 579 }
+  ]
+}

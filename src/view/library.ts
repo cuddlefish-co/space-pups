@@ -1,9 +1,9 @@
 import { WORLDS } from "../core/levels.ts";
 import { jobOf } from "../core/pupTypes.ts";
-import { PART_IDS, type PartId } from "../core/parts.ts";
+import type { PartId } from "../core/parts.ts";
 import { type LevelFile, levelProblem, modernise } from "../core/levelFile.ts";
 import { bestStars, load, played, save } from "./storage.ts";
-import { anyLevel } from "./testing.ts";
+import { devMode } from "./testing.ts";
 
 /** A level as the menu and the builder see it. */
 export interface Entry {
@@ -59,7 +59,7 @@ const OPEN_AFTER = 2 / 3;
  * and one with no levels yet is passed over. A world someone has already played stays open.
  */
 export function lockedBy(all: WorldEntries[], id: string): { world: WorldEntries; more: number } | null {
-  if (anyLevel()) return null;
+  if (devMode()) return null;
   const at = all.findIndex((w) => w.id === id);
   const before = all.slice(0, at).reverse().find((w) => w.entries.length);
   if (!before || all[at]!.entries.some(({ file }) => played(file.name))) return null;
@@ -118,10 +118,13 @@ export function shipCrew() {
 }
 /** Pieces of the ship the player has brought back. */
 export const foundParts = () => new Set(load<PartId[]>("parts", []));
-/** Keep some pieces. Says whether that was the last of them. */
-export function keepParts(ids: PartId[]): boolean {
-  const had = foundParts();
-  const all = new Set([...had, ...ids]);
-  save("parts", [...all]);
-  return had.size < PART_IDS.length && all.size >= PART_IDS.length;
+/** Every piece there is to find, most of them more than once, found once their level is won. */
+export function shipParts() {
+  const out = (worlds().find(({ id }) => id === CRASH_WORLD)?.entries ?? []).flatMap(({ file }) => file.goals.flatMap(({ part }) => (part ? [{ part, is: bestStars(file.name) > 0 }] : [])));
+  const count = (list: typeof out) => ({ found: list.filter(({ is }) => is).length, all: list.length });
+  return { ...count(out), of: (id: PartId) => count(out.filter(({ part }) => part === id)) };
+}
+/** Remember some pieces, so that they show on the ship. */
+export function keepParts(ids: PartId[]) {
+  save("parts", [...new Set([...foundParts(), ...ids])]);
 }

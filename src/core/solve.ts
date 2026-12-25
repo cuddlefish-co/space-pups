@@ -1,3 +1,7 @@
+import { type MoveKind, fall, moveTo, over } from "./moves.ts";
+import { assist } from "./assist.ts";
+import { speedOf } from "./flight.ts";
+import { typeOf } from "./pupTypes.ts";
 import type { LevelData } from "./types.ts";
 import { Round } from "./Round.ts";
 import { type Option, errands, options, play, score } from "./sim.ts";
@@ -123,3 +127,31 @@ export function* checking(level: LevelData): Generator<void, { best: number | nu
 
 /** A whole game, launch by launch. */
 export const replay = (level: LevelData, way: Option[]): Round => way.reduce((r, { shot, wait }) => play(r, shot, wait), new Round(level));
+
+/** One step of a way to solve a puzzle: a pup of this type, the angle it goes and how far to pull. */
+export type Launch = [type: string, angle: number, pull: number];
+/** Or the pup with this id gets to a surface, near this x. Off the side of its own ledge there is only a side to say, and without either, the arrow under it is pressed. `walk` is only along what it sits on. */
+export type Go = { id: number; to?: number; x?: number; side?: number; how: MoveKind | "walk" };
+
+/** Does all this in a puzzle as a player would, with the help puzzles give. */
+export function follow(round: Round, way: Array<Launch | Go>): Round {
+  return way.reduce((r, step) => {
+    const ready = r.clone();
+    if (Array.isArray(step)) {
+      const [type, angle, pull] = step;
+      ready.pick(ready.queue.findIndex((kind) => typeOf(kind, r.level).id === type));
+      return play(ready, assist(ready.stage, { angle, speed: speedOf(pull) }, ready.queue[0]!));
+    }
+    const { id, to, x, side, how } = step;
+    if (how === "walk") {
+      ready.drag(id, { x: x!, y: 0 });
+      ready.drop();
+    } else {
+      const move = side ? over(ready, id, side) : to === undefined ? fall(ready, id) : moveTo(ready, id, to, x!);
+      if (move?.kind !== how || move.problem) throw new Error(`${r.level.name}: pup ${id} can't ${how}${move ? `: ${move.problem ?? move.kind}` : ""}`);
+      ready.go(id, move);
+    }
+    ready.advance(200);
+    return ready;
+  }, round);
+}

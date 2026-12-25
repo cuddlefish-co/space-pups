@@ -1,61 +1,46 @@
 import { COLORS } from "./theme.ts";
 import { drawHelmet } from "./helmet.ts";
-import { STAND, coverEyes, drawHead, drawTrunkUnder } from "./PupView.ts";
+import { type Figure, HEAD, type Reach, drawFigure, drawReach, tall } from "./figure.ts";
+import { STAND, drawDummy, drawHead, drawSweat } from "./PupView.ts";
 import { LIGHTS, STEEL, drawCabin, drawGlass, drawHull } from "./saucer.ts";
 import { type G, type P, at, glow, line, poly } from "./sea.ts";
-import { drawTentacle } from "./tentacle.ts";
 
-const { sin, cos, PI, abs, min } = Math;
+const { sin, cos, PI } = Math;
 
 // The crew of the saucer and the saucer itself, drawn by the clock for the dive
 
 /** The face every pup has, and what it does when things go wrong: a drop of sweat, gritted teeth, a gasp, or eyes screwed shut. */
 export type Face = "open" | "back" | "drip" | "teeth" | "gasp" | "brace";
-export function drawFace(g: G, face: Face, facing: number, t: number) {
-  drawHead(g, null, false, face === "back" ? "back" : face === "brace" ? "none" : "open", facing);
-  if (face === "back") return;
-  g.save().translateCanvas(facing * 3.6, 0);
-  if (face === "brace") for (const s of [-1, 1]) line(g, 1.9, 0x10240f, [[s * 11.6, -3.6], [s * 5, -0.4], [s * 11.2, 2.4]]);
-  else for (const s of [-1, 1]) g.fillStyle(0xffffff, 0.95).fillCircle(s * 6.7 + 0.4, -0.3, 0.65);
-  if (face === "teeth" || face === "brace") {
-    g.fillStyle(0x2f3a1c).fillRoundedRect(-6.8, 7, 13.6, 5.4, 2.2).fillStyle(0xffffff).fillRoundedRect(-5.9, 7.9, 11.8, 3.6, 1.3).lineStyle(0.8, 0x4a4a4a).lineBetween(-5.9, 9.7, 5.9, 9.7);
-    for (const x of [-3, 0, 3]) g.lineBetween(x, 7.9, x, 11.5);
-  }
-  if (face === "gasp") g.fillStyle(0x2f4a24).fillEllipse(0, 9.6, 7.4, 6.4);
-  g.restore();
-  if (face === "drip" || face === "teeth") {
-    // One drop runs down the side of the head, and then the next
-    const k = (t * 0.45) % 1, y = -11 + k * 15;
-    g.fillStyle(0xdff6ff, min(1, (1 - k) * 4)).fillCircle(-12.6 - k * 1.5, y, 2.3).fillTriangle(-14.7 - k * 1.5, y - 0.9, -10.5 - k * 1.5, y - 0.9, -12.6 - k * 1.5, y - 5.4);
-  }
+export function drawFace(g: G, face: Face, facing: number, t: number, baby = false) {
+  drawHead(g, null, false, face === "drip" ? "open" : face, facing, COLORS.GLORP, { baby });
+  if (face === "drip" || face === "teeth") drawSweat(g, t);
 }
 
-export interface Pose { x: number; feet: number; size: number; eyes?: Face; /** Seconds, for whatever moves on its face. */ t?: number; /** How far the head is thrown back. */ tip?: number; /** Reaching for a place on the screen. */ hold?: P; facing?: number; lean?: number; helmet?: boolean; arms?: "up" | "cover" | "point" | "press" | "hail"; side?: number; baby?: boolean; up?: number; walk?: number; aim?: number; hang?: boolean; tone?: number }
+export interface Pose { x: number; feet: number; size: number; eyes?: Face; /** Seconds, for whatever moves on its face. */ t?: number; /** How far the head is thrown back. */ tip?: number; /** Reaching for a place on the screen. */ hold?: P; /** Tentacles that are busy, and how many more on each side are drawn elsewhere. */ reaches?: readonly Reach[]; away?: Figure["away"]; facing?: number; lean?: number; helmet?: boolean; arms?: "up" | "press" | "hail"; side?: number; baby?: boolean; up?: number; walk?: number; hang?: boolean; tone?: number }
 
-export function pup(g: G, { x, feet, size: s0, eyes = "open", facing = 0, lean = 0, helmet = false, arms, side = 1, baby = false, up = 1, walk = 0, aim = -0.6, hang = false, tone = 0, t = 0, tip = 0, hold }: Pose) {
-  const size = s0 * (baby ? 0.74 : 1), scale = size * 0.78, color = COLORS.PUPS[tone % 4]!;
-  const c = { x: x + lean * 20 * size, y: feet - STAND * size };
-  drawTrunkUnder(g, c, scale);
-  [-1, 1, -0.6, 0.6, -0.2, 0.2].forEach((k, i) => {
-    const root = { x: c.x + k * 6 * size, y: c.y + (10 - abs(k) * 2) * size };
-    const step = walk ? sin(walk + i * 2.1) * 4 * size : 0;
-    const foot = hang ? { x: c.x + k * 12 * size + sin(walk + i) * 5 * size, y: feet + 2 * size + cos(walk + i * 1.7) * 3 * size } : { x: x + k * 10 * size + step, y: feet };
-    drawTentacle(g, root, { x: (root.x + foot.x) / 2 + k * 4 * size, y: (root.y + foot.y) / 2 }, foot, color, 5.4 * size, 2.4 * size, false, COLORS.GLORP);
+/** The middle of its head, and how large it is next to a pup of size 1. */
+export const headOf = ({ x, feet, size, baby, lean = 0 }: Pick<Pose, "x" | "feet" | "size" | "baby" | "lean">) => {
+  const k = size * (baby ? 0.74 : 1);
+  return { x: x + lean * 20 * k, y: feet - STAND * k, k };
+};
+
+export function pup(g: G, { x, feet, size: s0, eyes = "open", facing = 0, lean = 0, helmet = false, arms, side = 1, baby = false, up = 1, walk = 0, hang = false, tone = 0, t = 0, tip = 0, hold, reaches = [], away }: Pose) {
+  const { k: size, ...c } = headOf({ x, feet, size: s0, baby, lean }), turn = lean * 0.5 + tip;
+  const busy: Reach[] = [...reaches];
+  // From under the collar of the helmet, both on the side of what they hold
+  if (hold) for (const k of [-1, 1]) busy.push({ to: { x: hold[0], y: hold[1] + k * 3 }, side: hold[0] < c.x ? -1 : 1, root: { x: k * 3, y: 12 }, bend: { x: (c.x + hold[0]) / 2, y: (c.y + hold[1]) / 2 + (12 + k * 5) * size } });
+  // Flat against the glass
+  if (arms === "press") for (const k of [-1, 1]) busy.push({ to: { x: c.x + k * 20 * size, y: c.y + size }, side: k, bend: { x: c.x + k * 19 * size, y: c.y + 14 * size }, tip: 2.4 });
+  drawFigure(g, {
+    middle: c, size, turn, reaches: busy, away, tips: COLORS.PUPS[tone % 4]!, feet: { x, y: feet }, afloat: hang,
+    stir: hang ? (i) => sin(walk + i) * 5 : walk ? (i) => sin(walk + i * 2.1) * 4 : undefined,
+    ...(arms === "up" && { up, sway: sin(walk) * 2 }), ...(arms === "hail" && { up: 1, side, sway: sin(walk * 1.6) * 6 }), out: helmet ? 6 : 0,
   });
-  g.save().translateCanvas(c.x, c.y).rotateCanvas(lean * 0.5 + tip).scaleCanvas(scale, scale);
-  drawFace(g, eyes, facing, t);
-  if (baby) {
-    g.fillStyle(0xff9ec4).fillEllipse(facing * 3.6, 9, 13, 8).fillStyle(0xffffff, 0.55).fillEllipse(-2.5 + facing * 3.6, 7.4, 4.5, 1.8).lineStyle(2, 0x7fd4ff).strokeCircle(facing * 3.6, 13, 4);
-    drawTentacle(g, { x: 0, y: -15 }, { x: 6, y: -24 }, { x: -3, y: -22 }, color, 3.4, 1.6);
-  }
-  if (arms === "cover") coverEyes(g, up, color);
-  if (arms === "up") for (const s of [-1, 1]) drawTentacle(g, { x: s * 6, y: 14 }, { x: s * 34, y: 6 }, { x: s * (27 + sin(walk) * 2), y: 14 - up * 40 }, color, 6.5, 3, false, COLORS.GLORP);
-  if (arms === "hail") drawTentacle(g, { x: side * 6, y: 14 }, { x: side * 34, y: 8 }, { x: side * (29 + sin(walk * 1.6) * 7), y: -26 }, color, 6.5, 3, false, COLORS.GLORP);
-  if (arms === "press") for (const s of [-1, 1]) drawTentacle(g, { x: s * 6, y: 14 }, { x: s * 24, y: 18 }, { x: s * 26, y: 1 }, color, 6.5, 6.5, false, COLORS.GLORP);
-  if (arms === "point") drawTentacle(g, { x: side * 6, y: 14 }, { x: side * 20, y: 16 }, { x: side * (6 + cos(aim) * 34), y: 12 + sin(aim) * 34 }, color, 6.5, 3, false, COLORS.GLORP);
+  g.save().translateCanvas(c.x, c.y).rotateCanvas(turn).scaleCanvas(size * HEAD, size * HEAD);
+  drawFace(g, eyes, facing, t, baby);
+  if (baby && eyes !== "back") drawDummy(g, facing * 3.6);
   if (helmet) drawHelmet(g, 0, -4, 26.5);
   g.restore();
-  if (hold) for (const k of [-1, 1]) drawTentacle(g, { x: c.x + k * 3 * size, y: c.y + 9 * size }, { x: (c.x + hold[0]) / 2, y: (c.y + hold[1]) / 2 + (12 + k * 5) * size }, { x: hold[0], y: hold[1] + k * 3 }, color, 5 * size, 3 * size, false, COLORS.GLORP);
 }
 
 export interface Ship {
@@ -76,11 +61,13 @@ export function saucer(g: G, t: number, { faces = ["open", "open", "open"], look
     const eyes = faces[i];
     if (!eyes) return;
     const y = y0! + (still ? 0 : sin(t * 1.8 + beat!) * 0.7) + duck * 3.4;
-    drawTrunkUnder(g, { x: x!, y }, 0.37);
+    const crew = { middle: { x: x!, y }, size: 0.37 / HEAD, tips: COLORS.PUPS[i]! };
+    drawFigure(g, { ...crew, feet: { x: x!, y: y + tall(crew.size) }, away: duck ? [1, 1] : [0, 0] });
     g.save().translateCanvas(x!, y).rotateCanvas(still ? 0 : sin(t * 0.9 + beat!) * 0.06).scaleCanvas(0.37, 0.37);
     drawFace(g, eyes, look, t + i * 0.7);
-    if (duck) for (const s of [-1, 1]) drawTentacle(g, { x: s * 8, y: 15 }, { x: s * 29, y: 8 - duck * 12 }, { x: s * (26 - duck * 21), y: 8 - duck * 27 }, COLORS.PUPS[i]!, 7.5, 5, true, COLORS.GLORP);
     g.restore();
+    // Over its head
+    if (duck) for (const s of [-1, 1]) drawReach(g, crew, { to: { x: x! + s * (26 - duck * 21) * 0.37, y: y + (8 - duck * 27) * 0.37 }, side: s, bend: { x: x! + s * 29 * 0.37, y: y + (8 - duck * 12) * 0.37 }, tip: 1.9 });
   });
   drawGlass(g, 0.12);
   drawHull(g);

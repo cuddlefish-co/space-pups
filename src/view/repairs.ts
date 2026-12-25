@@ -1,9 +1,8 @@
 import Phaser from "phaser";
-import { type Pose, pup } from "./diver.ts";
-import { STAND } from "./PupView.ts";
+import { type Pose, headOf, pup } from "./diver.ts";
+import { type Reach, drawReach } from "./figure.ts";
 import { STEEL } from "./saucer.ts";
 import { drawTentacle, mix } from "./tentacle.ts";
-import { COLORS } from "./theme.ts";
 import type { Vec } from "../core/types.ts";
 
 type G = Phaser.GameObjects.Graphics;
@@ -96,7 +95,7 @@ export function drawDesert(g: G, hour: number, time: number, heat: number, sun: 
 /** How big the crew is here. */
 export const CREW = 1;
 /** How long from one wipe of the brow to the next, in seconds, and when in that time the wipe comes and the goo is flicked off. */
-const SWEAT = { every: 5.4, wipe: 3.5, flick: 4.25, gone: 4.85 };
+export const SWEAT = { every: 5.4, wipe: 3.5, flick: 4.25, gone: 4.85 };
 
 export interface Worker extends Pose {
   job: "none" | "carry" | "heave" | "wrench" | "weld" | "hammer" | "wires" | "toss" | "pull" | "fan";
@@ -105,16 +104,15 @@ export interface Worker extends Pose {
   walking: boolean;
 }
 
-/** The middle of its head. */
-const headOf = ({ x, feet, size, baby, lean = 0 }: Worker): Vec & { k: number } => {
-  const k = size * (baby ? 0.74 : 1);
-  return { x: x + lean * 20 * k, y: feet - STAND * k, k };
-};
+/** Whether one of the crew has both tentacles up, and so none to spare for its brow. */
+export const handsFull = ({ job }: Worker) => job === "carry" || job === "heave" || job === "toss";
+/** Where in the time between two wipes the last moment before one is. */
+export const BEFORE_WIPE = SWEAT.wipe - 0.31;
 
-function reach(g: G, w: Worker, side: number, to: Vec, sag = 9) {
+/** A tentacle on its way to something, for `pup`. */
+function reach(w: Worker, side: number, to: Vec, sag = 9): Reach {
   const { x, y, k } = headOf(w);
-  const from = { x: x + side * 5 * k, y: y + 10 * k };
-  drawTentacle(g, from, { x: (from.x + to.x) / 2 + side * 5 * k, y: (from.y + to.y) / 2 + sag * k }, to, COLORS.GLORP, 6 * k, 3.6 * k);
+  return { to, side, bend: { x: (x + side * 5 * k + to.x) / 2 + side * 5 * k, y: (y + 10 * k + to.y) / 2 + sag * k } };
 }
 
 /** Goo runs down a hot face until a tentacle wipes it off and flicks it away. */
@@ -141,8 +139,7 @@ function drawSweat(g: G, w: Worker, ground: number) {
     // The tentacle comes up, crosses the brow, and goes down again
     const up = clamp((now - SWEAT.wipe + 0.3) / 0.3) * clamp((SWEAT.flick + 0.3 - now) / 0.3);
     const hand = { x: x + across * k, y: y + (16 - 24 * up) * k };
-    // With a darker edge, so it stands out from the face behind it
-    for (const [color, more] of [[COLORS.GLORP_DARK, 2.4], [COLORS.GLORP, 0]] as const) drawTentacle(g, { x: x + 6 * k, y: y + 14 * k }, [{ x: x + 34 * k, y: y + 12 * k }, { x: x + 26 * k + across * 0.3 * k, y: y + (6 - 16 * up) * k }], hand, color, (7 + more) * k, (4.6 + more) * k);
+    drawReach(g, { middle: { x, y }, size }, { to: hand, side: 1, bend: [{ x: x + 34 * k, y: y + 12 * k }, { x: x + 26 * k + across * 0.3 * k, y: y + (6 - 16 * up) * k }], tip: 1.8 });
     if (wiping > 0.15 && now < SWEAT.flick) goo((hand.x - x) / k - 3, (hand.y - y) / k - 1, 1.4 + wiping * 2.4);
   }
   // A blob flies off and lands in the sand
@@ -169,7 +166,8 @@ export function drawWorker(g: G, w: Worker, at: Vec | undefined, time: number, g
   const busy = wiping ? 0 : 1;
   const nod = w.job === "hammer" ? 0 : sin(s * 2.4) * 0.03 * busy;
   const strain = w.job === "heave" || w.job === "pull";
-  pup(g, { ...w, facing: wiping ? 0 : facing, eyes: strain ? "teeth" : (w.eyes ?? "open"), walk: w.walking ? s * 11 : 0, tip: nod, t: s, ...(w.job === "carry" || w.job === "heave" || w.job === "toss" ? { arms: "up" as const, up: w.job === "toss" ? 1 : 0.8 + 0.1 * sin(s * 9) } : {}) });
+  /** What its tentacles are on. They hold tools in front of them, so those come first. */
+  const reaches: Reach[] = [];
   const h = headOf(w);
   if (at) {
     const away = h.x < at.x ? -1 : 1;
@@ -181,14 +179,14 @@ export function drawWorker(g: G, w: Worker, at: Vec | undefined, time: number, g
       line(g, 5, STEEL.dark, at, grip);
       line(g, 3.4, STEEL.light, at, grip);
       g.lineStyle(4, STEEL.light).strokeCircle(at.x, at.y, 5.4);
-      reach(g, w, toward, grip);
-      if (!wiping) reach(g, w, away, { x: grip.x, y: grip.y + 6 });
+      reaches.push(reach(w, toward, grip));
+      if (!wiping) reaches.push(reach(w, away, { x: grip.x, y: grip.y + 6 }));
     }
     if (w.job === "weld") {
       const back = { x: at.x + (h.x - at.x) * 0.6, y: at.y + (h.y + 14 - at.y) * 0.7 };
       line(g, 5.4, 0x4fb8a8, { x: (at.x + back.x) / 2, y: (at.y + back.y) / 2 }, back);
       line(g, 3, 0xd9a441, at, back);
-      reach(g, w, toward, back);
+      reaches.push(reach(w, toward, back));
       if (!wiping && s % 4 < 3) {
         g.fillStyle(0xbfeaff, 0.3 + 0.12 * sin(s * 40)).fillCircle(at.x, at.y, 17).fillStyle(0xffffff).fillCircle(at.x, at.y, 4);
         for (let i = 0; i < 9; i++) {
@@ -209,26 +207,26 @@ export function drawWorker(g: G, w: Worker, at: Vec | undefined, time: number, g
       const [nx, ny] = [-sin(swing) * 7, cos(swing) * 7];
       line(g, 8.4, STEEL.dark, { x: end.x - nx, y: end.y - ny }, { x: end.x + nx, y: end.y + ny });
       line(g, 6.4, STEEL.light, { x: end.x - nx * 0.9, y: end.y - ny * 0.9 }, { x: end.x + nx * 0.9, y: end.y + ny * 0.9 });
-      reach(g, w, toward, hand, 3);
-      g.fillStyle(COLORS.GLORP).fillCircle(hand.x, hand.y, 3);
+      reaches.push(reach(w, toward, hand, 3));
       if (!wiping && t > 0.84 && t < 0.95) for (const a of [-2.7, -2.1, -0.9, -0.3]) line(g, 2, 0xffe27a, { x: at.x + cos(a) * 8, y: at.y + sin(a) * 7 }, { x: at.x + cos(a) * 17, y: at.y + sin(a) * 14 });
     }
     if (w.job === "wires") {
       for (const [i, color] of [0xff6b6b, 0x5fd0ff, 0xffe27a].entries()) {
         const end = { x: at.x + (h.x - at.x) * 0.55 + i * 3 + sin(s * 3 + i) * 2, y: at.y + 14 + i * 3 };
         drawTentacle(g, at, { x: (at.x + end.x) / 2, y: at.y + 22 + i * 4 }, end, color, 3.4, 3.4);
-        if (!i) reach(g, w, toward, end, 6);
+        if (!i) reaches.push(reach(w, toward, end, 6));
       }
     }
-    if (w.job === "pull") for (const side of [-1, 1]) reach(g, w, side, { x: at.x, y: at.y + side * 3 }, 2);
+    if (w.job === "pull") for (const side of [-1, 1]) reaches.push(reach(w, side, { x: at.x, y: at.y + side * 3 }, 2));
   }
   if (w.job === "fan") {
     // A palm leaf, for anyone who needs some air
     const a = -PI / 2 + sin(s * 7) * 0.45 * busy, hand = { x: h.x + 17 * h.k, y: h.y + 2 };
     line(g, 2.6, HANDLE, hand, { x: hand.x + cos(a) * 14, y: hand.y + sin(a) * 14 });
     for (let i = -3; i <= 3; i++) line(g, 5, i % 2 ? 0x4f9a48 : 0x67b45a, { x: hand.x + cos(a) * 12, y: hand.y + sin(a) * 12 }, { x: hand.x + cos(a + i * 0.2) * 34, y: hand.y + sin(a + i * 0.2) * 34 });
-    reach(g, w, 1, hand);
+    reaches.push(reach(w, 1, hand));
   }
+  pup(g, { ...w, facing: wiping ? 0 : facing, eyes: strain ? "teeth" : (w.eyes ?? "open"), walk: w.walking ? s * 11 : 0, tip: nod, t: s, reaches, away: [0, wiping ? 1 : 0], ...(handsFull(w) ? { arms: "up" as const, up: w.job === "toss" ? 1 : 0.8 + 0.1 * sin(s * 9) } : {}) });
   drawSweat(g, w, ground);
 }
 

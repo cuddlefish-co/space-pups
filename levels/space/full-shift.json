@@ -1,0 +1,47 @@
+{
+  "name": "Full Shift",
+  "hint": "Everybody has a job, and some have two.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 5,
+  "sides": [75, 525],
+  "specials": ["heavy", "noodle", null, null, null],
+  "goals": [
+    { "x": 146, "y": 640, "crew": "noodle" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 266, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 328, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 393, "y": 680, "width": 40, "height": 10 },
+    { "type": "wall", "x": 328, "y": 623, "width": 196, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 234, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 234, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 296, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 296, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 358, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 358, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 422, "y": 639, "width": 8, "height": 20, "bouncy": true },
+    { "type": "wall", "x": 422, "y": 675, "width": 8, "height": 28, "bouncy": true },
+    { "type": "wall", "x": 266, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": 62, "y": 0 }] },
+    { "type": "wall", "x": 328, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": 62, "y": 0 }, { "pad": 2, "x": 62, "y": 0 }] },
+    { "type": "platform", "x": 204, "y": 680, "width": 50, "height": 10 },
+    { "type": "wall", "x": 204, "y": 623, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 172, "y": 634.5, "width": 8, "height": 11, "bouncy": true },
+    { "type": "wall", "x": 172, "y": 675, "width": 8, "height": 46, "bouncy": true },
+    { "type": "wall", "x": 181.5, "y": 694, "width": 27, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 223.5, "y": 694, "width": 21, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 97, "y": 677, "width": 42, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 136, "y": 747, "width": 42, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 208, "y": 816, "width": 100, "height": 10 },
+    { "type": "platform", "x": 146, "y": 670, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 447, "y": 660 },
+    { "x": 447, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 273, "y": 903 },
+    { "x": 101, "y": 757 },
+    { "x": 366, "y": 758 }
+  ]
+}

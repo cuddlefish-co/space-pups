@@ -1,0 +1,49 @@
+{
+  "name": "Everybody Up",
+  "hint": "One lift, two lost pups, and a lot of coming and going.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [75, 525],
+  "specials": ["heavy", null, null, null, null],
+  "goals": [
+    { "x": 205, "y": 632, "crew": "blue" },
+    { "x": 399, "y": 578, "crew": "red" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 266, "y": 670, "width": 44, "height": 10 },
+    { "type": "platform", "x": 394, "y": 670, "width": 44, "height": 10 },
+    { "type": "wall", "x": 310.5, "y": 613, "width": 157, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 416.5, "y": 613, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 236, "y": 623.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 236, "y": 671, "width": 8, "height": 58, "bouncy": true },
+    { "type": "wall", "x": 267, "y": 690, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 393, "y": 690, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 624, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 674.5, "width": 8, "height": 51, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 624, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 674.5, "width": 8, "height": 51, "bouncy": true },
+    { "type": "wall", "x": 424, "y": 629, "width": 8, "height": 24, "bouncy": true },
+    { "type": "wall", "x": 424, "y": 678.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "platform", "x": 330, "y": 830, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -160 }, { "pad": 2, "x": 0, "y": -160 }, { "pad": 3, "x": 0, "y": -160 }] },
+    { "type": "wall", "x": 330, "y": 840, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -160 }, { "pad": 2, "x": 0, "y": -160 }, { "pad": 3, "x": 0, "y": -160 }] },
+    { "type": "platform", "x": 105, "y": 645, "width": 50, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 148, "y": 714, "width": 50, "height": 10 },
+    { "type": "platform", "x": 191, "y": 785, "width": 50, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 234, "y": 854, "width": 50, "height": 10 },
+    { "type": "platform", "x": 277, "y": 925, "width": 50, "height": 12, "pad": { "id": 3, "by": "heavy" } },
+    { "type": "platform", "x": 205, "y": 662, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 399, "y": 608, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 456, "y": 660 },
+    { "x": 456, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 364, "y": 924 },
+    { "x": 448, "y": 750 },
+    { "x": 211, "y": 923 },
+    { "x": 113, "y": 832 },
+    { "x": 190, "y": 683 }
+  ]
+}

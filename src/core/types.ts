@@ -44,9 +44,13 @@ export interface SurfaceDef {
   /** Walls only: gone while a pup sits on the matching button. */
   door?: number;
   /** Puzzles only: a plate that works while the right sort of pup sits on it. */
-  pad?: { id: number; by: Special | "blue" | "red" };
+  pad?: { id: number; by: Special | "blue" | "red" | "weight"; /** By weight: how many pups it takes. Heavy ones count as two. */ need?: number };
   /** Puzzles only: slides this far while the pad with this number works. Several add up. A sticky pup on it holds it where it is. */
   slides?: Array<{ pad: number; x: number; y: number }>;
+  /** Puzzles only: just big enough for whoever is on it. Everybody and everything else tumbles off. */
+  taken?: boolean;
+  /** Puzzles only: loose on a rail that goes this far from where it starts. Pups with a collar of its colour (0 blue, 1 red) pull it along, and the others push it. */
+  rail?: { color: number; x: number; y: number };
 }
 
 /** A surface as it is right now. */
@@ -57,8 +61,17 @@ export interface Surface extends SurfaceDef {
   open?: boolean;
   /** How far along each of its slides it is, from 0 to 1. */
   slid?: number[];
+  /** How far along its rail it is, from 0 to 1, and whether it is on its way. */
+  railed?: number;
+  moving?: boolean;
+  /** Puzzles: no room for one more, so whoever comes next tumbles off. */
+  full?: boolean;
   /** A sticky pup is holding on to it, so it can't slide. */
   held?: boolean;
+  /** How much a pad that goes by weight carries now. */
+  load?: number;
+  /** Goo or a rope the player shot, stuck to another surface and going wherever that goes. */
+  stuck?: { to: number; x: number; y: number; /** Which side of it holds on: -1 left, 1 right, 0 its top or its bottom. */ side: number; /** It is a rope that was launched, and not goo. */ line?: boolean };
   /** Put there by the player with a star bridge. */
   bridge?: boolean;
 }
@@ -105,8 +118,11 @@ export interface Magnet extends Vec {
  * baby:   flies much farther and hardly slows down when it bounces, but has short arms
  * mega:   links from twice as far (item only)
  * glide:  floats down and can be steered (item only)
+ * noodle: drops down and gets up twice as far as others (puzzles only)
+ * goo:    not a pup at all: a blob that sticks where it hits, for pups to use (puzzles only)
+ * line:   not a pup either: a rope with a hook, that hangs down from the nearest end of the ledge it lands on (puzzles only)
  */
-export type Special = "long" | "heavy" | "sticky" | "split" | "rocket" | "baby" | "mega" | "glide";
+export type Special = "long" | "heavy" | "sticky" | "split" | "rocket" | "baby" | "mega" | "glide" | "goo" | "noodle" | "line";
 
 export interface PupKind {
   /** Index into the tentacle colours. */
@@ -127,13 +143,17 @@ export interface LevelData {
   launcher: Vec;
   /** Nobody launches without a helmet, so this is how many pups can go. */
   helmets: number;
-  /** Helmets can be nudged left and right in the air. A lasting upgrade. */
-  steerable?: boolean;
   /** The fewest helmets that win it with all the stardust and the item. Worked out by tools/perfect.ts, and needed for three stars. */
   par: number;
   origin: Vec;
-  /** A puzzle: shots find a grip nearby, launches can be taken back, and there is no stardust. See src/puzzle/. */
+  /** The way home: from its top down to the ground, straight or with bends. Pups that can reach it are linked to the ground, and once a level is won everybody climbs down it. Nobody can land or get on it before that. */
+  ladder?: Vec[];
+  /** A puzzle: shots find a grip nearby, launches can be taken back, and stardust is also picked up on foot and on lifts. */
   puzzle?: boolean;
+  /** Where stardust floats. If missing, it is spread along some launches that land (see dust.ts). */
+  dust?: Vec[];
+  /** Where the item hidden here floats. If missing, a place is found for it. */
+  parcel?: Vec;
   /** Out in space everyone wears a helmet, and pups to find are lost and awake: they walk over to link. Elsewhere they sleep where they are. */
   space?: boolean;
   /** Pups to rescue, or ship parts to collect. All of them must be linked to the lineup at the same time. */

@@ -1,25 +1,27 @@
 {
   "name": "Mind the Gap",
-  "hint": "Pups walk over to link when they can. You can also drag them. Tap a dragged pup to let it roam again.",
-  "sides": [90, 540],
-  "find": "goo",
-  "helmets": 15,
-  "par": 10,
+  "hint": "Three gaps, one pup for each.",
+  "sides": [90, 510],
+  "helmets": 5,
+  "par": 3,
   "goals": [
-    { "x": 211, "y": 558 }
+    { "x": 200, "y": 672 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 270, "y": 928, "width": 120, "height": 14 },
-    { "type": "platform", "x": 230, "y": 831, "width": 140, "height": 14 },
-    { "type": "platform", "x": 410, "y": 714, "width": 140, "height": 14 },
-    { "type": "platform", "x": 220, "y": 590, "width": 170, "height": 14 },
-    { "type": "platform", "x": 244, "y": 965, "width": 80, "height": 14 },
-    { "type": "platform", "x": 334, "y": 957, "width": 80, "height": 14 },
-    { "type": "platform", "x": 336, "y": 993, "width": 80, "height": 14 },
-    { "type": "platform", "x": 300, "y": 872, "width": 80, "height": 14 },
-    { "type": "platform", "x": 241, "y": 775, "width": 80, "height": 14 },
-    { "type": "platform", "x": 250, "y": 719, "width": 80, "height": 14 },
-    { "type": "platform", "x": 241, "y": 663, "width": 80, "height": 14 },
-    { "type": "platform", "x": 250, "y": 627, "width": 80, "height": 14 }
+    { "type": "platform", "x": 360, "y": 824, "width": 44, "height": 10 },
+    { "type": "platform", "x": 304, "y": 784, "width": 44, "height": 10 },
+    { "type": "platform", "x": 248, "y": 744, "width": 44, "height": 10 },
+    { "type": "platform", "x": 200, "y": 702, "width": 30, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 412, "y": 792 },
+    { "x": 412, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 314, "y": 905 },
+    { "x": 321, "y": 862 },
+    { "x": 300, "y": 839 },
+    { "x": 290, "y": 879 },
+    { "x": 283, "y": 811 }
   ]
 }

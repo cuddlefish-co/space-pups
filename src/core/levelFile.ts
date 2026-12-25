@@ -11,7 +11,7 @@ import { dist, restingPoint } from "./Round.ts";
  * level, so they are left out. Only `name`, `helmets`, `par`, `goals` and
  * `surfaces` are needed.
  */
-export interface LevelFile extends Omit<LevelData, "launcher" | "origin" | "steerable" | "gravity" | "sleepers" | "space"> {
+export interface LevelFile extends Omit<LevelData, "launcher" | "origin" | "gravity" | "sleepers" | "space"> {
   /** `y` pulls down (0.6 if missing) and `x` is a steady wind. */
   gravity?: Vec;
   /** Helpers on the way, asleep (or lost, in space) until a pup links to them. They stay with the nearest surface. */
@@ -99,7 +99,8 @@ export const slug = (name: string) => name.toLowerCase().normalize("NFKD").repla
 /** Written out with one thing per line, so it is easy to read and to compare. */
 export function writeLevel(file: LevelFile): string {
   const lines = Object.entries(file)
-    .filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length))
+    // An empty list says nothing, but for magnets: with those, even none, pups wear collars
+    .filter(([key, v]) => v !== undefined && !(Array.isArray(v) && !v.length && key !== "magnets"))
     .map(([key, value]) => {
       const list = Array.isArray(value) && value.some((v) => v !== null && typeof v === "object");
       const text = list ? `[\n${(value as unknown[]).map((v) => `    ${inline(v)}`).join(",\n")}\n  ]` : inline(value);
@@ -159,17 +160,18 @@ const ticks = number(1, 36000);
 const LEVEL = shape({
   name: text(40, true),
   hint: [text(200)],
+  puzzle: [flag],
   sides: [list(number(0, WORLD.WIDTH), 2, 2)],
   find: [oneOf(...ITEMS.map(({ id }) => id))],
   gravity: [shape({ x: number(-2, 2), y: number(0.05, 2) })],
   helmets: whole(1, 40),
   par: whole(1, 40),
-  goals: list(shape({ ...place, part: [oneOf(...PART_IDS)], crew: [oneOf("long", "heavy", "sticky", "split", "rocket", "baby", "blue", "red")] }), 1, 6),
+  goals: list(shape({ ...place, part: [oneOf(...PART_IDS)], crew: [oneOf("long", "heavy", "sticky", "split", "noodle", "rocket", "baby", "blue", "red")] }), 1, 6),
   surfaces: list(shape({
     type: oneOf("platform", "asteroid", "wall", "vine", "rope"),
     ...place,
-    width: [number(10, 1200)],
-    height: [number(10, 1200)],
+    width: [number(4, 1200)],
+    height: [number(4, 1200)],
     radius: [number(10, 200)],
     sticky: [flag],
     ice: [flag],
@@ -179,6 +181,10 @@ const LEVEL = shape({
     bouncy: [flag],
     button: [whole(1, 9)],
     door: [whole(1, 9)],
+    pad: [shape({ id: whole(1, 9), by: oneOf("blue", "red", "heavy", "sticky", "long", "split", "noodle", "baby", "weight"), need: [whole(1, 5)] })],
+    slides: [list(shape({ pad: whole(1, 9), x: number(-600, 600), y: number(-1000, 1000) }), 1)],
+    taken: [flag],
+    rail: [shape({ color: whole(0, 1), x: number(-600, 600), y: number(-1000, 1000) })],
   })),
   holes: [list(shape({ ...place, radius: number(8, 100), pull: number(0, 2) }))],
   wormholes: [list(list(point, 2, 2))],
@@ -187,8 +193,11 @@ const LEVEL = shape({
   magnets: [list(shape({ ...place, color: whole(0, 1), pull: number(-2, 2) }))],
   gust: [shape({ x: number(-2, 2), calm: ticks, blow: ticks })],
   colors: [list(whole(0, 3), 1)],
-  specials: [list(oneOf(null, "long", "heavy", "sticky", "split", "rocket", "baby"), 1)],
+  specials: [list(oneOf(null, "long", "heavy", "sticky", "split", "noodle", "rocket", "baby", "goo", "line"), 1)],
+  dust: [list(point, 1, 30)],
+  parcel: [point],
   sleepers: [list(point)],
+  ladder: [list(point, 2, 8)],
   music: [text(40)],
   bubble: [number(60, 36000)],
 });

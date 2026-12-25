@@ -8,8 +8,10 @@ import { test } from "node:test";
 import { ID, levelProblem, modernise, readLevel, slug, worldProblem, writeLevel } from "../src/core/levelFile.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
 import { Round } from "../src/core/Round.ts";
+import { WORLD } from "../src/core/rules.ts";
 import { typesAmong } from "../src/core/pupTypes.ts";
-import { replay } from "../src/core/solve.ts";
+import { ITEMS } from "../src/core/shop.ts";
+import { type Go, type Launch, follow, replay } from "../src/core/solve.ts";
 import { lockedBy, worlds } from "../src/view/library.ts";
 import { save as keep } from "../src/view/storage.ts";
 import { save, saveLevels } from "../tools/save-levels.ts";
@@ -101,33 +103,49 @@ test("worlds open in order, and one that was already played stays open", () => {
   const win = (id: string, count: number) => worlds().find((w) => w.id === id)!.entries.slice(0, count).map(({ file }) => [file.name, 1]);
   assert.deepEqual(worlds().map(({ id }) => id), ["space", "desert", "ocean", "retro", "jungle"]);
   assert.deepEqual(shut(), ["desert", "ocean", "retro", "jungle"]);
-  keep("stars", Object.fromEntries(win("space", 11)));
+  keep("stars", Object.fromEntries(win("space", 21)));
   assert.equal(lockedBy(worlds(), "desert")!.more, 1);
-  keep("stars", Object.fromEntries(win("space", 12)));
+  keep("stars", Object.fromEntries(win("space", 22)));
   assert.deepEqual(shut(), ["ocean", "retro", "jungle"]);
   // Retro has no levels, so the jungle waits for the ocean.
-  keep("stars", Object.fromEntries([...win("space", 12), ...win("desert", 6)]));
+  keep("stars", Object.fromEntries([...win("space", 22), ...win("desert", 11)]));
   assert.equal(lockedBy(worlds(), "jungle")!.world.id, "ocean");
   keep("stars", {});
-  keep("tries", { "First Sands": 2 });
+  keep("tries", { "Right Button": 2 });
   assert.deepEqual(shut(), ["ocean", "retro", "jungle"]);
   keep("tries", {});
 });
 
 test("every level can be won perfectly: all the stardust and the item, with as few pups as three stars allow", () => {
-  const ways = JSON.parse(readFileSync(new URL("../levels/perfect.json", import.meta.url), "utf8")) as Record<string, number[][]>;
+  const ways = JSON.parse(readFileSync(new URL("../levels/perfect.json", import.meta.url), "utf8")) as Record<string, unknown[]>;
   for (const level of LEVELS) {
     assert.ok(ways[level.name], `${level.name} has no perfect way yet: run npm run perfect`);
-    const r = replay(level, ways[level.name]!.map(([angle, speed, wait]) => ({ shot: { angle: angle!, speed: speed! }, wait: wait! })));
+    const r = level.puzzle
+      ? follow(new Round(level), ways[level.name] as Array<Launch | Go>)
+      : replay(level, (ways[level.name] as number[][]).map(([angle, speed, wait]) => ({ shot: { angle: angle!, speed: speed! }, wait: wait! })));
     assert.deepEqual([level.name, r.status, r.gathered, r.used, r.newBubbles], [level.name, "won", true, level.par, 0]);
     assert.equal(r.stars, 3);
   }
 });
 
-test("no level introduces more than one new type of pup", () => {
+test("the first zone has 32 levels and the others 16, none needs more than five pups, and each item is hidden in one of them", () => {
+  WORLDS.filter(({ files }) => files.length).forEach(({ id, files }) => assert.deepEqual([id, files.length], [id, id === "space" ? 32 : 16]));
+  LEVELS.forEach(({ name, helmets }) => assert.ok(helmets <= 5, name));
+  assert.deepEqual(LEVELS.flatMap(({ find }) => find ?? []).sort(), ITEMS.map(({ id }) => id).sort());
+});
+
+test("every level has a ladder down to the ground, and no long row of pups waiting to be linked", () => {
+  for (const { name, ladder, sleepers } of LEVELS) {
+    assert.ok(ladder && ladder.length >= 2 && ladder.length <= 8, name);
+    assert.equal(ladder.at(-1)!.y, WORLD.GROUND_Y, name);
+    assert.ok((sleepers ?? []).length <= 3, `${name} has a row of ${sleepers?.length} waiting pups`);
+  }
+});
+
+test("no level introduces more than one new type of pup, with the two colours of magnet as one", () => {
   const known = new Set(["regular"]);
   for (const level of LEVELS) {
-    const fresh = typesAmong(new Round(level).queue, level).map(({ type }) => type.id).filter((id) => !known.has(id));
+    const fresh = typesAmong(new Round(level).queue, level).map(({ type: { id } }) => (id === "red" || id === "blue" ? "magnet" : id)).filter((id, i, all) => !known.has(id) && all.indexOf(id) === i);
     assert.ok(fresh.length <= 1, `${level.name}: ${fresh.join(", ")}`);
     for (const id of fresh) known.add(id);
   }

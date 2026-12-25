@@ -50,6 +50,7 @@ const line = (g: G, width: number, color: number, points: Vec[]) =>
 
 /** Two short tentacles that hold on to something in front. */
 function hold(g: G, pup: PupView, grips: readonly [Vec, Vec]) {
+  pup.hold(pup.moody ? 0 : 2);
   if (pup.moody) return;
   [-1, 1].forEach((s, i) => {
     const { x, y } = pup.torso;

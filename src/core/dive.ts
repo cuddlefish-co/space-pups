@@ -1,4 +1,4 @@
-/** How the first cutscene of the ocean act is timed, and which animals the saucer passes at which depth. */
+/** How the first cutscene of the ocean zone is timed, and which animals the saucer passes at which depth. */
 
 /** Where each animal really lives, in metres below the surface: from, to, and who says so. */
 export const LIFE = {

@@ -1,0 +1,59 @@
+{
+  "name": "Hop, Skip and Bounce",
+  "hint": "The more bounces, the more stardust.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "goals": [
+    { "x": 489, "y": 856, "part": "seat" },
+    { "x": 233, "y": 688, "part": "fin" },
+    { "x": 271, "y": 520, "part": "tank" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 437, "y": 870, "width": 56, "height": 10 },
+    { "type": "platform", "x": 253, "y": 758, "width": 56, "height": 10 },
+    { "type": "platform", "x": 259, "y": 590, "width": 56, "height": 10 },
+    { "type": "platform", "x": 489, "y": 886, "width": 30, "height": 10 },
+    { "type": "platform", "x": 233, "y": 718, "width": 30, "height": 10 },
+    { "type": "platform", "x": 271, "y": 550, "width": 30, "height": 10 },
+    { "type": "wall", "x": 465, "y": 439, "width": 16, "height": 112, "bouncy": true },
+    { "type": "wall", "x": 125, "y": 764, "width": 118, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 159, "y": 824, "width": 116, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 185, "y": 480, "width": 71, "height": 16, "bouncy": true }
+  ],
+  "specials": ["baby"],
+  "find": "parasail",
+  "parcel": { "x": 443, "y": 561 },
+  "ladder": [
+    { "x": 297, "y": 546 },
+    { "x": 297, "y": 604 },
+    { "x": 291, "y": 724 },
+    { "x": 291, "y": 772 },
+    { "x": 399, "y": 836 },
+    { "x": 399, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 349, "y": 937 },
+    { "x": 428, "y": 822 },
+    { "x": 486, "y": 745 },
+    { "x": 506, "y": 651 },
+    { "x": 443, "y": 578 },
+    { "x": 375, "y": 511 },
+    { "x": 301, "y": 449 },
+    { "x": 262, "y": 897 },
+    { "x": 232, "y": 806 },
+    { "x": 163, "y": 609 },
+    { "x": 130, "y": 519 },
+    { "x": 96, "y": 430 },
+    { "x": 218, "y": 401 },
+    { "x": 502, "y": 892 },
+    { "x": 324, "y": 771 },
+    { "x": 186, "y": 718 },
+    { "x": 94, "y": 690 },
+    { "x": 254, "y": 650 },
+    { "x": 349, "y": 643 },
+    { "x": 440, "y": 672 },
+    { "x": 227, "y": 441 },
+    { "x": 508, "y": 716 }
+  ]
+}

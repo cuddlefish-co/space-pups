@@ -1,0 +1,34 @@
+{
+  "name": "Pull Me Up",
+  "hint": "Drag the pup up to the friend it is linked to.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 1,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 203, "y": 665 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 203, "y": 695, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 290, "y": 700, "width": 72, "height": 10 },
+    { "type": "platform", "x": 240, "y": 740, "width": 30, "height": 10 },
+    { "type": "wall", "x": 228, "y": 645.5, "width": 8, "height": 31, "bouncy": true },
+    { "type": "wall", "x": 228, "y": 690.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 652, "width": 8, "height": 44, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 697, "width": 8, "height": 22, "bouncy": true },
+    { "type": "wall", "x": 279, "y": 630, "width": 110, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 294.5, "y": 704, "width": 79, "height": 8, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 356, "y": 690 },
+    { "x": 356, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 284, "y": 670 }
+  ],
+  "dust": [
+    { "x": 276, "y": 898 },
+    { "x": 266, "y": 852 },
+    { "x": 253, "y": 796 }
+  ]
+}

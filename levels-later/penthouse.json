@@ -1,0 +1,43 @@
+{
+  "name": "Penthouse",
+  "hint": "One lift and two floors.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [90, 510],
+  "specials": ["heavy", "heavy", null, null],
+  "goals": [
+    { "x": 205, "y": 700, "crew": "long" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 266, "y": 670, "width": 44, "height": 10 },
+    { "type": "platform", "x": 266, "y": 734, "width": 44, "height": 10 },
+    { "type": "wall", "x": 249.5, "y": 613, "width": 35, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 324.5, "y": 613, "width": 83, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 250, "y": 681, "width": 20, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 286, "y": 681, "width": 16, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 236, "y": 656.5, "width": 8, "height": 79, "bouncy": true },
+    { "type": "wall", "x": 236, "y": 731, "width": 8, "height": 46, "bouncy": true },
+    { "type": "wall", "x": 267, "y": 750, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 624, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 672, "width": 8, "height": 46, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 733.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 685.5, "width": 8, "height": 137, "bouncy": true },
+    { "type": "platform", "x": 330, "y": 850, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -116 }, { "pad": 2, "x": 0, "y": -116 }, { "pad": 3, "x": 0, "y": -64 }] },
+    { "type": "wall", "x": 330, "y": 860, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -116 }, { "pad": 2, "x": 0, "y": -116 }, { "pad": 3, "x": 0, "y": -64 }] },
+    { "type": "platform", "x": 130, "y": 761, "width": 54, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 175, "y": 830, "width": 54, "height": 10 },
+    { "type": "platform", "x": 220, "y": 901, "width": 54, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 120, "y": 931, "width": 54, "height": 12, "pad": { "id": 3, "by": "heavy" } },
+    { "type": "platform", "x": 205, "y": 730, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 274, "y": 578 },
+    { "x": 386, "y": 606 },
+    { "x": 385, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 162, "y": 925 },
+    { "x": 221, "y": 797 }
+  ]
+}

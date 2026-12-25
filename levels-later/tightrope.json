@@ -1,0 +1,35 @@
+{
+  "name": "Tightrope",
+  "hint": "Drag a pup to a friend it is linked to, and it climbs across. It fits through gaps it could never fly through.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 196, "y": 670 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 196, "y": 700, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 410, "y": 877, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 432, "y": 825, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 416, "y": 766, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 274, "y": 720, "width": 96, "height": 10 },
+    { "type": "platform", "x": 396, "y": 720, "width": 76, "height": 10 },
+    { "type": "wall", "x": 281, "y": 650, "width": 122, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 281, "y": 732, "width": 122, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 220, "y": 662.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "wall", "x": 220, "y": 709.5, "width": 8, "height": 45, "bouncy": true },
+    { "type": "wall", "x": 342, "y": 665.5, "width": 8, "height": 31, "bouncy": true },
+    { "type": "wall", "x": 342, "y": 715.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "platform", "x": 387, "y": 985, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 399, "y": 931, "width": 30, "height": 10, "taken": true }
+  ],
+  "sleepers": [
+    { "x": 387, "y": 955 },
+    { "x": 399, "y": 901 },
+    { "x": 410, "y": 847 },
+    { "x": 432, "y": 795 },
+    { "x": 416, "y": 736 },
+    { "x": 310, "y": 690 }
+  ]
+}

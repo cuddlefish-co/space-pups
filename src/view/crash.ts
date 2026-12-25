@@ -2,7 +2,8 @@ import Phaser from "phaser";
 import type { PartId } from "../core/parts.ts";
 import type { Vec } from "../core/types.ts";
 import { foundParts } from "./library.ts";
-import { SLIM, drawHead, drawTrunkUnder } from "./PupView.ts";
+import { type Figure, HEAD, drawFigure, drawReach, tall } from "./figure.ts";
+import { SLIM, drawHead } from "./PupView.ts";
 import { drawFitted } from "./parts.ts";
 import { LIGHTS, STEEL, drawCabin, drawGlass, drawHull } from "./saucer.ts";
 import { drawTentacle } from "./tentacle.ts";
@@ -17,6 +18,7 @@ const SHAFT = 0x9a6a3c;
 
 /** How big the repair crew is drawn. Smaller than the pups in play, since they are further away. */
 const SIZE = 0.37;
+const BODY = SIZE / HEAD;
 /** The saucer's middle and how far it tips over. */
 const AT = { x: 116, y: 945 };
 const TILT = 0.2;
@@ -83,16 +85,10 @@ export function drawCrash(g: G): (live: G, time: number) => void {
   g.fillStyle(0xe2445c).fillRoundedRect(119, 991, 30, 15, 2).fillStyle(0x8f2438).fillRect(119, 996, 30, 2);
   g.fillStyle(0xffe27a).fillRect(132, 995, 4, 4);
 
-  for (const c of CREW) {
-    drawTrunkUnder(g, c, SIZE, c.feet - c.y - 2);
-    for (const side of [-1, 1, -0.55, 0.55, 0]) {
-      drawTentacle(g, { x: c.x + side * 2.6, y: c.y + 4.5 }, { x: c.x + side * 5, y: c.y + 10 }, { x: c.x + side * 4.6, y: c.feet - Math.abs(side) * 2 }, COLORS.GLORP, 2.6, 1.2);
-    }
-  }
-
-  const arm = (live: G, from: Vec, to: Vec, sag = 5) =>
-    drawTentacle(live, from, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag }, to, COLORS.GLORP, 3, 2);
-  const head: DrawHead = (live, { x, y }, lean) => {
+  const arm: DrawArm = (live, pup, from, to, sag = 5) =>
+    drawReach(live, { middle: pup, size: BODY }, { to, side: from.x < pup.x ? -1 : 1, root: { x: (from.x - pup.x) / BODY, y: (from.y - pup.y) / BODY }, bend: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag } });
+  const draw: DrawPup = (live, { x, y }, feet, lean, away) => {
+    drawFigure(live, { middle: { x, y }, size: BODY, feet, turn: lean, away });
     live.save().translateCanvas(x, y).rotateCanvas(lean).scaleCanvas(SIZE, SIZE);
     drawHead(live, null);
     // Hard hat
@@ -126,26 +122,26 @@ export function drawCrash(g: G): (live: G, time: number) => void {
     const grip = { x: bolt.x + Math.cos(1.75 + turn) * 25, y: bolt.y + Math.sin(1.75 + turn) * 25 };
     live.lineStyle(4, STEEL.light).lineBetween(bolt.x, bolt.y, grip.x, grip.y);
     live.lineStyle(3.4, STEEL.light).strokeCircle(bolt.x, bolt.y, 4.6);
-    head(live, wrencher, -0.06 + turn * 0.2);
-    arm(live, { x: wrencher.x - 2, y: wrencher.y + 5 }, grip);
-    arm(live, { x: wrencher.x, y: wrencher.y + 5 }, { x: grip.x + 1, y: grip.y - 7 }, 3);
+    draw(live, wrencher, { x: wrencher.x, y: wrencher.feet }, -0.06 + turn * 0.2, [1, 1]);
+    arm(live, wrencher, { x: wrencher.x - 2, y: wrencher.y + 5 }, grip);
+    arm(live, wrencher, { x: wrencher.x, y: wrencher.y + 5 }, { x: grip.x + 1, y: grip.y - 7 }, 3);
 
     // Working out where the wires go, from the plans
     const nod = Math.sin(s * 0.9) * 0.09;
-    head(live, holder, nod);
+    draw(live, holder, { x: holder.x, y: holder.feet }, nod, [1, 1]);
     const plan = { x: holder.x, y: holder.y + 15 };
     live.fillStyle(0x3f7fd0).fillRoundedRect(plan.x - 12, plan.y - 7, 24, 15, 1.5);
     live.lineStyle(1.1, 0xe4f1ff, 0.9).strokeEllipse(plan.x, plan.y + 1, 16, 5).beginPath().arc(plan.x, plan.y, 4, Math.PI, 0).strokePath();
-    for (const side of [-1, 1]) arm(live, { x: holder.x + side * 2, y: holder.y + 5 }, { x: plan.x + side * 11, y: plan.y + 2 }, 2);
+    for (const side of [-1, 1]) arm(live, holder, { x: holder.x + side * 2, y: holder.y + 5 }, { x: plan.x + side * 11, y: plan.y + 2 }, 2);
 
     // Welding the far edge, a few seconds at a time
     const seam = on(88, 0);
     const tip = { x: seam.x + 3, y: seam.y - 1 };
     const back = { x: welder.x - 9, y: welder.y + 10 };
-    head(live, welder, -0.1);
+    draw(live, welder, { x: welder.x, y: welder.feet }, -0.1, [1, 0]);
     live.lineStyle(4, 0x4fb8a8).lineBetween(tip.x + (back.x - tip.x) * 0.45, tip.y + (back.y - tip.y) * 0.45, back.x, back.y);
     live.lineStyle(2.2, 0xd9a441).lineBetween(tip.x, tip.y, back.x, back.y);
-    arm(live, { x: welder.x + 2, y: welder.y + 5 }, back, 6);
+    arm(live, welder, { x: welder.x - 2, y: welder.y + 5 }, back, 6);
     if (s % 5 < 3.2) {
       live.fillStyle(0xbfeaff, 0.28 + 0.12 * Math.sin(s * 40)).fillCircle(tip.x, tip.y, 10).fillStyle(0xffffff).fillCircle(tip.x, tip.y, 2.4);
       for (let i = 0; i < 7; i++) {
@@ -155,13 +151,13 @@ export function drawCrash(g: G): (live: G, time: number) => void {
       }
     }
 
-    hammering(live, s, hammerer, head, arm);
+    hammering(live, s, hammerer, draw, arm);
     combing(live, s);
   };
 }
 
-type DrawHead = (live: G, at: Vec, lean: number) => void;
-type DrawArm = (live: G, from: Vec, to: Vec, sag?: number) => void;
+type DrawPup = (live: G, at: Vec, feet: Vec, lean: number, away: Figure["away"]) => void;
+type DrawArm = (live: G, pup: Vec, from: Vec, to: Vec, sag?: number) => void;
 
 /** Hammering out a dent: where the hammer lands on the hull, and how the handle lies and the hand is held then and when it is raised. */
 const DENT = on(66, -12);
@@ -173,7 +169,7 @@ const BLOW = { up: 0.58, top: 0.1, down: 0.17, rest: 0.25 };
 const EACH = BLOW.up + BLOW.top + BLOW.down + BLOW.rest;
 
 /** A tentacle is wrapped round the handle, so arm and hammer swing together from the shoulder. A rest comes after every four blows. */
-function hammering(live: G, s: number, pup: Vec, head: DrawHead, arm: DrawArm) {
+function hammering(live: G, s: number, pup: Vec & { feet: number }, draw: DrawPup, arm: DrawArm) {
   const t = s % (EACH * 4 + 1.6);
   const now = t < EACH * 4 ? t % EACH : EACH;
   const { InOut } = Phaser.Math.Easing.Sine;
@@ -193,13 +189,13 @@ function hammering(live: G, s: number, pup: Vec, head: DrawHead, arm: DrawArm) {
   const at = (along: number, across = 0) => ({ x: hand.x + cos * along - sin * across, y: hand.y + sin * along + cos * across });
   const line = (width: number, color: number, p: Vec, q: Vec) => live.lineStyle(width, color).lineBetween(p.x, p.y, q.x, q.y);
 
-  head(live, body, mix(0.16, -0.14, raised));
+  draw(live, body, { x: pup.x, y: pup.feet }, mix(0.16, -0.14, raised), [1, 1]);
   line(2.8, SHAFT, at(-5), at(HANDLE));
   line(6.4, STEEL.dark, at(HANDLE, -4.6), at(HANDLE, 4.6));
   line(5, STEEL.light, at(HANDLE, -4), at(HANDLE, 4));
   // One tentacle holds it, and the other steadies the pup on the hull
-  arm(live, { x: body.x - 2, y: body.y + 5 }, { x: pup.x - 9, y: pup.y + 13 }, 2);
-  arm(live, { x: body.x + 2.4, y: body.y + 5.4 }, hand, 3);
+  arm(live, body, { x: body.x - 2, y: body.y + 5 }, { x: pup.x - 9, y: pup.y + 13 }, 2);
+  arm(live, body, { x: body.x + 2.4, y: body.y + 5.4 }, hand, 3);
   // Its end goes three times round the handle
   for (const k of [-2.2, 0, 2.2]) {
     const [p, q] = [{ x: hand.x + cos * k - sin * 2.1, y: hand.y + sin * k + cos * 2.1 }, { x: hand.x + cos * (k + 0.8) + sin * 2.1, y: hand.y + sin * (k + 0.8) - cos * 2.1 }];
@@ -241,20 +237,16 @@ function combing(live: G, s: number) {
   const carrier = (side: number) => {
     const step = s * 4.4 + side;
     const feet = y + side * COMB.slant + 1;
-    const pup = { x: middle + side * (COMB.half + 9) + facing * 1.5, y: feet - 12.4 - Math.abs(Math.sin(step)) * 0.8 };
+    const pup = { x: middle + side * (COMB.half + 9) + facing * 1.5, y: feet - tall(size / HEAD) - Math.abs(Math.sin(step)) * 0.8 };
     live.fillStyle(SAND_DARK, 0.45).fillEllipse(pup.x, feet + 0.5, 19, 4);
-    drawTrunkUnder(live, pup, size, feet - pup.y - 2);
-    for (const [i, k] of [-1, 1, -0.5, 0.5, 0].entries()) {
-      const foot = { x: pup.x + k * 4.2 + Math.sin(step + i * 2.4) * 1.7, y: feet - Math.max(0, Math.cos(step + i * 2.4)) * 1.2 };
-      drawTentacle(live, { x: pup.x + k * 2.2, y: pup.y + 3.8 }, { x: pup.x + k * 4.2, y: pup.y + 8 }, foot, COLORS.GLORP, 2.2, 1.1);
-    }
-    live.save().translateCanvas(pup.x, pup.y).rotateCanvas(facing * 0.08 + Math.sin(step) * 0.03).scaleCanvas(size, size);
+    const turn = facing * 0.08 + Math.sin(step) * 0.03;
+    drawFigure(live, { middle: pup, size: size / HEAD, feet: { x: pup.x, y: feet }, turn, away: side < 0 ? [0, 2] : [2, 0], stir: (i) => Math.sin(step + i * 2.1) * 4 });
+    live.save().translateCanvas(pup.x, pup.y).rotateCanvas(turn).scaleCanvas(size, size);
     drawHead(live, null, false, "open", facing);
     live.restore();
     for (const up of [COMB.tall - 6, COMB.tall - 12]) {
       const hand = at(side * 0.95, up);
-      drawTentacle(live, { x: pup.x - side * 1.4, y: pup.y + 4 }, { x: (pup.x + hand.x) / 2, y: Math.max(pup.y + 5, hand.y) + 3 }, hand, COLORS.GLORP, 2.6, 1.7);
-      live.fillStyle(COLORS.GLORP).fillCircle(hand.x, hand.y, 1.2);
+      drawReach(live, { middle: pup, size: size / HEAD }, { to: hand, side: -side, root: { x: -side * 3.5, y: 11 }, bend: { x: (pup.x + hand.x) / 2, y: Math.max(pup.y + 5, hand.y) + 3 } });
     }
   };
 

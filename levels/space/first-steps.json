@@ -1,23 +1,28 @@
 {
   "name": "First Steps",
-  "hint": "Press anywhere, pull back and let go. Pups fly the opposite way, and further if you pull further. Link them together to reach the lost pup. Tap anything to see what it is.",
-  "sides": [60, 520],
-  "helmets": 13,
-  "par": 9,
+  "hint": "Press anywhere, pull back and let go. Fill the gap to reach the lost pup.",
+  "sides": [120, 480],
+  "helmets": 3,
+  "par": 1,
   "goals": [
-    { "x": 270, "y": 530 }
+    { "x": 254, "y": 706 }
   ],
   "surfaces": [
-    { "type": "platform", "x": 170, "y": 901, "width": 180, "height": 14 },
-    { "type": "platform", "x": 360, "y": 731, "width": 180, "height": 14 },
-    { "type": "platform", "x": 270, "y": 562, "width": 200, "height": 14 },
-    { "type": "platform", "x": 336, "y": 985, "width": 80, "height": 14 },
-    { "type": "platform", "x": 334, "y": 929, "width": 80, "height": 14 },
-    { "type": "platform", "x": 312, "y": 873, "width": 80, "height": 14 },
-    { "type": "platform", "x": 331, "y": 817, "width": 80, "height": 14 },
-    { "type": "platform", "x": 301, "y": 765, "width": 80, "height": 14 },
-    { "type": "platform", "x": 363, "y": 675, "width": 80, "height": 14 },
-    { "type": "platform", "x": 301, "y": 619, "width": 80, "height": 14 },
-    { "type": "platform", "x": 331, "y": 591, "width": 80, "height": 14 }
+    { "type": "platform", "x": 346, "y": 816, "width": 90, "height": 10 },
+    { "type": "platform", "x": 290, "y": 786, "width": 30, "height": 10 },
+    { "type": "platform", "x": 254, "y": 736, "width": 30, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 388, "y": 827 },
+    { "x": 388, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 290, "y": 756 }
+  ],
+  "dust": [
+    { "x": 310, "y": 924 },
+    { "x": 314, "y": 892 },
+    { "x": 318, "y": 860 },
+    { "x": 330, "y": 797 }
   ]
 }

@@ -1,0 +1,33 @@
+{
+  "name": "Stuck on You",
+  "hint": "Something is missing between the cell and the lost one.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [120, 480],
+  "specials": ["goo", "split", null, null],
+  "goals": [
+    { "x": 216, "y": 685 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 216, "y": 715, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 705.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 741.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 710.5, "width": 8, "height": 23, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 746.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "wall", "x": 270, "y": 665, "width": 32, "height": 12 },
+    { "type": "platform", "x": 170, "y": 845, "width": 90, "height": 12, "pad": { "id": 1, "by": "weight", "need": 2 }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 392, "y": 736 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 291, "y": 897 },
+    { "x": 279, "y": 743 },
+    { "x": 443, "y": 923 }
+  ]
+}

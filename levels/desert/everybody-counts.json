@@ -1,0 +1,36 @@
+{
+  "name": "Everybody Counts",
+  "hint": "Count the dots, and look at the colours.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [0, 0, 1, 0],
+  "specials": [null, "heavy", null, null],
+  "goals": [
+    { "x": 270, "y": 702, "part": "dome" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 270, "y": 732, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 701.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 737.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 710.5, "width": 8, "height": 23, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 746.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -22, "y": 0 }, { "pad": 2, "x": -22, "y": 0 }] },
+    { "type": "platform", "x": 172, "y": 840, "width": 84, "height": 12, "pad": { "id": 1, "by": "weight", "need": 3 } },
+    { "type": "platform", "x": 172, "y": 740, "width": 50, "height": 12, "pad": { "id": 2, "by": "red" } }
+  ],
+  "ladder": [
+    { "x": 392, "y": 736 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 191, "y": 778 },
+    { "x": 315, "y": 910 },
+    { "x": 324, "y": 859 },
+    { "x": 333, "y": 811 }
+  ]
+}

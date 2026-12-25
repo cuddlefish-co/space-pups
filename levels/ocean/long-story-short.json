@@ -1,0 +1,26 @@
+{
+  "name": "Long Story Short",
+  "hint": "One gap is too wide for most.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["long", null],
+  "goals": [
+    { "x": 184, "y": 695 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 184, "y": 725, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 335, "y": 750, "width": 40, "height": 10 },
+    { "type": "platform", "x": 275, "y": 740, "width": 40, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 392, "y": 736 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 357, "y": 669 },
+    { "x": 310, "y": 797 },
+    { "x": 392, "y": 502 }
+  ]
+}

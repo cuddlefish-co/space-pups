@@ -1,0 +1,33 @@
+{
+  "name": "Hitch a Lift",
+  "hint": "Goo sticks to moving pieces too, and goes along with them.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "specials": ["heavy", "goo", null],
+  "goals": [
+    { "x": 244, "y": 690 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 244, "y": 720, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 277, "y": 782, "width": 12, "height": 24, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -110 }] },
+    { "type": "wall", "x": 277, "y": 819.5, "width": 12, "height": 7, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -110 }] },
+    { "type": "wall", "x": 277, "y": 835.5, "width": 12, "height": 25, "bouncy": false, "slides": [{ "pad": 1, "x": 0, "y": -110 }] },
+    { "type": "wall", "x": 277, "y": 854, "width": 12, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -110 }] },
+    { "type": "wall", "x": 304, "y": 648, "width": 60, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 667.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 732.5, "width": 8, "height": 53, "bouncy": true },
+    { "type": "wall", "x": 366, "y": 762, "width": 56, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": -62, "y": 0 }] },
+    { "type": "platform", "x": 185, "y": 820, "width": 76, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 360, "y": 690 },
+    { "x": 456, "y": 790 },
+    { "x": 445, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 308, "y": 784 },
+    { "x": 356, "y": 862 }
+  ]
+}

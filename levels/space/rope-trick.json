@@ -1,0 +1,41 @@
+{
+  "name": "Rope Trick",
+  "hint": "One rope can hold more than one pup.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["line", "heavy", null, null],
+  "goals": [
+    { "x": 354, "y": 584, "crew": "long" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 226, "y": 600, "width": 64, "height": 10 },
+    { "type": "platform", "x": 318, "y": 672, "width": 44, "height": 10 },
+    { "type": "platform", "x": 354, "y": 614, "width": 26, "height": 10, "taken": true },
+    { "type": "platform", "x": 213, "y": 673, "width": 44, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "wall", "x": 210.5, "y": 622, "width": 97, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 301.5, "y": 622, "width": 53, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 353, "y": 622, "width": 14, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 291, "y": 642, "width": 6, "height": 18, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": 24 }] },
+    { "type": "wall", "x": 240, "y": 736, "width": 8, "height": 92, "bouncy": true },
+    { "type": "wall", "x": 291, "y": 629.5, "width": 8, "height": 7, "bouncy": true },
+    { "type": "wall", "x": 291, "y": 716.5, "width": 8, "height": 131, "bouncy": true },
+    { "type": "wall", "x": 265.5, "y": 782, "width": 59, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 328.5, "y": 684, "width": 63, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 630, "width": 8, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 670, "width": 8, "height": 36, "bouncy": true },
+    { "type": "wall", "x": 166, "y": 658, "width": 8, "height": 64, "bouncy": true },
+    { "type": "wall", "x": 205, "y": 686, "width": 78, "height": 8, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 388, "y": 652 },
+    { "x": 388, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 367, "y": 913 },
+    { "x": 225, "y": 510 },
+    { "x": 365, "y": 876 },
+    { "x": 281, "y": 574 }
+  ]
+}

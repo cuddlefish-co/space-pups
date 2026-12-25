@@ -1,0 +1,37 @@
+{
+  "name": "Two Short",
+  "hint": "Pull further to fly further.",
+  "sides": [120, 480],
+  "helmets": 4,
+  "par": 2,
+  "goals": [
+    { "x": 238, "y": 662 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 347, "y": 874, "width": 70, "height": 10 },
+    { "type": "platform", "x": 214, "y": 747, "width": 70, "height": 10 },
+    { "type": "platform", "x": 306, "y": 829, "width": 30, "height": 10 },
+    { "type": "platform", "x": 246, "y": 802, "width": 30, "height": 10 },
+    { "type": "platform", "x": 238, "y": 692, "width": 30, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 390, "y": 890 },
+    { "x": 390, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 306, "y": 799 },
+    { "x": 246, "y": 772 }
+  ],
+  "dust": [
+    { "x": 314, "y": 924 },
+    { "x": 321, "y": 893 },
+    { "x": 330, "y": 858 },
+    { "x": 355, "y": 839 },
+    { "x": 285, "y": 916 },
+    { "x": 280, "y": 885 },
+    { "x": 274, "y": 853 },
+    { "x": 268, "y": 822 },
+    { "x": 244, "y": 729 },
+    { "x": 218, "y": 712 }
+  ]
+}

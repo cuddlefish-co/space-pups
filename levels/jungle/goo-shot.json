@@ -1,0 +1,29 @@
+{
+  "name": "Goo Shot",
+  "hint": "The sling fires goo too. It sets into a ledge on a blue wall.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["goo", null],
+  "goals": [
+    { "x": 276, "y": 705 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 276, "y": 735, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 215, "y": 762, "width": 14, "height": 44 },
+    { "type": "wall", "x": 215, "y": 694, "width": 14, "height": 88, "bouncy": true },
+    { "type": "wall", "x": 215, "y": 823, "width": 14, "height": 74, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 290, "y": 775 },
+    { "x": 229, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 455, "y": 916 },
+    { "x": 293, "y": 881 },
+    { "x": 291, "y": 829 },
+    { "x": 280, "y": 652 },
+    { "x": 276, "y": 606 }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "Hold Still",
+  "hint": "A sticky pup clings to anything, even from underneath, and holds it still.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [120, 480],
+  "specials": ["sticky", "heavy", null, "heavy"],
+  "goals": [
+    { "x": 258, "y": 677, "part": "leg" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 258, "y": 707, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 310, "y": 775, "width": 40, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -110 }, { "pad": 2, "x": 0, "y": -160 }] },
+    { "type": "platform", "x": 370, "y": 725, "width": 50, "height": 10 },
+    { "type": "wall", "x": 370, "y": 668, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 338, "y": 681, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 338, "y": 717, "width": 8, "height": 34, "bouncy": true },
+    { "type": "wall", "x": 402, "y": 682.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 402, "y": 718.5, "width": 8, "height": 31, "bouncy": true },
+    { "type": "wall", "x": 370, "y": 749, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 2, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 215, "y": 835, "width": 60, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] },
+    { "type": "platform", "x": 160, "y": 728, "width": 60, "height": 12, "pad": { "id": 2, "by": "heavy" }, "slides": [{ "pad": 2, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 430, "y": 698 },
+    { "x": 430, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 220, "y": 925 },
+    { "x": 300, "y": 802 },
+    { "x": 222, "y": 666 }
+  ]
+}

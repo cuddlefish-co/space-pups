@@ -24,8 +24,8 @@ if (process.argv.includes("--save")) {
       process.exitCode = 1;
       continue;
     }
-    // Always a few to spare, so that a perfect run isn't the only way to win
-    const helmets = Math.max(level.file.helmets, pups + 3);
+    // Always some to spare, so that a perfect run isn't the only way to win, but no level should need a crowd
+    const helmets = Math.max(level.file.helmets, pups, Math.min(5, pups + 2));
     if (level.file.par !== pups || level.file.helmets !== helmets) console.log(`${name}: ${level.file.par} of ${level.file.helmets} is now ${pups} of ${helmets}`);
     Object.assign(level.file, { par: pups, helmets });
     writeFileSync(level.at, writeLevel(level.file));
@@ -33,7 +33,8 @@ if (process.argv.includes("--save")) {
   }
   const lines = LEVELS.filter(({ name }) => ways[name]).map(({ name }) => `  ${JSON.stringify(name)}: ${JSON.stringify(ways[name])}`);
   writeFileSync(WAYS, `{\n${lines.join(",\n")}\n}\n`);
-} else {
+} else if (!LEVELS[Number(process.argv[2]) - 1]!.puzzle) {
+  // Puzzles have a way of their own: see check-puzzles.ts
   const level = LEVELS[Number(process.argv[2]) - 1]!;
   const { round } = Math;
   const roomy = { ...level, helmets: Math.max(level.helmets, 20) };

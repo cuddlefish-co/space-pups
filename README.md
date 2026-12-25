@@ -1,6 +1,6 @@
 # Space Pups
 
-Launch tentacled alien pups from the bottom of the screen and link neighbour to neighbour, from the lineup up to every lost or sleeping pup (or, in Baja Blastoff, every lost piece of the ship), before the helmets run out. The screen is tall and narrow (600 x 1100), made for a phone held upright.
+Launch tentacled alien pups from the bottom of the screen and link neighbour to neighbour, from the ladder up to every lost or sleeping pup (or, in Baja Blastoff, every lost piece of the ship), before the helmets run out. When everybody is linked they all climb down the ladder to the ground. The screen is tall and narrow (600 x 1100), made for a phone held upright.
 
 **Design principle: space pups do not die, and there is no violence.** Every pup is always in the lineup, in flight, holding on somewhere or sitting dizzy next to the lineup. A miss lands on the ground, sits there with swirly eyes for a moment and slowly walks over to the other dizzy ones at the end of the lineup, a black hole gives a dizzy bubble ride down to them, and a crumbling platform means the same. `test/rules.test.ts` counts the pups on every level. New mechanics must keep to this. It guides the design and is not shown in the game.
 
@@ -12,31 +12,35 @@ Pups need a helmet to launch, so helmets are what runs out. A crew of pups works
 
 Landed pups walk along whatever they landed on until they can link. On vines and ropes they grab hold wherever they touch one, and climb up or down. Drag one to put it somewhere yourself (a pin shows it will stay), and tap it to let it move on its own again. Goo holds pups still, ice makes them slide, heavy rocks and black holes bend their flight.
 
-A level with more than one type of pup counts what is left of each at the top. Tapping one there, or one waiting in line, puts it next. A type nobody has met yet is introduced on a card first (`src/core/pupTypes.ts`, `src/view/Roster.ts`, `src/view/NewPups.ts`).
+A level with more than one type of pup counts what is left of each at the top. The launcher starts empty: tapping a type there, or a pup waiting in line, sends it to the launcher. After a launch another one of the same type gets in, and the launcher is only empty again when there are none left. Until it is launched it can still trade places with another type. A type nobody has met yet is introduced on a card first (`src/core/pupTypes.ts`, `src/view/Roster.ts`, `src/view/NewPups.ts`).
 
-Also in the levels: drifting and crumbling platforms, trampolines, wormholes, tickle beams and comets that make links let go, buttons and doors, gusts, magnets that pull pups of the same colour, special pups (long-armed, heavy, sticky, splitting, rocket, and babies, which fly far and bounce a lot but have short arms), helpers to wake on the way (their Zs are blue, and those of the pups to rescue are pink), and a bubble timer that only ever costs a star.
+Also in the levels: drifting and crumbling platforms, trampolines, wormholes, tickle beams and comets that make links let go, buttons and doors, gusts, magnets that pull pups of the same colour, special pups (lanky, heavy, sticky, splitting, rocket, and babies, which fly far and bounce a lot but have short arms), helpers to wake on the way (their Zs are blue, and those of the pups to rescue are pink), and a bubble timer that only ever costs a star.
 
-Stardust floats in every level. Flying pups pick it up, and winning banks it. It buys one-time items in the shop or straight from the kit (K): strap-on rocket, mega pup, goo boots, parasail, rewind, pick-me-up (revives every dizzy pup), time freeze, star bridge and big hug (links stretch further for the rest of the level). The kit is empty to begin with. Each item is hidden in a parcel in one level of the first act (`find` in its file), and can only be bought once it has been found. A new one is shown in a popup that stays until it is closed, or tapped to open the kit (`src/view/FoundItem.ts`). The kit has a tab for single-use items and one for permanent upgrades. Running out of helmets three times on a level earns a present. Stars unlock what lasts: the landing trace after the first act, steerable helmets, and a spare helmet. They also bring outfits into the shop, which cost stardust. The shop leaves out items and outfits that haven't turned up yet. Every level can be won without any of it.
+Stardust floats in every level. Flying pups pick it up, in puzzles also on foot or on a lift, and winning banks it. It buys one-time items in the shop or straight from the kit (K): strap-on rocket, mega pup, goo boots, parasail, rewind, pick-me-up (revives every dizzy pup), time freeze, star bridge and big hug (links stretch further for the rest of the level). The kit is empty to begin with. Each item is hidden in a parcel in one level of the first zone (`find` in its file), and can only be bought once it has been found. A new one is shown in a popup that stays until it is closed, or tapped to open the kit (`src/view/FoundItem.ts`). The kit has a tab for single-use items and one for what lasts, such as the landing trace switch. Running out of helmets three times on a level earns a present. Stars unlock a spare helmet, which lasts. They also bring outfits into the shop, which cost stardust. The shop leaves out items and outfits that haven't turned up yet. Every level can be won without any of it.
 
 Winning is worth one star, picking up all the stardust and the item another, and using the fewest pups the third. That number is `par` in the level's file. `npm run perfect` works it out for every level and keeps a way to do it in `levels/perfect.json`, which the tests play through. Run it after changing a level. The win panel shows the stars but never says what cost one: that is for the player to work out.
 
-In space pups come down at half the usual speed (`MOON_FALL` in `src/core/rules.ts`), because the first act is on the moon. After changing it, run `npm run perfect`.
+In space pups come down at half the usual speed (`MOON_FALL` in `src/core/rules.ts`), because the first zone is on the moon. After changing it, run `npm run perfect`.
 
 Every face a pup can make is in `FACES` in `src/view/faces.ts`, in families, with what it means and where it is seen. The gallery has a page of them.
 
 How pups take something badly is in `REACTIONS` in `src/view/reactions.ts`: covering their faces, and swirly eyes, each with a note on what it stands for. When nobody is left to launch, the pups on the ground do one or the other.
 
-What items are hidden in depends on the act: `BOXES` in `src/view/boxes.ts` lists every kind, and an act's look names the one it uses.
+What items are hidden in depends on the zone: `BOXES` in `src/view/boxes.ts` lists every kind, and a zone's look names the one it uses.
 
-In Deep Space Nyan each lost pup has a job (`crew` on a goal). The first time a sort of pup is found, the next level has to have some in its `specials`, or magnets, and the tests check that.
+Zone 1 starts with three levels that are only about aiming, then four about bouncing, before the puzzles. Levels made for a zone but not in the game now are in `levels-later/`, with the ways to win them in `ways.json` there. To use one, move it to a zone's folder, list it in `levels/worlds.json` and add its way to `levels/perfect.json`.
 
-Levels are grouped into worlds, which the player sees as Acts and plays in order, a level opening once the one before it is won. Each has its own look, colours, theme and background sound: space, desert, ocean, retro (no levels yet) and jungle. The game opens on a list of the worlds. They open in order: two thirds of a world's levels have to be won before the next one opens (`OPEN_AFTER` in `src/view/library.ts`), worlds without levels are passed over, and a world someone has already played stays open. The theme plays on the world's page of the menu, and the quiet background sound during its levels.
+In Deep Space Nyan each lost pup has a job (`crew` on a goal). The first time a sort of pup is found, the next level has to have some in its `specials`, or magnets, and the tests check that. They also check that there are as many of each job as `crewRoles` in `src/core/pupTypes.ts` says for a crew of that size: two magnets and four each of heavy pups, babies, long arms and noodles among 42.
+
+Levels are grouped into worlds, which the player sees as Zones and plays in order, a level opening once the one before it is won. Each has its own look, colours, theme and background sound: space, desert, ocean, retro (no levels yet) and jungle. The game opens on a list of the worlds. They open in order: two thirds of a world's levels have to be won before the next one opens (`OPEN_AFTER` in `src/view/library.ts`), worlds without levels are passed over, and a world someone has already played stays open. The theme plays on the world's page of the menu, and the quiet background sound during its levels.
 
 Every pup has its own voice, a short wet chirp. It chirps when it launches, lands, misses or is picked up, and the pup it links to answers.
 
+A level never shows its `hint` by itself. The Hint button sells it for stardust (`HINT_PRICE` in `src/core/shop.ts`), and once bought it can be read again for good. It is free on the very first level, where nobody has any stardust yet.
+
 Tap anything in a level, such as ice, a wall or a wormhole, and a card says what it is. The words are in `src/core/explain.ts`.
 
-The landing trace, switched on and off in the kit (or with T), shows exactly where a pup will land and whether it will link.
+The landing trace shows exactly where a pup will land and whether it will link. It is on in every level until the player switches it off, in the settings, in the kit or with T. The ring that shows how hard the pull is only appears while the trace is off.
 
     npm install
     npm run dev           # play at http://localhost:5173
@@ -56,7 +60,7 @@ The landing trace, switched on and off in the kit (or with T), shows exactly whe
 - `src/view/goo.ts`: dripping slime. The lettering is Creepster (open licence, bundled), used from 19 px up; smaller text is plain.
 - `src/view/music.ts`: the theme and ambience, made up as they play. `src/view/songs.ts` has the themes of the other worlds, and `src/view/synth.ts` the instruments. Each look has one `theme` and one background track. Baja Blastoff has three songs from the west and northwest of Mexico (`desertNorteno`, `desertBanda` and `desertMariachi`) next to its first one, `desertMachine`. `desertCalabaceado`, `desertNocturne` and `desertProcession` are slower and darker, for a prequel to come, and for now the calabaceado is the one it uses; test versions can play them in the settings (`BAJA_SONGS` in `src/view/testing.ts`). Every new song has a theremin in it (`theremin` in `songs.ts`). To give one level its own, add a track there and put its name in the level's `music`.
 - `src/view/chirp.ts`: the pups' voices. Most pups gurgle, babies squish, and every miss gets a sad gurgle. `droplet` and `gulp` are kept for kinds of pup still to come: give one to a kind in `chirpOf`.
-- `src/view/nyan.ts`: the rainbow-ringed planet and the slowly turning cat with a toast body, far behind the big ship on the title screen (`drawFlight` in `MenuScene`). Behind levels there is just sky, plus whatever a look draws in `behind` (in Deep Space Nyan the smoking car in a corner, in Baja the crashed ship and its crew, faded and low down).
+- `src/view/nyan.ts`: the ringed planet far behind the big ship on the title screen (`drawFlight` in `MenuScene`), and the slowly turning cat with a toast body. The cat is only in the gallery until the story introduces it. Behind levels there is just sky, plus whatever a look draws in `behind` (in Deep Space Nyan the smoking car in a corner, in Baja the crashed ship and its crew, faded and low down).
 - `src/view/gear.ts`: the Vulpine Headset, the DB-9000 and the F.O.R.G.E., outfits that are worn under a helmet. The pilots of the big ship wear them too.
 - `src/view/stranded.ts`: the big ship's pilots on the moon, for the card and the page of Deep Space Nyan. `COVER` picks which of the `COVERS` the card shows.
 - `src/view/saucer.ts`: the flying saucer itself, whole with pups inside, and the parts of it that the crashed one shares.
@@ -75,7 +79,7 @@ The landing trace, switched on and off in the kit (or with T), shows exactly whe
 
 ## Making levels
 
-With `npm run dev`, on the website and in what `npm run build:test` makes, every act and level can be played without winning the ones before. "Play any level" in the settings switches that off, to see the game as players do. `npm run build`, for the App Store, has neither (`src/view/testing.ts`). The website is made with `npm run build:site`, and has everything `npm run dev` has.
+With `npm run dev`, on the website and in what `npm run build:test` makes, every zone and level can be played without winning the ones before. "Play any level" in the settings switches that off, to see the game as players do. `npm run build`, for the App Store, has neither (`src/view/testing.ts`). The website is made with `npm run build:site`, and has everything `npm run dev` has.
 
 The builder is for making the game, so it is there only with `npm run dev` and on the website, never in the iPhone app. Press Level builder under the list of worlds. Pick something to add and tap where it goes, drag things to move them, and drag the white dots to resize or aim them. Everything about the selected thing and the level itself is in the panel. Play it tries the level straight away, and "Can it be won?" has the computer look for a way to win and suggests how many helmets to give.
 
@@ -95,17 +99,61 @@ The gallery is there only with `npm run dev` and on the website too: press Galle
       "surfaces": [{ "type": "platform", "x": 300, "y": 460, "width": 150, "height": 14 }]
     }
 
-(Real files have no comments.) Everything else is optional: `hint`, `gravity`, `gust`, `bubble`, `specials`, `colors`, `holes`, `wormholes`, `beams`, `comets`, `magnets`, `sleepers`, `music`, `find`, `sides`. The full list with notes is `LevelData` in `src/core/types.ts`, and `src/core/levelFile.ts` checks files. The launcher is the same on every level, so files leave it out. `sides` such as `[60, 520]` brings the springy sides closer together, and the level is then shown larger to fill the screen (`src/view/screen.ts`). A `vine` or `rope` surface has a `height` and no `width`; `x` and `y` are its middle. Levels saved before the launcher was shortened still open: `modernise` in `levelFile.ts` moves them down to match.
+(Real files have no comments.) Everything else is optional: `hint`, `gravity`, `gust`, `bubble`, `specials`, `colors`, `holes`, `wormholes`, `beams`, `comets`, `magnets`, `sleepers`, `ladder`, `music`, `find`, `sides`, `dust` and `parcel` (where stardust and the item float, instead of along some launches that land). The full list with notes is `LevelData` in `src/core/types.ts`, and `src/core/levelFile.ts` checks files. The launcher is the same on every level, so files leave it out. `sides` such as `[60, 520]` brings the springy sides closer together, and the level is then shown larger to fill the screen (`src/view/screen.ts`). `ladder` is a list of two to eight points, from its top to the ground (y 1070): a launched pup in reach of any place on it is linked to the ground. Every level in the game has one, and without it pups have to link down to the old block next to the launcher. `sleepers` are pups that help once somebody links to them; use a ladder instead of a row of them. A `vine` or `rope` surface has a `height` and no `width`; `x` and `y` are its middle. Levels saved before the launcher was shortened still open: `modernise` in `levelFile.ts` moves them down to match.
 
 `dist/` is static, uses relative paths and takes touch input, so an iOS app can wrap it in a web view later (Capacitor, for example).
 
-## Puzzle tests
+## Bodies
 
-An experiment with planning instead of aiming, behind "Puzzle tests" under the list of acts, with `npm run dev`, on the website and in what `npm run build:test` makes, never in the App Store version. The levels are in `src/puzzle/puzzles.ts` and not in `levels/`, so no act, star or crew count includes them.
+Every pup has the same head and face, and a body that goes with what it can do: `bodyOf` in `src/view/bodies.ts`. A body is a list of limbs, each a line of points with a width, poured as one piece so that the head runs into the tentacles without a seam. The Bodies page of the gallery shows them all, with four that are not in the game yet.
+
+## Puzzles
+
+Most levels are puzzles: files with `"puzzle": true`, where the plan is hard and the aim is easy. A zone has 16 levels, and Deep Space Nyan 32. A new mechanic gets three in a row to itself and is then mixed with others, and in between are a few baby levels, where one shot bounces about and picks up a lot of stardust. No level needs more than five pups.
+
+`levels/perfect.json` has a way to solve each, step by step: a launch is `[type, angle, pull]`, and a pup that gets about afterwards is `{ "id", "to", "x", "how" }`, with a `side` instead of `to` over the edge of its own ledge and neither for the arrow under it (`follow` in `src/core/solve.ts`). Pups that are launched get the ids after the helpers. The tests play them all.
 
 - A `pad` works while the right sort of pup sits on it, and moves every piece whose `slides` name its number. A sticky pup on a piece holds it still (`press` in `Round.ts`, `slide` in `Stage.ts`).
-- A shot that would miss becomes the closest one that lands (`src/core/assist.ts`), the path always shows, and Undo takes back any number of launches. There is no stardust, kit or stars.
-- `node tools/check-puzzles.ts 3` tries every order of pups and every place they can land in the third puzzle, and prints each way that solves it. That takes a few minutes. Run it after changing one.
+- A `pad` with `"by": "red"` or `"blue"` is a coloured button: only a magnet pup of that colour works it.
+- `rail` leaves a piece loose on a rail that goes `x`, `y` from where it starts. Pups with a collar of its colour (0 blue, 1 red) pull it and the other colour pushes it, within `MAGNET.REACH` and through walls too, but nobody moves what they sit on, and a sticky pup holds it (`roll` in `Stage.ts`). A level with these or with coloured buttons needs `"magnets": []` and `colors`.
+- `taken` on a surface means that there is only room for whoever is on it already. Pups and goo tumble off, as they do from a ledge that is full.
+- By weight, a `pad` can also ask for a crowd: `"by": "weight", "need": 3`, where heavy pups count as two.
+- Drag a pup that has landed to another surface and it hops, climbs, gets a leg up, crosses over to a linked friend or is pulled up by one, if `src/core/moves.ts` allows it. The distances are in `MOVES` there. Undo takes these back too.
+- Every way of getting about looks and works the same (`decide` in `GameScene.ts`). Hold a dragged pup where it could go and a yellow trail shows the way while a ring fills round it. When the ring is full it goes, and pulling back in time stops it. Letting go of it right over the place sends it at once. Red, with a reason, means that it can't. How long the ring takes and how fast pups move is in `MOVES`. Heavy pups don't get up to go over an edge: they slump off it (`slumpTo` in `PupView.ts`).
+- Drag it to the side of its ledge and it teeters (`teeters`). Past the edge it drops on to what is close below. If that is further, it hangs from the pup next to it, who comes to the edge (`dangles` in `Round.ts`), until the arrow under it is pressed or it is dragged back up.
+- `"specials": ["noodle"]` is a pup that goes twice as far down and up as the others (`MOVES.NOODLE`). The first ones are found late in Deep Space Nyan.
+- Arms don't reach through walls, here or in any other level. It takes a hole of 12 to let an arm through, and it is drawn going through it (`src/core/arms.ts`). It takes a gap of 18 for a pup to squeeze through. It takes 24 to fly through.
+- `"specials": ["goo"]` puts a blob of goo in the lineup. It sets into a ledge, a step or a rope where it hits (`splat` in `Round.ts`) and goes along with what it is stuck to. Walls with `"bouncy": true` are pink and shake off goo and sticky pups; the others are blue.
+- The Puzzles page of the gallery shows each of these at work, by the real rules (`src/gallery/mechanics.ts`).
+- `"specials": ["line"]` puts a rope in the lineup. It hooks on to the ledge it lands on and hangs down past the nearer end (`hook` in `Round.ts`), and pups climb up and down it.
+- `par` is how many of the lineup it takes, and from level 16 of Deep Space Nyan on there is one regular pup more, so that a puzzle can also be won in a clumsier way for fewer stars.
+- A shot that would miss becomes the closest one that lands (`src/core/assist.ts`), the path always shows, and Undo takes back any number of launches. There is no kit. Solving one for the first time earns some stardust (`PUZZLE_DUST` in `src/core/shop.ts`) on top of what is picked up.
+- `node tools/check-puzzles.ts "Leg Up"` tries every order of pups and every place they can land, and prints each way that solves it, usually in a few seconds and for the largest in a few minutes. Run it after changing one. `node tools/check-puzzles.ts "Leg Up" boost` checks that it can't be solved without a leg up.
+
+### Stardust: one way to three stars
+
+Solving a puzzle takes one star. Three take all its stardust with the fewest pups, and there is only one set of steps that does that. In the first levels the stardust is a trail along each launch, so that it shows where to go. Later there are only a few specks, in places that make somebody take a detour at the right time. A closed room with a gap of 18 on one side is good for that: a pup can step in and out of it, but can't fly in. Specks on an arc that bounces off a side, where no plain arc passes, ask for a trickier shot; leave at least 3 shots of the 70 x 40 grid for each launch.
+
+- `dust` in the level's file says where the specks are. A pup that passes within `PUZZLE_REACH` picks one up (`sweep` and `go` in `Round.ts`, `src/core/dust.ts`). Babies reach a bit further.
+- `node tools/stardust.ts "Tip the Scales" trail` finds places for a trail, and without `trail` for a few specks that make the way longer if they can. It checks that no step can be left out or swapped for another one. Add `--json | node tools/stardust.ts --save` to put the result in the level and in `levels/perfect.json`. For the largest puzzles, `known 130` instead of `trail` puts specks 130 apart along the launches of the way that `levels/perfect.json` already has.
+- Two steps that don't get in each other's way can still be done in either order, and a pup can land a little to the left or right.
+
+### How hard is it?
+
+`node tools/difficulty.ts` gives each puzzle a score. It goes through everything that can happen in it: every launch, and every way each pup can get about after that. `node tools/difficulty.ts space` does one zone, and `node tools/difficulty.ts "Two Trips"` one puzzle, with a way to solve it and which steps have to wait for which. Most take seconds, and the ones with five pups some minutes.
+
+    score = 4 × order + 2 × parts + steps + luck / 2 + aim
+
+- **order** counts most: how many times in a row one pup has to wait for what another one does, where going too soon is possible and spoils it, or means doing something over. A puzzle where nothing can be done in the wrong order has 0, however much there is to do. All Hands is one: open the way, get a leg up, in either order.
+- **parts** is how many different things have to be used: scales, buttons and plates, each way of getting about, and every lost pup after the first.
+- **steps** is the fewest launches and drags that solve it.
+- All of this is for solving it with all the stardust.
+- **luck** is how unlikely it is to solve it by doing just anything, in coin flips.
+- **aim** goes from 0 to 1 and is there for the ties: how small the hardest landing is to hit.
+
+The list of levels shows the scores in dev mode, which is a switch in the settings of test versions (`devMode` in `src/view/testing.ts`) that also opens every level. It reads them from `levels/difficulty.json`. After changing a puzzle, run `node tools/difficulty.ts --json "Leg Up" | node tools/difficulty.ts --save`, or `npm run difficulty` for all of them. Until then its score has a question mark. Levels about aiming and the baby levels have no score.
+
+As a guide, a puzzle that shows something new scores up to about 12, one that mixes two things 12 to 25, and the hard ones at the end of Deep Space Nyan 30 to 51, with an order of 2 or more. `tools/explore.ts` finds the states and `tools/measure.ts` works out the numbers.
 
 ## iPhone app
 
@@ -113,5 +161,7 @@ The iPhone app is the same game wrapped with [Capacitor](https://capacitorjs.com
 
 - `npm run ios` builds the test version of the game, copies it into the app and opens Xcode. `npm run ios:release` does the same with the version for players: use it for the App Store. Do this after every change, because the app holds its own copy of the game.
 - Progress is saved in the app's own settings as well as the web view's (`src/view/native.ts`), since iOS may clear the latter.
-- `python3 tools/icon/draw.py` draws the icon and the launch picture.
+- For TestFlight: run `npm run ios:testflight` (the version for players, plus the dev mode switch in Settings, which starts off), then in Xcode choose Any iOS Device, Product > Archive, and Distribute App > App Store Connect. The version number is `MARKETING_VERSION` in the Xcode project. Every upload of a version needs a higher build number, which Xcode sets when "Manage Version and Build Number" is ticked.
+- `ios/App/App/PrivacyInfo.xcprivacy` tells Apple that the app keeps progress on the phone (`UserDefaults`) and collects nothing. Update it if that changes.
+- The icon and the launch picture (the three pilots of Deep Space Nyan) are finished pictures in `ios/App/App/Assets.xcassets`. The icon must stay 1024 by 1024 without transparency. `tools/icon/single-pup/` holds what drew the one before.
 - `src/view/quick.ts` swaps Phaser's slow way of filling circles and rounded boxes for a quick one. Without it, a level takes four or five times as long to draw.

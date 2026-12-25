@@ -1,7 +1,6 @@
 import Phaser from "phaser";
-import { drawHead, drawOutfit, drawTrunkUnder } from "./PupView.ts";
-import { drawTentacle } from "./tentacle.ts";
-import { COLORS } from "./theme.ts";
+import { HEAD, drawFigure, tall } from "./figure.ts";
+import { drawHead, drawOutfit } from "./PupView.ts";
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -54,12 +53,8 @@ export function drawWholeSaucer(g: G, time: number, crew: ReadonlyArray<{ x: num
   drawCabin(g);
   for (const { x, y, beat, visor } of crew) {
     const up = Math.sin(s * 1.8 + beat) * 0.7;
-    drawTrunkUnder(g, { x, y: y + up }, SIZE);
-    // Tentacles curl down to the floor, all of them inside the glass
-    for (const side of [-1, 1, -0.4, 0.4]) {
-      const sway = Math.sin(s * 1.5 + beat + side * 2) * 0.7;
-      drawTentacle(g, { x: x + side * 2.8, y: y + up + 6 }, { x: x + side * 4.6 + sway, y: y + up + 9 }, { x: x + side * 4 + sway, y: -15.5 }, COLORS.GLORP, 2.4, 1.2);
-    }
+    // They stand on a floor below the rim
+    drawFigure(g, { middle: { x, y: y + up }, size: SIZE / HEAD, feet: { x, y: y + tall(SIZE / HEAD) } });
     g.save().translateCanvas(x, y + up).rotateCanvas(Math.sin(s * 0.9 + beat) * 0.06).scaleCanvas(SIZE, SIZE);
     drawHead(g, null, false, visor ? "none" : "open");
     if (visor) drawOutfit(g, "forge", 0);

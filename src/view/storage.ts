@@ -1,5 +1,5 @@
 import { LEVELS } from "../core/levels.ts";
-import { GIFTS, GIFT_AFTER, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
+import { GIFTS, GIFT_AFTER, HINT_PRICE, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
 
 export const PREFIX = "space-pups:";
 
@@ -32,7 +32,7 @@ export function save(key: string, value: unknown) {
 }
 
 /** Everything the player has won, bought, chosen for the pups or been shown. The sound setting and anything made in the level builder are not part of it. */
-const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "found", "outfits"];
+const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "found", "outfits", "hints"];
 
 /** Back to how it was before the first launch. */
 export function resetProgress() {
@@ -100,10 +100,12 @@ export const unlocked = (id: PerkId) => totalStars() >= PERKS.find((p) => p.id =
 /** Unlocked upgrades work until the player switches them off. */
 export const perkOn = (id: PerkId) => unlocked(id) && load<Partial<Record<PerkId, boolean>>>("perks", {})[id] !== false;
 export function setPerk(id: PerkId, on: boolean) {
-  // The first act has its own switch for the trace, as it is free there
-  if (id === "trace") save("trace", on);
   save("perks", { ...load<Partial<Record<PerkId, boolean>>>("perks", {}), [id]: on });
 }
+
+/** Whether to show where a pup will land. On in every level until the player switches it off. */
+export const tracing = () => load("trace", true);
+export const setTracing = (on: boolean) => save("trace", on);
 
 export const outfit = () => load<OutfitId>("outfit", "none");
 const bought = () => load<OutfitId[]>("outfits", []);
@@ -120,6 +122,16 @@ export function buyOutfit(id: OutfitId): boolean {
   if (dust() < price) return false;
   addDust(-price);
   setOutfit(id);
+  return true;
+}
+
+/** Whether the hint of a level was paid for. It can be read again as often as the player likes. */
+export const hasHint = (level: string) => load<string[]>("hints", []).includes(level);
+/** Swap stardust for a level's hint. False if there isn't enough. */
+export function buyHint(level: string): boolean {
+  if (dust() < HINT_PRICE) return false;
+  addDust(-HINT_PRICE);
+  save("hints", [...load<string[]>("hints", []), level]);
   return true;
 }
 

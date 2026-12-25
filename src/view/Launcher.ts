@@ -203,10 +203,10 @@ export class Launcher {
     if (!this.paused) this.drawPath();
   }
 
-  /** A band from where the press began to where it is now. The ring at the start fills up with power, clear of the finger. */
+  /** Without the path to show how far a shot goes: a band from where the press began to where it is now. The ring at the start fills up with power, clear of the finger. */
   private drawTether() {
     const g = this.tether.clear();
-    if (!this.grip || !this.pup) return;
+    if (this.trace || !this.grip || !this.pup) return;
     const { from, to } = this.grip;
     const power = (speedOf(this.pull) - LAUNCH.MIN_SPEED) / (LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED);
     const pulling = this.pull >= LAUNCH.MIN_PULL;

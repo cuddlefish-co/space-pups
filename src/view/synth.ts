@@ -11,7 +11,7 @@ export interface Out {
   /** Through a long echo, for a sense of size. */
   wet: AudioNode;
   /** Called when the track is switched off. */
-  onStop: Array<() => void>;
+  onStop: Array<(fade: number) => void>;
 }
 
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);

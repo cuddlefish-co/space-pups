@@ -1,0 +1,27 @@
+{
+  "name": "Hang Together",
+  "hint": "There is room for everybody.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 215, "y": 635 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 215, "y": 665, "width": 30, "height": 10, "taken": true },
+    { "type": "rope", "x": 270, "y": 712, "width": 10, "height": 166 },
+    { "type": "platform", "x": 270, "y": 624, "width": 60, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 330, "y": 770 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 429, "y": 899 },
+    { "x": 456, "y": 852 },
+    { "x": 421, "y": 810 },
+    { "x": 370, "y": 757 },
+    { "x": 334, "y": 726 }
+  ]
+}

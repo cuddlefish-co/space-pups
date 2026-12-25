@@ -25,8 +25,6 @@ Promise.allSettled([loadLettering(), keepProgress()]).then(async () => {
   // A reload goes straight back to the gallery, or to the level on the builder's table.
   const [builder, gallery] = tools;
   const first = location.hash === "#gallery" ? gallery : bench()?.open ? builder : undefined;
-  // Puzzles are being tried out, so only test versions and the website have them.
-  const trials = import.meta.env.DEV || import.meta.env.MODE === "site" || import.meta.env.MODE === "testing" ? [(await import("./scenes/PuzzleScene.ts")).PuzzleScene] : [];
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     width: WORLD.WIDTH * RES,
@@ -35,7 +33,7 @@ Promise.allSettled([loadLettering(), keepProgress()]).then(async () => {
     parent: "game",
     // The ground sits at the bottom of the screen, and any room to spare is sky.
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
-    scene: first ? [first, ...scenes, ...trials, ...tools.filter((t) => t !== first)] : [...scenes, ...trials, ...tools],
+    scene: first ? [first, ...scenes, ...tools.filter((t) => t !== first)] : [...scenes, ...tools],
   });
 
   if (import.meta.env.DEV) Object.assign(window, { game });

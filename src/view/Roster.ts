@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import type { PupKind } from "../core/types.ts";
 import type { PupType } from "../core/pupTypes.ts";
 import { PUP, WORLD } from "../core/rules.ts";
-import { PUP_SIZE, PupView, STAND } from "./PupView.ts";
+import { PUP_SIZE, PupView, STAND, standOf } from "./PupView.ts";
 import { COLORS, label } from "./theme.ts";
 
 export type TypeShown = { type: PupType; kind: PupKind };
@@ -14,8 +14,9 @@ const Y = 146;
 /** A pup standing still as a picture, its middle at x, y. */
 export function portrait(scene: Phaser.Scene, kind: PupKind, x: number, y: number, size: number, depth: number, collared: boolean): PupView {
   const pup = new PupView(scene, kind, size, collared, "none");
-  // Large ones need more room for their legs
-  pup.stand({ type: "platform", x, y: y + Math.max(PUP.RADIUS + PUP.LIFT, STAND * size) + 10, width: 200, height: 20 });
+  // Large ones need more room for their legs, and tall ones start higher up
+  y -= ((standOf(kind) - STAND) * size) / 2;
+  pup.stand({ type: "platform", x, y: y + Math.max(PUP.RADIUS + PUP.LIFT, standOf(kind) * size) + 10, width: 200, height: 20 });
   pup.moveTo(x, y);
   pup.setDepth(depth);
   return pup;
@@ -26,13 +27,13 @@ export class Roster {
   private chips: Array<{ id: string; back: Phaser.GameObjects.Graphics; count: Phaser.GameObjects.Text; name: Phaser.GameObjects.Text; pup: PupView; shown: string }> = [];
   private width: number;
 
-  constructor(scene: Phaser.Scene, types: TypeShown[], fresh: Set<string>, collared: boolean, onPick: (id: string) => void) {
+  constructor(scene: Phaser.Scene, types: TypeShown[], fresh: Set<string>, collared: (kind: PupKind) => boolean, onPick: (id: string) => void) {
     this.width = Math.min(150, (WORLD.WIDTH - 24 - GAP * (types.length - 1)) / types.length);
     const { width } = this;
     types.forEach(({ type, kind }, i) => {
       const x = WORLD.WIDTH / 2 + (i - (types.length - 1) / 2) * (width + GAP);
       const back = scene.add.graphics({ x, y: Y }).setDepth(30);
-      const pup = portrait(scene, kind, x - width / 2 + 25, Y - 4, PUP_SIZE, 31, collared);
+      const pup = portrait(scene, kind, x - width / 2 + 25, Y - 4, PUP_SIZE, 31, collared(kind));
       const name = label(scene, x - width / 2 + 47, Y - 12, type.name, 15, "#ffffff", false).setOrigin(0, 0.5).setDepth(31);
       const count = label(scene, x - width / 2 + 47, Y + 10, "", 24).setOrigin(0, 0.5).setDepth(31);
       if (fresh.has(type.id)) {

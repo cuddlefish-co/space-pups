@@ -1,0 +1,40 @@
+{
+  "name": "Learn the Ropes",
+  "hint": "Launch the rope first. It hooks on to a ledge and hangs down.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 2,
+  "sides": [90, 510],
+  "specials": ["line", null, null],
+  "goals": [
+    { "x": 354, "y": 584 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 226, "y": 600, "width": 64, "height": 10 },
+    { "type": "platform", "x": 267, "y": 795, "width": 44, "height": 10 },
+    { "type": "platform", "x": 318, "y": 672, "width": 44, "height": 10 },
+    { "type": "platform", "x": 354, "y": 614, "width": 26, "height": 10, "taken": true },
+    { "type": "wall", "x": 226.5, "y": 622, "width": 65, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 301.5, "y": 622, "width": 53, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 353, "y": 622, "width": 14, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 230, "y": 685.5, "width": 8, "height": 119, "bouncy": true },
+    { "type": "wall", "x": 291, "y": 629.5, "width": 8, "height": 7, "bouncy": true },
+    { "type": "wall", "x": 291, "y": 725.5, "width": 8, "height": 149, "bouncy": true },
+    { "type": "wall", "x": 261.5, "y": 806, "width": 71, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 328.5, "y": 684, "width": 63, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 630, "width": 8, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 670, "width": 8, "height": 36, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 388, "y": 652 },
+    { "x": 388, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 192, "y": 924 },
+    { "x": 123, "y": 870 },
+    { "x": 137, "y": 809 },
+    { "x": 351, "y": 913 },
+    { "x": 474, "y": 625 },
+    { "x": 300, "y": 605 }
+  ]
+}

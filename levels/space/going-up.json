@@ -1,0 +1,35 @@
+{
+  "name": "Going Up",
+  "hint": "Who has to be on board before it leaves?",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["heavy", null],
+  "goals": [
+    { "x": 218, "y": 690, "crew": "baby" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 218, "y": 720, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 248, "y": 672.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 723.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 675.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 726.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 280, "y": 655, "width": 72, "height": 12, "bouncy": true },
+    { "type": "platform", "x": 280, "y": 820, "width": 50, "height": 12, "slides": [{ "pad": 1, "x": 0, "y": -90 }] },
+    { "type": "wall", "x": 280, "y": 831, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -90 }] },
+    { "type": "platform", "x": 180, "y": 835, "width": 70, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 20 }] }
+  ],
+  "ladder": [
+    { "x": 340, "y": 705 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 174, "y": 922 },
+    { "x": 149, "y": 874 },
+    { "x": 232, "y": 795 },
+    { "x": 277, "y": 759 },
+    { "x": 258, "y": 915 },
+    { "x": 237, "y": 876 }
+  ]
+}

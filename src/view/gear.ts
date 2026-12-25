@@ -45,13 +45,13 @@ export function drawForge(g: G) {
     const edge = (y: number) => Array.from({ length: 13 }, (_, i) => V(half * (i / 6 - 1), y - 2.2 * (i / 6 - 1) ** 2));
     return [...edge(top), ...edge(bottom).reverse()];
   };
-  g.fillStyle(0x474a5e).fillPoints(strip(-7.8, 5.8, 22.4), true).fillStyle(0xc9d2ea).fillPoints(strip(-7, 5, 21.8), true);
-  g.fillStyle(0xf0c04a).fillPoints(strip(-4.6, 2.8, 21), true);
+  g.fillStyle(0x474a5e).fillPoints(strip(-5.8, 3.4, 22.4), true).fillStyle(0xc9d2ea).fillPoints(strip(-5, 2.6, 21.8), true);
+  g.fillStyle(0xf0c04a).fillPoints(strip(-3.2, 1, 21), true);
   g.lineStyle(0.9, 0x8a5c14);
   for (let x = -19.6; x <= 19.7; x += 2.8) {
     const up = 2.2 * (x / 21) ** 2;
-    g.lineBetween(x, -4.6 - up, x, 2.8 - up);
+    g.lineBetween(x, -3.2 - up, x, 1 - up);
   }
-  g.fillStyle(0xffffff, 0.75).fillPoints(strip(-6.6, -5.6, 17), true);
-  for (const s of [-1, 1]) g.fillStyle(0x474a5e).fillRoundedRect(s * 21.6 - 2.4, -7.6, 4.8, 9.4, 1.6).fillStyle(0xe4e9f7).fillRoundedRect(s * 21.6 - 1.4, -6.6, 2.8, 7.4, 1);
+  g.fillStyle(0xffffff, 0.75).fillPoints(strip(-4.7, -3.9, 17), true);
+  for (const s of [-1, 1]) g.fillStyle(0x474a5e).fillRoundedRect(s * 21.6 - 2.4, -7.4, 4.8, 8, 1.6).fillStyle(0xe4e9f7).fillRoundedRect(s * 21.6 - 1.4, -6.4, 2.8, 6, 1);
 }

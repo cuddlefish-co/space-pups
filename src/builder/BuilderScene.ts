@@ -220,12 +220,13 @@ export class BuilderScene extends Phaser.Scene {
     // Everything waits in the middle of its path, where its position says it is.
     if (!this.running) this.stage.surfaces.forEach((s, i) => Object.assign(s, { x: level.surfaces[i]!.x, y: level.surfaces[i]!.y }));
     this.scenery = new Scenery(this, this.stage);
-    standHolder(this);
+    standHolder(this, !level.ladder);
     drawAtRest(this, level.launcher);
     level.goals.forEach((at, i) => showGoal(this, at, level.surfaces, i, { bubble: level.bubble !== undefined, space }));
     (level.sleepers ?? []).forEach((at, i) => {
       const s = level.surfaces[at.surface]!;
       const pup = new PupView(this, { color: i });
+      pup.helper = true;
       const rest = restingPoint(s, at.x, at.y);
       pup.stand(s);
       pup.moveTo(rest.x, rest.y);

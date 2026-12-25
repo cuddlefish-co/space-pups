@@ -27,6 +27,8 @@ const ground = (x: number) => LAND + x ** 2 / 40000;
 const GAP = 38;
 /** Pixels a second on the ladder. */
 const CLIMB = 190;
+/** A crew larger than this gets a move on, so that the ending doesn't take longer with more of them. */
+const CALM = 22;
 
 const [COS, SIN] = [Math.cos(LYING) * SCALE, Math.sin(LYING) * SCALE];
 /** The middle of the ship, resting on the ground and dug in a little. */
@@ -99,7 +101,7 @@ export class ReturnScene extends Cutscene {
 
   /** Everyone who was lost, in one line from the foot of the ladder, with the different jobs well mixed. */
   private lineUp() {
-    const roles = crewRoles(shipCrew().all || 22).flatMap(({ kinds, collared }) => kinds.map((kind) => ({ kind, collared })));
+    const roles = crewRoles(shipCrew().all || CALM).flatMap(({ kinds, collared }) => kinds.map((kind) => ({ kind, collared })));
     // Every fifth one, round and round, reaches all of them once
     const step = [5, 7, 11, 13].find((n) => roles.length % n) ?? 1;
     roles.forEach((_, i) => {
@@ -146,16 +148,20 @@ export class ReturnScene extends Cutscene {
     }));
   }
 
+  private get hurry() {
+    return Math.max(1, this.crew.length / CALM);
+  }
+
   /** Up to the front of the line, up the ladder and in. */
   private async board(pup: PupView, i: number) {
     pup.calm();
-    await this.wait(pup.walkTo({ x: DOOR.x, y: STANDING }, FLOOR));
+    await this.wait(pup.walkTo({ x: DOOR.x, y: STANDING }, FLOOR, this.hurry));
     pup.stand({ type: "rope", x: DOOR.x, y: (DOOR.y + FEET) / 2, height: FEET - DOOR.y });
     pup.setDepth(6 + i * 0.01);
     if (i % 3 === 0) pup.chirp({ pitch: 1.15, volume: 0.35 });
     const at = { y: STANDING, size: PUP_SIZE };
     await new Promise<void>((done) => this.tweens.add({
-      targets: at, y: DOOR.y, duration: ((STANDING - DOOR.y) / CLIMB) * 1000, ease: "Linear",
+      targets: at, y: DOOR.y, duration: ((STANDING - DOOR.y) / CLIMB / this.hurry) * 1000, ease: "Linear",
       onUpdate: () => pup.dragTo({ x: DOOR.x, y: at.y }), onComplete: () => done(),
     }));
     // Into the dark of the doorway
@@ -174,7 +180,8 @@ export class ReturnScene extends Cutscene {
   private async play() {
     const { lens, crew, ship, map } = this;
     // Along the line from its far end, and some of them notice
-    crew.forEach((pup, i) => this.time.delayedCall(700 + (crew.length - 1 - i) * 500, () => {
+    const each = 500 / this.hurry;
+    crew.forEach((pup, i) => this.time.delayedCall(700 + (crew.length - 1 - i) * each, () => {
       if (i % 3 === 0) {
         pup.feel("wave");
         pup.chirp({ pitch: 1.1, volume: 0.45 });
@@ -186,7 +193,7 @@ export class ReturnScene extends Cutscene {
       }
     }));
     await this.wait(900);
-    await this.move(lens, { x: DOOR.x - 72 }, crew.length * 500, "Sine.inOut");
+    await this.move(lens, { x: DOOR.x - 72 }, crew.length * each, "Sine.inOut");
     await this.wait(500);
 
     // All of the ladder, with the first of them on the way up
@@ -232,7 +239,7 @@ export class ReturnScene extends Cutscene {
     onScreen(this, () => {
       gooTitle(this, WIDTH / 2, 74, "Crew recovered!", 62).setDepth(35);
       label(this, WIDTH / 2, 134, `${SAUCERS} saucers still to find`, 26, "#ffe6cc", false).setDepth(35);
-      button(this, WIDTH / 2, 1050, 210, 58, "Acts", () => this.scene.start("MenuScene", { index: true }), true).setDepth(36);
+      button(this, WIDTH / 2, 1050, 210, 58, "Zones", () => this.scene.start("MenuScene", { index: true }), true).setDepth(36);
     });
     sound.win();
   }

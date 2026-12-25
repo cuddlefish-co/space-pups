@@ -1,0 +1,56 @@
+{
+  "name": "One at a Time",
+  "hint": "Three rooms and two scales, but only one heavy pup.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [90, 510],
+  "specials": ["heavy", null, null, null, null],
+  "goals": [
+    { "x": 182, "y": 640 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 240, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 302, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 364, "y": 680, "width": 50, "height": 10 },
+    { "type": "wall", "x": 302, "y": 623, "width": 196, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 208, "y": 634, "width": 8, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 208, "y": 670, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 270, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 270, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 332, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 332, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 396, "y": 639, "width": 8, "height": 20, "bouncy": true },
+    { "type": "wall", "x": 396, "y": 675, "width": 8, "height": 28, "bouncy": true },
+    { "type": "wall", "x": 302, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": -62, "y": 0 }, { "pad": 2, "x": -62, "y": 0 }] },
+    { "type": "wall", "x": 364, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": -62, "y": 0 }] },
+    { "type": "platform", "x": 128, "y": 821, "width": 54, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 173, "y": 891, "width": 54, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 182, "y": 670, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 117, "y": 890, "width": 34, "height": 10 },
+    { "type": "wall", "x": 117, "y": 838, "width": 50, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 117, "y": 900, "width": 34, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 96, "y": 871, "width": 8, "height": 66, "bouncy": true },
+    { "type": "wall", "x": 138, "y": 844.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 138, "y": 886.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "platform", "x": 233, "y": 890, "width": 42, "height": 10 },
+    { "type": "wall", "x": 233, "y": 838, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 233, "y": 900, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 208, "y": 844.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 208, "y": 886.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 258, "y": 871, "width": 8, "height": 66, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 424, "y": 660 },
+    { "x": 424, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 117, "y": 860 },
+    { "x": 233, "y": 860 },
+    { "x": 351, "y": 864 },
+    { "x": 218, "y": 592 },
+    { "x": 150, "y": 659 },
+    { "x": 281, "y": 881 },
+    { "x": 261, "y": 751 }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "Arm in Arm",
+  "hint": "Look at the gaps first.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "specials": ["long", "heavy", null],
+  "goals": [
+    { "x": 184, "y": 680 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 184, "y": 710, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 706.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 742.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 708.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 744.5, "width": 8, "height": 29, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 243, "y": 748, "width": 40, "height": 10 },
+    { "type": "platform", "x": 165, "y": 850, "width": 70, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+  ],
+  "ladder": [
+    { "x": 420, "y": 730 },
+    { "x": 420, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 225, "y": 658 },
+    { "x": 206, "y": 581 },
+    { "x": 193, "y": 624 },
+    { "x": 458, "y": 919 },
+    { "x": 360, "y": 843 },
+    { "x": 313, "y": 826 },
+    { "x": 310, "y": 910 }
+  ]
+}

@@ -31,6 +31,8 @@ export interface GoalView {
   /** The bubble pops harmlessly and there is another. */
   newBubble(): void;
   rescue(): void;
+  /** Somebody takes a piece of the ship along. */
+  carry?(by: PupView): void;
   destroy(): void;
 }
 
@@ -180,6 +182,21 @@ class PartView implements GoalView {
 
   newBubble() {
     this.wobble();
+  }
+
+  carry(by: PupView) {
+    this.scene.tweens.killTweensOf([this.part, this.glow]);
+    this.glow.setVisible(false);
+    for (const star of this.twinkles) star.setVisible(false);
+    const from = { x: this.part.x, y: this.part.y, scale: this.part.scale };
+    const since = this.scene.time.now;
+    const follow = () => {
+      const t = Math.min(1, (this.scene.time.now - since) / 300);
+      const over = by.torso;
+      this.part.setAngle(this.part.angle * 0.9).setScale(from.scale + (0.9 - from.scale) * t).setPosition(from.x + (over.x - from.x) * t, from.y + (over.y - 34 - from.y) * t);
+    };
+    this.scene.events.on("postupdate", follow);
+    this.scene.events.once("shutdown", () => this.scene.events.off("postupdate", follow));
   }
 
   destroy() {

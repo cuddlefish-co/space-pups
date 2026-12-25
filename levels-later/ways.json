@@ -1,0 +1,8 @@
+{
+  "Pup Tower": [["regular",-1.169,148],["regular",-1.169,148],["regular",-1.169,148],{"id":7,"to":7,"x":282,"how":"boost"}],
+  "Double Duty": [["heavy",-2.061,196],["regular",-2.106,190],["regular",-1.615,208],{"id":7,"side":-1,"how":"hang"},{"id":7,"how":"fall"}],
+  "Tightrope": [["regular",-2.017,196],["regular",-2.017,196],{"id":7,"to":5,"x":272,"how":"cross"}],
+  "Not You, Big One": [["regular",-1.749,214],{"id":7,"to":5,"x":266,"how":"pull"},["heavy",-1.125,166]],
+  "Room Service": [["regular",-1.492,209],["heavy",-1.057,167],{"id":4,"to":26,"x":217,"how":"hop"},{"id":4,"to":10,"x":253,"how":"hop"},["heavy",-2.519,188],{"id":4,"to":1,"x":212,"how":"hop"},["regular",-1.373,167]],
+  "Penthouse": [["heavy",-2.32,111],["regular",-2.55,200],["heavy",-2.204,177],{"id":2,"side":-1,"how":"drop"},{"id":3,"side":1,"how":"drop"},["regular",-2.55,200],{"id":3,"side":1,"how":"drop"},{"id":4,"to":1,"x":276,"how":"hop"}]
+}

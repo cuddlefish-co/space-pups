@@ -1,0 +1,47 @@
+{
+  "name": "Use Your Noodle",
+  "hint": "That is a long way down for anybody else.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 2,
+  "sides": [90, 510],
+  "specials": ["noodle", null, null],
+  "goals": [
+    { "x": 176, "y": 742 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 290, "y": 630, "width": 64, "height": 10 },
+    { "type": "platform", "x": 348, "y": 704, "width": 50, "height": 10 },
+    { "type": "wall", "x": 324.5, "y": 640, "width": 25, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 369.5, "y": 640, "width": 29, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 316, "y": 666.5, "width": 8, "height": 45, "bouncy": true },
+    { "type": "wall", "x": 316, "y": 711.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 380, "y": 654.5, "width": 8, "height": 21, "bouncy": true },
+    { "type": "wall", "x": 380, "y": 695.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 348, "y": 714, "width": 72, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 238, "y": 780, "width": 56, "height": 10 },
+    { "type": "wall", "x": 216.5, "y": 690, "width": 29, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 261.5, "y": 690, "width": 25, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 717, "width": 8, "height": 46, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 771, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 270, "y": 710.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 270, "y": 765.5, "width": 8, "height": 49, "bouncy": true },
+    { "type": "wall", "x": 238, "y": 794, "width": 72, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 298, "y": 748, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 176, "y": 772, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 410, "y": 668 },
+    { "x": 410, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 298, "y": 718 }
+  ],
+  "dust": [
+    { "x": 294, "y": 895 },
+    { "x": 291, "y": 842 },
+    { "x": 288, "y": 782 },
+    { "x": 286, "y": 668 },
+    { "x": 286, "y": 566 }
+  ]
+}

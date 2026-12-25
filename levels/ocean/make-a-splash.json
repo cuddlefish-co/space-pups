@@ -1,0 +1,63 @@
+{
+  "name": "Make a Splash",
+  "hint": "Bounce around down here and see what you find.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "goals": [
+    { "x": 415, "y": 846 },
+    { "x": 263, "y": 689 },
+    { "x": 321, "y": 504 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 395, "y": 912, "width": 56, "height": 10 },
+    { "type": "platform", "x": 315, "y": 743, "width": 56, "height": 10 },
+    { "type": "platform", "x": 309, "y": 574, "width": 56, "height": 10 },
+    { "type": "platform", "x": 415, "y": 876, "width": 30, "height": 10 },
+    { "type": "platform", "x": 263, "y": 719, "width": 30, "height": 10 },
+    { "type": "platform", "x": 321, "y": 534, "width": 30, "height": 10 },
+    { "type": "wall", "x": 172, "y": 453, "width": 103, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 417, "y": 808, "width": 64, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 478, "y": 656, "width": 16, "height": 110, "bouncy": true },
+    { "type": "wall", "x": 428, "y": 441, "width": 98, "height": 16, "bouncy": true }
+  ],
+  "specials": ["baby"],
+  "find": "rewind",
+  "parcel": { "x": 449, "y": 751 },
+  "ladder": [
+    { "x": 267, "y": 530 },
+    { "x": 267, "y": 588 },
+    { "x": 357, "y": 709 },
+    { "x": 357, "y": 757 },
+    { "x": 353, "y": 878 },
+    { "x": 353, "y": 926 },
+    { "x": 432, "y": 1000 },
+    { "x": 432, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 336, "y": 931 },
+    { "x": 380, "y": 836 },
+    { "x": 465, "y": 881 },
+    { "x": 476, "y": 786 },
+    { "x": 398, "y": 730 },
+    { "x": 317, "y": 678 },
+    { "x": 220, "y": 622 },
+    { "x": 135, "y": 577 },
+    { "x": 192, "y": 501 },
+    { "x": 283, "y": 471 },
+    { "x": 236, "y": 949 },
+    { "x": 167, "y": 882 },
+    { "x": 98, "y": 815 },
+    { "x": 143, "y": 730 },
+    { "x": 377, "y": 523 },
+    { "x": 453, "y": 465 },
+    { "x": 518, "y": 537 },
+    { "x": 445, "y": 600 },
+    { "x": 240, "y": 463 },
+    { "x": 272, "y": 511 },
+    { "x": 146, "y": 519 },
+    { "x": 103, "y": 562 },
+    { "x": 217, "y": 661 },
+    { "x": 389, "y": 871 }
+  ]
+}

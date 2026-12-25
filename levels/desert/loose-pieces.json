@@ -1,0 +1,44 @@
+{
+  "name": "Loose Pieces",
+  "hint": "Each button moves everything outlined in its colour.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [0, 1, 0, 1],
+  "goals": [
+    { "x": 312, "y": 631, "part": "seat" }
+  ],
+  "surfaces": [
+    { "type": "rope", "x": 312, "y": 612, "width": 10, "height": 66 },
+    { "type": "platform", "x": 230, "y": 725, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 82, "y": 0 }] },
+    { "type": "wall", "x": 209, "y": 668, "width": 30, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": 82, "y": 0 }] },
+    { "type": "wall", "x": 251, "y": 668, "width": 30, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": 82, "y": 0 }] },
+    { "type": "wall", "x": 198, "y": 704, "width": 8, "height": 60, "bouncy": true, "slides": [{ "pad": 1, "x": 82, "y": 0 }] },
+    { "type": "wall", "x": 262, "y": 681.5, "width": 8, "height": 15, "bouncy": true, "slides": [{ "pad": 1, "x": 82, "y": 0 }] },
+    { "type": "wall", "x": 262, "y": 717.5, "width": 8, "height": 33, "bouncy": true, "slides": [{ "pad": 1, "x": 82, "y": 0 }] },
+    { "type": "platform", "x": 376, "y": 725, "width": 50, "height": 10 },
+    { "type": "wall", "x": 376, "y": 668, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 681.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 717.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 408, "y": 682.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 408, "y": 718.5, "width": 8, "height": 31, "bouncy": true },
+    { "type": "wall", "x": 376, "y": 749, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 160, "y": 890, "width": 76, "height": 12, "pad": { "id": 1, "by": "blue" } },
+    { "type": "wall", "x": 203, "y": 875, "width": 8, "height": 60, "bouncy": true },
+    { "type": "wall", "x": 163, "y": 906, "width": 86, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 163, "y": 830, "width": 86, "height": 12, "bouncy": true, "slides": [{ "pad": 2, "x": 67, "y": -81 }] },
+    { "type": "platform", "x": 264, "y": 825, "width": 56, "height": 12, "pad": { "id": 2, "by": "red" } }
+  ],
+  "ladder": [
+    { "x": 436, "y": 698 },
+    { "x": 436, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 219, "y": 820 },
+    { "x": 259, "y": 854 },
+    { "x": 393, "y": 802 },
+    { "x": 365, "y": 773 }
+  ]
+}

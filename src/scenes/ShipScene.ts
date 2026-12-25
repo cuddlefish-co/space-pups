@@ -433,29 +433,34 @@ export class ShipScene extends Cutscene {
   private mission() {
     this.endControls();
     goOutside(this, true);
-    const [w, h, top] = [570, 686, 30];
+    const [w, h, top] = [570, 816, 30];
     const g = this.add.graphics();
     g.fillStyle(0x17103a, 0.94).fillRoundedRect(-w / 2, 0, w, h, 22);
     g.lineStyle(3.5, COLORS.SLIME).strokeRoundedRect(-w / 2, 0, w, h, 22);
     const box = this.add.container(WIDTH / 2, top, [g, label(this, 0, 36, "Recover the Ship's Crew", 38, "#a6ee6c")]).setDepth(35);
-    const rows = [[0], [1, 2], [3, 4, 5], [6, 7]];
+    // Heavy pups are the widest
+    const rows = [[0], [1, 3], [5, 4], [2]];
     const roles = crewRoles(shipCrew().all);
     let order = 0;
     rows.forEach((row, r) => {
       let left = -275;
       for (const i of row) {
         const { name, kinds, collared } = roles[i]!;
-        // Four magnets need twice the room of a pair
-        const cell = [[550], [362, 182], [180, 180, 180], [272.5, 272.5]][r]![row.indexOf(i)]!;
-        const [x, y] = [left + cell / 2, 66 + r * 130];
+        const cell = row.length > 1 ? 272.5 : 550;
+        // The regular ones stand in two rows, and take twice the room
+        const tall = i ? 125 : 255;
+        const [x, y] = [left + cell / 2, 66 + (i ? (r + 1) * 130 : 0)];
         left += cell + 5;
-        g.fillStyle(0x2b2160, 0.9).fillRoundedRect(x - cell / 2, y, cell, 125, 14);
+        g.fillStyle(0x2b2160, 0.9).fillRoundedRect(x - cell / 2, y, cell, tall, 14);
         // Those with nothing special about them need no name
         if (i) box.add(label(this, x, y + 110, name, 17, "#ffe6cc", false));
-        const gap = Math.min(92, (cell - 6) / kinds.length);
+        const first = i ? kinds.length : Math.ceil(kinds.length / 2);
+        const gap = Math.min(92, (cell - 6) / first);
+        const size = PUP_SIZE * 2.55 * Math.min(1, Math.max(0.8, gap / 78));
         kinds.forEach((kind, n) => {
-          const at = WIDTH / 2 + x + (n - (kinds.length - 1) / 2) * gap;
-          this.time.delayedCall(260 + order++ * 45, () => portrait(this, kind, at, top + y + (i ? 40 : 52), PUP_SIZE * 2.55, 36, collared).hello());
+          const [at, of, line] = n < first ? [n, first, 0] : [n - first, kinds.length - first, 1];
+          const [px, py] = [WIDTH / 2 + x + (at - (of - 1) / 2) * gap, top + y + (i ? 40 : 52 + line * 122)];
+          this.time.delayedCall(260 + order++ * 45, () => portrait(this, kind, px, py, size, 36, collared).hello());
         });
       }
     });

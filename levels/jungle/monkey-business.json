@@ -1,0 +1,57 @@
+{
+  "name": "Monkey Business",
+  "hint": "The longer the way round, the more stardust.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "goals": [
+    { "x": 139, "y": 862 },
+    { "x": 139, "y": 738 },
+    { "x": 415, "y": 596 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 183, "y": 916, "width": 56, "height": 10 },
+    { "type": "platform", "x": 187, "y": 748, "width": 56, "height": 10 },
+    { "type": "platform", "x": 379, "y": 654, "width": 56, "height": 10 },
+    { "type": "platform", "x": 139, "y": 892, "width": 30, "height": 10 },
+    { "type": "platform", "x": 139, "y": 768, "width": 30, "height": 10 },
+    { "type": "platform", "x": 415, "y": 626, "width": 30, "height": 10 },
+    { "type": "wall", "x": 229, "y": 451, "width": 93, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 448, "y": 859, "width": 16, "height": 91, "bouncy": true },
+    { "type": "wall", "x": 388, "y": 751, "width": 72, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 263, "y": 539, "width": 126, "height": 16, "bouncy": true }
+  ],
+  "specials": ["baby"],
+  "find": "revive",
+  "parcel": { "x": 358, "y": 722 },
+  "ladder": [
+    { "x": 337, "y": 610 },
+    { "x": 337, "y": 668 },
+    { "x": 229, "y": 714 },
+    { "x": 229, "y": 762 },
+    { "x": 225, "y": 882 },
+    { "x": 225, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 369, "y": 943 },
+    { "x": 385, "y": 848 },
+    { "x": 309, "y": 788 },
+    { "x": 229, "y": 736 },
+    { "x": 142, "y": 695 },
+    { "x": 312, "y": 687 },
+    { "x": 402, "y": 728 },
+    { "x": 489, "y": 688 },
+    { "x": 224, "y": 837 },
+    { "x": 227, "y": 638 },
+    { "x": 98, "y": 793 },
+    { "x": 290, "y": 565 },
+    { "x": 279, "y": 906 },
+    { "x": 96, "y": 750 },
+    { "x": 269, "y": 850 },
+    { "x": 310, "y": 748 },
+    { "x": 92, "y": 670 },
+    { "x": 187, "y": 668 },
+    { "x": 260, "y": 795 },
+    { "x": 202, "y": 865 }
+  ]
+}

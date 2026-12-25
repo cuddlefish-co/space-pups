@@ -2,31 +2,23 @@ import Phaser from "phaser";
 import type { OutfitId } from "../core/shop.ts";
 import { WORLD } from "../core/rules.ts";
 import type { Vec } from "../core/types.ts";
-import { type Eyes, STAND, drawHead, drawOutfit, drawTrunkUnder } from "./PupView.ts";
+import { type Figure, HEAD, drawFigure, drawReach, tall } from "./figure.ts";
+import { type Eyes, drawHead, drawOutfit } from "./PupView.ts";
 import { drawBigShip, drawMoon, drawWreck } from "./bigShip.ts";
 import { drawEarth } from "./earth.ts";
 import { drawHelmet } from "./helmet.ts";
 import { STEEL } from "./saucer.ts";
-import { drawTentacle } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
 
 type G = Phaser.GameObjects.Graphics;
 
-/** How large a head is drawn next to the rest of a pup. */
-const HEAD = 0.78;
-
 /** One of the big ship's pilots, standing on the moon in a helmet. Says where the middle of its head is. */
-function drawPilot(g: G, { x, feet, scale, wearing, eyes = "open", facing = 0, lean = 0 }: { x: number; feet: number; scale: number; wearing: OutfitId; eyes?: Eyes; facing?: number; lean?: number }): Vec {
+function drawPilot(g: G, { x, feet, scale, wearing, eyes = "open", facing = 0, lean = 0, away }: { x: number; feet: number; scale: number; wearing: OutfitId; eyes?: Eyes; facing?: number; lean?: number; away?: Figure["away"] }): Vec {
   const size = scale / HEAD;
-  const at = { x: x + lean * 22 * size, y: feet - STAND * size };
-  drawTrunkUnder(g, at, scale);
-  for (const side of [-1, 1, -0.6, 0.6, -0.2, 0.2]) {
-    const root = { x: at.x + side * 6 * size, y: at.y + (10 - Math.abs(side) * 2) * size };
-    const foot = { x: x + side * 10 * size, y: feet };
-    drawTentacle(g, root, { x: (root.x + foot.x) / 2 + side * 4 * size, y: (root.y + foot.y) / 2 }, foot, COLORS.PUPS[0]!, 5.4 * size, 2.4 * size, false, COLORS.GLORP);
-  }
+  const at = { x: x + lean * 22 * size, y: feet - tall(size) };
+  drawFigure(g, { middle: at, size, feet: { x, y: feet }, turn: lean * 0.5, away, tips: COLORS.PUPS[0] });
   g.save().translateCanvas(at.x, at.y).rotateCanvas(lean * 0.5).scaleCanvas(scale, scale);
-  drawHead(g, null, false, eyes, facing);
+  drawHead(g, null, false, eyes, facing, COLORS.GLORP, { visor: wearing === "forge" });
   drawOutfit(g, wearing, 0, facing);
   drawHelmet(g, 0, -4, 26.5);
   g.restore();
@@ -129,7 +121,7 @@ export function drawGrudge(g: G, time: number) {
   const pilot = (i: number) => {
     const { x, feet, side, wearing, down } = HITTERS[i]!;
     const { up } = blows[i]!;
-    const head = drawPilot(g, { x, feet, scale: SCALE, wearing, eyes: "angry", facing: side, lean: side * (0.2 - up * 0.34) });
+    const head = drawPilot(g, { x, feet, scale: SCALE, wearing, eyes: "angry", facing: side, lean: side * (0.2 - up * 0.34), away: [1, 1] });
     // From straight ahead to back over its head
     const angle = down - up * 1.95;
     const hand = { x: head.x + side * (15 - up * 5), y: head.y + 15 - up * 17 };
@@ -137,9 +129,10 @@ export function drawGrudge(g: G, time: number) {
     const [end, tip] = [{ x: hand.x - cos * 9, y: hand.y - sin * 9 }, { x: hand.x + cos * POLE, y: hand.y + sin * POLE }];
     g.lineStyle(5, STEEL.dark).lineBetween(end.x, end.y, tip.x, tip.y).lineStyle(2.6, 0xe6e9f7).lineBetween(end.x, end.y - 0.6, tip.x, tip.y - 0.6);
     for (const [k, along] of [[-1, 0], [1, 8]] as const) {
-      const from = { x: head.x + k * 4, y: head.y + 14 };
+      const size = SCALE / HEAD, root = { x: k * 4, y: 14 };
+      const from = { x: head.x + root.x * size, y: head.y + root.y * size };
       const to = { x: hand.x + cos * along, y: hand.y + sin * along };
-      drawTentacle(g, from, { x: (from.x + to.x) / 2 + side * 5, y: Math.max(from.y, to.y) + 3 }, to, COLORS.PUPS[0]!, 4.6, 3.2, false, COLORS.GLORP);
+      drawReach(g, { middle: head, size, tips: COLORS.PUPS[0] }, { to, side: k, root, bend: { x: (from.x + to.x) / 2 + side * 5, y: Math.max(from.y, to.y) + 3 } });
     }
     return tip;
   };

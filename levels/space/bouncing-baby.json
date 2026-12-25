@@ -1,27 +1,56 @@
 {
   "name": "Bouncing Baby",
-  "hint": "Babies fly far and bounce off walls and the sides, but only link up close. Bounce one round the corner.",
-  "find": "parasail",
-  "helmets": 27,
-  "par": 13,
+  "hint": "Babies fly far and bounce off everything, but only link up close.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
   "goals": [
-    { "x": 347, "y": 445, "crew": "baby" }
+    { "x": 343, "y": 858, "crew": "heavy" },
+    { "x": 299, "y": 673 },
+    { "x": 345, "y": 516 }
   ],
   "surfaces": [
-    { "type": "wall", "x": 177, "y": 835, "width": 200, "height": 20 },
-    { "type": "wall", "x": 453, "y": 635, "width": 168, "height": 20 },
-    { "type": "platform", "x": 329, "y": 477, "width": 117, "height": 14 },
-    { "type": "platform", "x": 346, "y": 985, "width": 80, "height": 14 },
-    { "type": "platform", "x": 376, "y": 929, "width": 80, "height": 14 },
-    { "type": "platform", "x": 324, "y": 873, "width": 80, "height": 14 },
-    { "type": "platform", "x": 375, "y": 817, "width": 80, "height": 14 },
-    { "type": "platform", "x": 334, "y": 761, "width": 80, "height": 14 },
-    { "type": "platform", "x": 343, "y": 705, "width": 80, "height": 14 },
-    { "type": "platform", "x": 281, "y": 649, "width": 80, "height": 14 },
-    { "type": "platform", "x": 343, "y": 593, "width": 80, "height": 14 },
-    { "type": "platform", "x": 281, "y": 537, "width": 80, "height": 14 },
-    { "type": "platform", "x": 343, "y": 509, "width": 80, "height": 14 }
+    { "type": "platform", "x": 395, "y": 912, "width": 56, "height": 10 },
+    { "type": "platform", "x": 315, "y": 743, "width": 56, "height": 10 },
+    { "type": "platform", "x": 309, "y": 574, "width": 56, "height": 10 },
+    { "type": "platform", "x": 343, "y": 888, "width": 30, "height": 10 },
+    { "type": "platform", "x": 299, "y": 703, "width": 30, "height": 10 },
+    { "type": "platform", "x": 345, "y": 546, "width": 30, "height": 10 },
+    { "type": "wall", "x": 496, "y": 604, "width": 91, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 347, "y": 641, "width": 16, "height": 95, "bouncy": true },
+    { "type": "wall", "x": 478, "y": 464, "width": 16, "height": 80, "bouncy": true },
+    { "type": "wall", "x": 504, "y": 702, "width": 70, "height": 16, "bouncy": true }
   ],
-  "specials": [null, null, "baby"],
-  "sides": [65, 545]
+  "specials": ["baby"],
+  "find": "rocket",
+  "parcel": { "x": 502, "y": 659 },
+  "ladder": [
+    { "x": 267, "y": 530 },
+    { "x": 267, "y": 588 },
+    { "x": 273, "y": 709 },
+    { "x": 273, "y": 757 },
+    { "x": 437, "y": 878 },
+    { "x": 437, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 354, "y": 940 },
+    { "x": 446, "y": 819 },
+    { "x": 203, "y": 952 },
+    { "x": 194, "y": 802 },
+    { "x": 436, "y": 669 },
+    { "x": 100, "y": 683 },
+    { "x": 155, "y": 541 },
+    { "x": 255, "y": 427 },
+    { "x": 151, "y": 415 },
+    { "x": 519, "y": 729 },
+    { "x": 254, "y": 767 },
+    { "x": 479, "y": 777 },
+    { "x": 414, "y": 861 },
+    { "x": 93, "y": 625 },
+    { "x": 277, "y": 520 },
+    { "x": 210, "y": 856 },
+    { "x": 216, "y": 465 },
+    { "x": 138, "y": 836 },
+    { "x": 507, "y": 635 }
+  ]
 }

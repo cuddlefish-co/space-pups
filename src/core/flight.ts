@@ -25,7 +25,7 @@ export interface Flight {
   bounced: number;
   /** Ticks spent lying on top of a wall. */
   rested: number;
-  /** Parasails and steerable helmets: -1 steers left, 1 right. */
+  /** Parasails: -1 steers left, 1 right. */
   steer: number;
 }
 
@@ -125,7 +125,7 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
   const baby = has(f.kind, "baby");
   const drag = baby ? FLIGHT.BABY_DRAG : FLIGHT.DRAG;
   f.ticks++;
-  if (f.sliding !== null) return slide(f, surfaces[f.sliding]!);
+  if (f.sliding !== null) return slide(f, surfaces[f.sliding]!, stage);
 
   const burning = has(f.kind, "rocket") && f.ticks <= FLIGHT.ROCKET_BURN;
   if (!burning) {
@@ -145,8 +145,6 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
     f.vy = Math.min(f.vy, FLIGHT.GLIDE_FALL);
     if (f.steer) f.vx += (f.steer * FLIGHT.GLIDE_SPEED - f.vx) * FLIGHT.GLIDE_TURN;
   }
-
-  if (level.steerable && !glides) f.vx += f.steer * FLIGHT.HELMET_PUSH;
 
   const [left, right] = sidesOf(level);
   let event: FlightEvent = null;
@@ -181,7 +179,7 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
       const hit = collide(f, surfaces[s]!);
       if (hit === "bounce") event = { type: "bounce", surface: s };
       if (hit !== "land") continue;
-      if (!surfaces[s]!.ice || hangs(surfaces[s]!) || has(f.kind, "sticky")) return { type: "land", surface: s };
+      if (!surfaces[s]!.ice || hangs(surfaces[s]!) || has(f.kind, "sticky") || has(f.kind, "goo")) return { type: "land", surface: s };
       f.sliding = s;
       f.y = surfaces[s]!.y - (surfaces[s]!.height ?? 20) / 2 - PUP.RADIUS;
       return { type: "bounce", surface: s };
@@ -197,14 +195,20 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
   return event;
 }
 
-function slide(f: Flight, s: Surface): FlightEvent {
+function slide(f: Flight, s: Surface, stage: Stage): FlightEvent {
   f.vx *= FLIGHT.ICE_DRAG;
-  f.x += f.vx;
-  if (Math.abs(f.x - s.x) > (s.width ?? 100) / 2) {
+  const next = f.x + f.vx;
+  const off = Math.abs(next - s.x) > (s.width ?? 100) / 2;
+  // Clear the corner so the pup drops instead of landing again.
+  const x = off ? s.x + Math.sign(next - s.x) * ((s.width ?? 100) / 2 + PUP.RADIUS) : next;
+  if (stage.walled(f, { x, y: f.y }, PUP.RADIUS - 1)) {
+    f.vx *= -1;
+    return Math.abs(f.vx) < 0.25 ? { type: "land", surface: f.sliding! } : null;
+  }
+  f.x = x;
+  if (off) {
     f.sliding = null;
     f.vy = 0;
-    // Clear the corner so the pup drops instead of landing again.
-    f.x = s.x + Math.sign(f.x - s.x) * ((s.width ?? 100) / 2 + PUP.RADIUS);
     return null;
   }
   return Math.abs(f.vx) < 0.25 ? { type: "land", surface: f.sliding! } : null;
@@ -224,7 +228,7 @@ function attract(f: Flight, to: Vec, pull: number) {
 function collide(f: Flight, s: Surface): "land" | "bounce" | null {
   if (s.gone || s.open) return null;
   const r = PUP.RADIUS;
-  const clings = has(f.kind, "sticky") && !s.bouncy;
+  const clings = (has(f.kind, "sticky") || has(f.kind, "goo")) && !s.bouncy && !s.taken && !s.full;
   if (s.type === "asteroid") {
     return Math.hypot(f.x - s.x, f.y - s.y) < (s.radius ?? 40) + r ? "land" : null;
   }
@@ -236,8 +240,14 @@ function collide(f: Flight, s: Surface): "land" | "bounce" | null {
     // Only the top is solid. Steps are at most 5 pixels, and platforms can drift towards the pup.
     const deep = f.y + r - (s.y - hh);
     if (f.vy <= 0 || deep < 0 || deep > 10 || Math.abs(f.x - s.x) > hw + 6) return null;
-    if (!s.bouncy) return "land";
+    if (!s.bouncy && !s.taken && !s.full) return "land";
     f.y -= deep;
+    if (s.taken || s.full) {
+      // Off to the side, clear of whoever sits there
+      f.vy = -Math.max(1.5, f.vy * 0.45);
+      f.vx = f.vx * 0.5 + (f.x < s.x ? -1 : 1);
+      return "bounce";
+    }
     f.vy = -Math.max(FLIGHT.BOUNCY_MIN, Math.min(FLIGHT.BOUNCY_MAX, f.vy * FLIGHT.BOUNCY_BOOST));
     return "bounce";
   }

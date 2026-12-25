@@ -7,9 +7,16 @@ export const TESTING = import.meta.env ? import.meta.env.DEV || import.meta.env.
 /** True where the level builder and the gallery are: with `npm run dev` and on the website. */
 export const TOOLS = import.meta.env ? import.meta.env.DEV || import.meta.env.MODE === "site" : false;
 
-/** Whether every act, level and ending can be played without winning the ones before. On in a test version until it is switched off in the settings. */
-export const anyLevel = () => TESTING && load("anyLevel", true);
-export const setAnyLevel = (on: boolean) => save("anyLevel", on);
+/** True where the settings have the dev mode switch: in every test version, and on TestFlight (`npm run build:testflight`), where it starts off. */
+export const DEV_SWITCH = TESTING || (import.meta.env ? import.meta.env.MODE === "testflight" : false);
+
+/**
+ * Dev mode: every zone, level and ending can be played without winning the ones before, and the list of levels
+ * shows how hard each one is. On in a test version until it is switched off in the settings, and the other way round on TestFlight.
+ */
+// It was called anyLevel when that was all it did
+export const devMode = () => DEV_SWITCH && load("devMode", load("anyLevel", TESTING));
+export const setDevMode = (on: boolean) => save("devMode", on);
 
 /** Songs to listen to in the settings: the one in use, and others to choose between, also for a part that is to come before it. */
 export const BAJA_SONGS: ReadonlyArray<readonly [TrackName, string]> = [

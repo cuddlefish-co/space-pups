@@ -23,7 +23,7 @@ export const COAST: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
   [[-115.25, 28.37], [-115.1, 28.2], [-115.2, 28.03], [-115.35, 28.1]],
   [[-118.35, 29.2], [-118.2, 29], [-118.35, 28.88], [-118.45, 29]],
 ];
-/** Where the first saucer came down, beside La Paz. The next act begins there. */
+/** Where the first saucer came down, beside La Paz. The next zone begins there. */
 const LANDING: Place = [-110.3, 24.1];
 /** The middle of the map, in Baja, and how far it goes each way. */
 const MAP = { lon: -113.1, lat: 27.7, wide: 6.6, tall: 8.6 };

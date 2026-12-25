@@ -1,0 +1,47 @@
+{
+  "name": "Full House",
+  "hint": "Somebody has to keep the ledge where it is before the button is pressed.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [0, 0, 1, 0],
+  "specials": ["sticky", null, null, null],
+  "goals": [
+    { "x": 216, "y": 676, "part": "engine" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 216, "y": 706, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 702.5, "width": 8, "height": 7, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 738.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 710.5, "width": 8, "height": 23, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 746.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 273, "y": 737, "width": 40, "height": 12, "slides": [{ "pad": 1, "x": 0, "y": -130 }] },
+    { "type": "platform", "x": 180, "y": 865, "width": 76, "height": 10 },
+    { "type": "platform", "x": 180, "y": 795, "width": 56, "height": 10, "pad": { "id": 1, "by": "red" } },
+    { "type": "wall", "x": 180, "y": 720, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 159.5, "y": 807, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 200.5, "y": 807, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 148, "y": 763.5, "width": 8, "height": 87, "bouncy": true },
+    { "type": "wall", "x": 212, "y": 763.5, "width": 8, "height": 87, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 392, "y": 736 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 224, "y": 917 },
+    { "x": 378, "y": 867 },
+    { "x": 455, "y": 738 },
+    { "x": 453, "y": 682 },
+    { "x": 427, "y": 628 },
+    { "x": 397, "y": 575 },
+    { "x": 310, "y": 910 },
+    { "x": 315, "y": 865 },
+    { "x": 321, "y": 815 }
+  ]
+}

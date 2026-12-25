@@ -1,0 +1,35 @@
+{
+  "name": "Up the Vine",
+  "hint": "Who should be on it by then?",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["heavy", null],
+  "goals": [
+    { "x": 218, "y": 690 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 218, "y": 720, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 248, "y": 660, "width": 8, "height": 60, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 723.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 663, "width": 8, "height": 66, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 726.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "rope", "x": 280, "y": 815, "width": 10, "height": 70, "slides": [{ "pad": 1, "x": 0, "y": -115 }] },
+    { "type": "wall", "x": 280, "y": 775, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -115 }] },
+    { "type": "platform", "x": 180, "y": 835, "width": 70, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 20 }] }
+  ],
+  "ladder": [
+    { "x": 340, "y": 705 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 254, "y": 915 },
+    { "x": 233, "y": 873 },
+    { "x": 174, "y": 775 },
+    { "x": 142, "y": 736 },
+    { "x": 168, "y": 693 },
+    { "x": 287, "y": 876 },
+    { "x": 275, "y": 751 }
+  ]
+}

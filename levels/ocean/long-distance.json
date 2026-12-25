@@ -1,0 +1,34 @@
+{
+  "name": "Long Distance",
+  "hint": "Red pushes blue. Who has to be in the middle?",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [1],
+  "specials": ["long", null],
+  "goals": [
+    { "x": 240, "y": 712 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 240, "y": 742, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 705, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 741, "width": 8, "height": 36, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 708.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 744.5, "width": 8, "height": 29, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "rail": { "color": 0, "x": 60, "y": 0 } },
+    { "type": "platform", "x": 272, "y": 825, "width": 46, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 420, "y": 730 },
+    { "x": 420, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 300, "y": 910 },
+    { "x": 300, "y": 860 },
+    { "x": 321, "y": 815 }
+  ]
+}

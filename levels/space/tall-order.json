@@ -1,0 +1,56 @@
+{
+  "name": "Tall Order",
+  "hint": "One friend is enough to get a noodle up high.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["noodle", "heavy", null, null],
+  "goals": [
+    { "x": 188, "y": 656, "crew": "heavy" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 312, "y": 694, "width": 50, "height": 10 },
+    { "type": "wall", "x": 312, "y": 637, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 280, "y": 650.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 280, "y": 686.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 652.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 688.5, "width": 8, "height": 29, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 714, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": 62, "y": 0 }] },
+    { "type": "platform", "x": 250, "y": 694, "width": 50, "height": 10 },
+    { "type": "wall", "x": 249, "y": 637, "width": 70, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 218, "y": 648.5, "width": 8, "height": 11, "bouncy": true },
+    { "type": "wall", "x": 218, "y": 689, "width": 8, "height": 46, "bouncy": true },
+    { "type": "wall", "x": 227.5, "y": 708, "width": 27, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 269.5, "y": 708, "width": 21, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 250, "y": 830, "width": 80, "height": 10 },
+    { "type": "platform", "x": 183, "y": 901, "width": 54, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 188, "y": 686, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 123, "y": 900, "width": 42, "height": 10 },
+    { "type": "wall", "x": 123, "y": 848, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 123, "y": 910, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 98, "y": 881, "width": 8, "height": 66, "bouncy": true },
+    { "type": "wall", "x": 148, "y": 854.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 148, "y": 896.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "platform", "x": 243, "y": 900, "width": 42, "height": 10 },
+    { "type": "wall", "x": 243, "y": 848, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 243, "y": 910, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 218, "y": 854.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 218, "y": 896.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 268, "y": 881, "width": 8, "height": 66, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 374, "y": 672 },
+    { "x": 374, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 123, "y": 870 },
+    { "x": 243, "y": 870 },
+    { "x": 367, "y": 920 },
+    { "x": 466, "y": 808 },
+    { "x": 295, "y": 904 },
+    { "x": 286, "y": 736 },
+    { "x": 306, "y": 875 },
+    { "x": 310, "y": 784 }
+  ]
+}

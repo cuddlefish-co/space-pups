@@ -1,0 +1,56 @@
+{
+  "name": "Room Service",
+  "hint": "Somebody heavy is needed upstairs.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [75, 525],
+  "specials": ["heavy", "heavy", null, null],
+  "goals": [
+    { "x": 136, "y": 636 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 200, "y": 670, "width": 48, "height": 12, "pad": { "id": 3, "by": "heavy" } },
+    { "type": "wall", "x": 182.5, "y": 613, "width": 37, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 259.5, "y": 613, "width": 85, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 168, "y": 624, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 168, "y": 671.5, "width": 8, "height": 57, "bouncy": true },
+    { "type": "wall", "x": 201, "y": 690, "width": 58, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 234, "y": 624, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 234, "y": 674.5, "width": 8, "height": 51, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 658.5, "width": 8, "height": 83, "bouncy": true },
+    { "type": "platform", "x": 266, "y": 830, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -160 }] },
+    { "type": "wall", "x": 266, "y": 840, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -160 }] },
+    { "type": "platform", "x": 336, "y": 600, "width": 50, "height": 10 },
+    { "type": "platform", "x": 402, "y": 600, "width": 40, "height": 10 },
+    { "type": "wall", "x": 367, "y": 543, "width": 134, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 304, "y": 556.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 304, "y": 592.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 366, "y": 556.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 366, "y": 592.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 430, "y": 565.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 430, "y": 601.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 398, "y": 624, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 3, "x": -62, "y": 0 }] },
+    { "type": "platform", "x": 130, "y": 851, "width": 60, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 276, "y": 596, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 216, "y": 607, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 136, "y": 666, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 208, "y": 830, "width": 42, "height": 10 },
+    { "type": "wall", "x": 208, "y": 778, "width": 58, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 208, "y": 840, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 183, "y": 811, "width": 8, "height": 66, "bouncy": true },
+    { "type": "wall", "x": 233, "y": 784.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 233, "y": 826.5, "width": 8, "height": 35, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 450, "y": 598 },
+    { "x": 450, "y": 1070 }
+  ],
+  "sleepers": [
+    { "x": 276, "y": 566 },
+    { "x": 216, "y": 577 }
+  ],
+  "dust": [
+    { "x": 208, "y": 800 }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Hang a Rope",
+  "hint": "Shoot goo at the ceiling, and a pup at the rope.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["goo", null],
+  "goals": [
+    { "x": 212, "y": 690 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 212, "y": 720, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 268, "y": 635, "width": 36, "height": 14 }
+  ],
+  "ladder": [
+    { "x": 322, "y": 705 },
+    { "x": 361, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 207, "y": 920 },
+    { "x": 162, "y": 877 },
+    { "x": 147, "y": 823 },
+    { "x": 180, "y": 775 },
+    { "x": 444, "y": 885 }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "Pup Tower",
+  "hint": "One friend isn't tall enough.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "goals": [
+    { "x": 222, "y": 655 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 222, "y": 685, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 372, "y": 875, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 388, "y": 815, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 388, "y": 755, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 342, "y": 710, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 280, "y": 835, "width": 112, "height": 10 },
+    { "type": "platform", "x": 280, "y": 705, "width": 56, "height": 10 },
+    { "type": "wall", "x": 280, "y": 630, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 259.5, "y": 717, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 300.5, "y": 717, "width": 23, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 644, "width": 8, "height": 28, "bouncy": true },
+    { "type": "wall", "x": 248, "y": 693.5, "width": 8, "height": 47, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 650.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 700, "width": 8, "height": 34, "bouncy": true },
+    { "type": "platform", "x": 375, "y": 984, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 373, "y": 930, "width": 30, "height": 10, "taken": true }
+  ],
+  "sleepers": [
+    { "x": 375, "y": 954 },
+    { "x": 373, "y": 900 },
+    { "x": 372, "y": 845 },
+    { "x": 388, "y": 785 },
+    { "x": 388, "y": 725 },
+    { "x": 342, "y": 680 }
+  ]
+}

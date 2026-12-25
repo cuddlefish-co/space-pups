@@ -1,0 +1,32 @@
+{
+  "name": "In Tow",
+  "hint": "The ledge follows the pup underneath it.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "magnets": [],
+  "colors": [0, 0],
+  "goals": [
+    { "x": 165, "y": 705 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 165, "y": 735, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 200, "y": 825, "width": 96, "height": 10 },
+    { "type": "platform", "x": 320, "y": 770, "width": 46, "height": 10, "rail": { "color": 0, "x": -130, "y": 0 } }
+  ],
+  "ladder": [
+    { "x": 278, "y": 830 },
+    { "x": 235, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 228, "y": 760 },
+    { "x": 295, "y": 887 },
+    { "x": 291, "y": 791 },
+    { "x": 287, "y": 704 },
+    { "x": 285, "y": 656 },
+    { "x": 230, "y": 572 },
+    { "x": 229, "y": 626 },
+    { "x": 228, "y": 674 }
+  ]
+}

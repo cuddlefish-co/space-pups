@@ -168,9 +168,9 @@ const makeLoop = (name: keyof typeof LOOPS) => (made[name] ??= LOOPS[name]());
 const looped = (name: keyof typeof LOOPS): Track => ({ ctx, dry, onStop }) => {
   let source: AudioBufferSourceNode | null = null;
   let stopped = false;
-  onStop.push(() => {
+  onStop.push((fade) => {
     stopped = true;
-    source?.stop(ctx.currentTime + FADE);
+    source?.stop(ctx.currentTime + fade);
   });
   void makeLoop(name).then((buffer) => {
     if (stopped) return;
@@ -267,25 +267,29 @@ function output(ctx: BaseAudioContext, to: AudioNode): Out {
   return { ctx, dry, wet, onStop: [] };
 }
 
-/** How long a track takes to fade out, in seconds. */
+/** How long a track takes to fade out, and how long it stays quiet before the next one starts, in seconds. */
 const FADE = 0.6;
-/** From the end of one track being called for to the start of the next, in ms, so that two of them never sound together. */
-const REST = 1000;
-/** The song of the title screen is the loudest, so it leaves a longer quiet behind it. */
-const LONG_REST = 2400;
+const REST = 0.4;
+/** The song of the title screen is the loudest, so it takes longer to go and leaves a longer quiet behind it. */
+const LONG_FADE = 2.5;
+const LONG_REST = 1.8;
+const TITLE: TrackName = "themeMarch";
+const fadeOf = (name: TrackName) => (name === TITLE ? LONG_FADE : FADE);
+/** Falls quickly at first and then ever more gently, which is how a steady fade sounds. */
+const FALL = Array.from({ length: 65 }, (_, i) => (1 - i / 64) ** 2);
 const AHEAD = 2.5; // seconds; browsers slow timers down in hidden tabs
 
-let playing: { name: TrackName; stop: () => void } | null = null;
+let playing: { name: TrackName; stop: (fade: number) => void } | null = null;
 let wanted: TrackName | null = null;
-/** What last stopped, and when. */
+/** What last stopped, and when it has faded out. */
 let last: { name: TrackName; at: number } | null = null;
 /** The next track, waiting for the quiet to be over. */
 let next: ReturnType<typeof setTimeout> | undefined;
 
-function silence() {
+function silence(fade = playing ? fadeOf(playing.name) : 0) {
   if (!playing) return;
-  last = { name: playing.name, at: performance.now() };
-  playing.stop();
+  last = { name: playing.name, at: performance.now() + fade * 1000 };
+  playing.stop(fade);
   playing = null;
 }
 
@@ -295,7 +299,7 @@ export function playMusic(name: TrackName) {
   clearTimeout(next);
   if (playing?.name === name || sound.muted) return;
   silence();
-  const quiet = last ? last.at + (last.name === "themeMarch" && name !== "themeMarch" ? LONG_REST : REST) - performance.now() : 0;
+  const quiet = last ? last.at + (last.name === TITLE && name !== TITLE ? LONG_REST : REST) * 1000 - performance.now() : 0;
   if (quiet > 0) {
     next = setTimeout(() => playMusic(name), quiet);
     return;
@@ -313,13 +317,13 @@ export function playMusic(name: TrackName) {
   const timer = setInterval(tick, 500);
   playing = {
     name,
-    stop: () => {
+    stop: (fade) => {
       clearInterval(timer);
-      for (const stop of out.onStop) stop();
+      for (const stop of out.onStop) stop(fade);
+      const from = bus.gain.value;
       bus.gain.cancelScheduledValues(ctx.currentTime);
-      bus.gain.setValueAtTime(bus.gain.value, ctx.currentTime);
-      bus.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE);
-      setTimeout(() => bus.disconnect(), FADE * 1000 + 100);
+      bus.gain.setValueCurveAtTime(FALL.map((v) => v * from), ctx.currentTime, fade);
+      setTimeout(() => bus.disconnect(), fade * 1000 + 100);
     },
   };
 }
@@ -334,7 +338,7 @@ export function stopMusic() {
 onMute((muted) => {
   if (muted) {
     clearTimeout(next);
-    silence();
+    silence(FADE);
   } else if (wanted) {
     playMusic(wanted);
   }

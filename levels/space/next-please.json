@@ -1,0 +1,43 @@
+{
+  "name": "Next, Please",
+  "hint": "Four rooms, three scales and one heavy pup.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 5,
+  "sides": [75, 525],
+  "specials": ["heavy", null, null, null, null],
+  "goals": [
+    { "x": 146, "y": 640 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 204, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 266, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 328, "y": 680, "width": 50, "height": 10 },
+    { "type": "platform", "x": 390, "y": 680, "width": 50, "height": 10 },
+    { "type": "wall", "x": 297, "y": 623, "width": 258, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 172, "y": 634, "width": 8, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 172, "y": 670, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 234, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 234, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 296, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 296, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 358, "y": 636.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 358, "y": 672.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 422, "y": 639, "width": 8, "height": 20, "bouncy": true },
+    { "type": "wall", "x": 422, "y": 675, "width": 8, "height": 28, "bouncy": true },
+    { "type": "wall", "x": 266, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": -62, "y": 0 }, { "pad": 2, "x": -62, "y": 0 }, { "pad": 3, "x": -62, "y": 0 }] },
+    { "type": "wall", "x": 328, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": -62, "y": 0 }, { "pad": 3, "x": -62, "y": 0 }] },
+    { "type": "wall", "x": 390, "y": 700, "width": 60, "height": 10, "bouncy": true, "slides": [{ "pad": 3, "x": -62, "y": 0 }] },
+    { "type": "platform", "x": 110, "y": 791, "width": 54, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 155, "y": 861, "width": 54, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 200, "y": 931, "width": 54, "height": 12, "pad": { "id": 3, "by": "heavy" } },
+    { "type": "platform", "x": 146, "y": 670, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 452, "y": 664 },
+    { "x": 452, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 317, "y": 764 }
+  ]
+}

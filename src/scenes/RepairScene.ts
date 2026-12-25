@@ -8,7 +8,7 @@ import { drawHulk } from "../view/crash.ts";
 import { CRASH_WORLD, worlds } from "../view/library.ts";
 import { useLook } from "../view/looks.ts";
 import { FITTED, drawFitted, drawPart } from "../view/parts.ts";
-import { CREW, type Worker, coloursAt, darkness, drawBeam, drawCrate, drawDesert, drawLamp, drawPoles, drawRoll, drawShade, drawTarp, drawWorker, sunAt } from "../view/repairs.ts";
+import { BEFORE_WIPE, CREW, SWEAT, type Worker, coloursAt, darkness, drawBeam, drawCrate, drawDesert, drawLamp, drawPoles, drawRoll, drawShade, drawTarp, drawWorker, handsFull, sunAt } from "../view/repairs.ts";
 import { AT_WINDOW, drawWholeSaucer } from "../view/saucer.ts";
 import { lookAt } from "../view/screen.ts";
 import { sound } from "../view/sound.ts";
@@ -129,7 +129,8 @@ export class RepairScene extends Cutscene {
     const order = crew.map((_, i) => i).sort((a, b) => crew[a]!.feet - crew[b]!.feet);
     for (const i of order) {
       const p = crew[i]!;
-      if (p.sweat !== null) p.sweat += seconds;
+      // It waits with its brow until its tentacles are free
+      if (p.sweat !== null && !(handsFull(p) && p.sweat % SWEAT.every > BEFORE_WIPE && p.sweat % SWEAT.every < SWEAT.wipe)) p.sweat += seconds;
       art.fillStyle(c.dark, p.job === "hammer" ? 0 : 0.4).fillEllipse(p.x, p.feet + 1, 36 * CREW, 8);
       const spot = WORK[i];
       const at = p.job === "pull" ? { x: p.x + (p.x < 300 ? -22 : 22), y: p.feet - 40 } : spot && this.on(spot);

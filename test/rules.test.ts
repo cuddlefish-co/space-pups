@@ -1,5 +1,5 @@
 import test from "node:test";
-import { addDust, bestStars, buyOutfit, caught, discovered, dust, hasOutfit, keepFind, load, meet, met, owned, recordStars, resetProgress, save, setOutfit } from "../src/view/storage.ts";
+import { addDust, bestStars, buyHint, buyOutfit, caught, discovered, dust, hasHint, hasOutfit, keepFind, load, meet, met, owned, recordStars, resetProgress, save, setOutfit } from "../src/view/storage.ts";
 import assert from "node:assert/strict";
 import { PARTS } from "../src/core/parts.ts";
 import { explain } from "../src/core/explain.ts";
@@ -7,10 +7,11 @@ import { crewRoles, jobOf, typeOf, typesAmong } from "../src/core/pupTypes.ts";
 import { GOAL, ORIGIN, Round, dist } from "../src/core/Round.ts";
 import { pointAt, pullBack, pullFor, speedOf, startFlight, stepFlight } from "../src/core/flight.ts";
 import { AROUND, BEATS, LIFE, ON_CHART, SIGHTINGS, type Animal, beatAt, chartDepth, startOf } from "../src/core/dive.ts";
-import { LAUNCH, MEGA_REACH, PART_REACH, PUP, REACH, WORLD, sidesOf } from "../src/core/rules.ts";
+import { LAUNCH, MEGA_REACH, PART_REACH, PUP, REACH, WORLD, isThing, sidesOf } from "../src/core/rules.ts";
+import { readLevel } from "../src/core/levelFile.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
-import { ITEMS } from "../src/core/shop.ts";
-import { parcelFor } from "../src/core/dust.ts";
+import { HINT_PRICE, ITEMS } from "../src/core/shop.ts";
+import { dustReach, parcelFor } from "../src/core/dust.ts";
 import { Stage } from "../src/core/Stage.ts";
 import type { LevelData, PupKind } from "../src/core/types.ts";
 
@@ -269,7 +270,7 @@ test("a pup on the button opens the door", () => {
   assert.ok(r.surfaces[1]!.open);
 });
 
-test("special pups: long arms reach further, splitters are two, sticky ones cling to walls", () => {
+test("special pups: lanky ones reach further, splitters are two, sticky ones cling to walls", () => {
   const far = { ...level, surfaces: [{ ...floor, sticky: true }] };
   const long = new Round(far);
   long.land(92, 480, 0, { color: 0, special: "long" });
@@ -310,7 +311,7 @@ test("babies fly much farther, keep bouncing, and link only up close", () => {
   assert.equal(gap(58, baby), 0);
   assert.equal(gap(58, { color: 0 }), 1);
   assert.equal(gap(42, baby), 1);
-  // Long arms can't make up for a baby's.
+  // Being lanky can't make up for a baby's.
   const r = new Round({ ...level, surfaces: [{ ...floor, sticky: true }] });
   r.land(92, 480, 0, { color: 0, special: "long" });
   r.land(162, 480, 0, baby);
@@ -430,18 +431,20 @@ test("a parasail falls slowly and goes where it is steered", () => {
   assert.ok(fly(1, "glide").x > fly(0, "glide").x + 100);
 });
 
-test("every level has five specks of stardust that a launch can reach", () => {
+test("every level has stardust, and in all but the puzzles a launch can reach each speck", () => {
   for (const l of LEVELS) {
     const r = new Round(l);
-    assert.equal(r.specks.length, 5, l.name);
+    assert.ok(r.specks.length >= (l.puzzle ? 1 : 4), l.name);
+    // Some of it in puzzles takes more than a launch: the perfect ways in levels.test.ts pick all of it up
+    if (l.puzzle) continue;
     const left = new Set(r.specks);
     for (let deg = -168; deg <= -12 && left.size; deg += 2) for (let speed = 5; speed <= 22 && left.size; speed += 0.5) {
       const stage = new Stage(l);
-      const f = startFlight(l.launcher, { angle: (deg * Math.PI) / 180, speed });
+      const f = startFlight(l.launcher, { angle: (deg * Math.PI) / 180, speed }, r.queue[0]);
       for (;;) {
         stage.tick();
         const e = stepFlight(f, stage);
-        for (const s of left) if (dist(s, f) < 30) left.delete(s);
+        for (const s of left) if (dist(s, f) < dustReach(l)) left.delete(s);
         if (e?.type === "land" || e?.type === "miss") break;
       }
     }
@@ -483,9 +486,10 @@ test("a level can have its sides closer together", () => {
   assert.ok(f.x >= 90 + PUP.RADIUS && f.x <= 540 - PUP.RADIUS);
 });
 
-test("every item is hidden in one level of the first act, where it can be caught", () => {
-  const hiding = WORLDS[0]!.files.filter(({ find }) => find).map(({ find }) => find);
-  assert.deepEqual([...hiding].sort(), ITEMS.map(({ id }) => id).sort());
+test("no item is hidden in more than one level, and each can be caught", () => {
+  const hiding = LEVELS.flatMap(({ find }) => find ?? []);
+  assert.equal(new Set(hiding).size, hiding.length);
+  assert.ok(hiding.every((id) => ITEMS.some((i) => i.id === id)));
   for (const l of LEVELS.filter(({ find }) => find)) {
     const at = parcelFor(l)!;
     assert.ok(at, `${l.name} has no room for its parcel`);
@@ -509,7 +513,7 @@ test("the lost crew has every job on the list, and each new sort of pup is in th
   for (const { name, kinds } of crewRoles(lost.length)) assert.equal(lost.filter((n) => n === name).length, kinds.length, name);
   const found = new Set(["Regular"]);
   files.forEach((file, i) => {
-    const jobs = (f: typeof file) => new Set(new Round(LEVELS[files.indexOf(f)]!).queue.map(({ color, special }) => (f.magnets && !special ? "Magnet" : jobOf({ crew: special as "long" }))));
+    const jobs = (f: typeof file) => new Set(new Round(LEVELS[files.indexOf(f)]!).queue.filter((kind) => !isThing(kind)).map(({ color, special }) => (f.magnets && !special ? "Magnet" : jobOf({ crew: special as "long" }))));
     for (const job of jobs(file)) assert.ok(found.has(job), `${job} is in ${file.name} before one was found`);
     for (const job of file.goals.map(jobOf)) {
       if (!found.has(job) && files[i + 1]) assert.ok(jobs(files[i + 1]!).has(job), `${job} is missing after ${file.name}`);
@@ -531,6 +535,18 @@ test("three stars take everything there is with the fewest pups", () => {
   assert.equal(r.stars, 1);
 });
 
+test("a hint costs stardust once, and only for its own level", () => {
+  resetProgress();
+  addDust(HINT_PRICE - 1);
+  assert.equal(buyHint("Leg Up"), false);
+  assert.deepEqual([dust(), hasHint("Leg Up")], [HINT_PRICE - 1, false]);
+  addDust(3);
+  assert.equal(buyHint("Leg Up"), true);
+  assert.deepEqual([dust(), hasHint("Leg Up"), hasHint("Bonk")], [2, true, false]);
+  resetProgress();
+  assert.equal(hasHint("Leg Up"), false);
+});
+
 test("outfits cost stardust, and one worn since they were free is kept", () => {
   resetProgress();
   assert.equal(buyOutfit("party"), false);
@@ -544,25 +560,21 @@ test("outfits cost stardust, and one worn since they were free is kept", () => {
   assert.equal(hasOutfit("party"), false);
 });
 
-test("steerable helmets nudge a pup, less than a parasail does", () => {
-  const drift = (over: Partial<LevelData>, boost?: "glide") => {
-    const stage = new Stage({ ...level, surfaces: [], ...over });
-    const at = (steer: number) => {
-      const f = startFlight({ x: 300, y: 200 }, { angle: -Math.PI / 2, speed: 3 }, { color: 0, boost });
-      f.steer = steer;
-      for (let i = 0; i < 35; i++) stepFlight(f, stage);
-      return f.x;
-    };
-    return at(1) - at(0);
-  };
-  assert.equal(drift({}), 0);
-  assert.ok(drift({ steerable: true }) > 10);
-  assert.ok(drift({ steerable: true }) < drift({}, "glide") * 0.7);
-});
-
 test("everything in every level can be tapped to find out what it is", () => {
   const names = new Set<string>();
-  for (const level of LEVELS) {
+  // Pieces that the level builder has and no level uses right now
+  const rare = readLevel({
+    name: "rare", helmets: 1, par: 1, goals: [{ x: 90, y: 300 }],
+    surfaces: [
+      { type: "platform", x: 90, y: 335, width: 80, height: 14 }, { type: "asteroid", x: 500, y: 300, radius: 40, pull: 0.5 }, { type: "wall", x: 300, y: 300, width: 16, height: 80, door: 1 },
+      { type: "platform", x: 90, y: 500, width: 80, height: 14, button: 1 }, { type: "platform", x: 300, y: 500, width: 80, height: 14, crumble: true },
+      { type: "asteroid", x: 500, y: 900, radius: 40 }, { type: "vine", x: 440, y: 400, height: 90 }, { type: "platform", x: 90, y: 620, width: 80, height: 14, sticky: true },
+      { type: "platform", x: 300, y: 620, width: 80, height: 14, bouncy: true }, { type: "platform", x: 200, y: 400, width: 80, height: 14, move: { x: 40, y: 0, period: 400 } },
+    ],
+    wormholes: [[{ x: 90, y: 700 }, { x: 300, y: 700 }]], magnets: [{ x: 500, y: 700, color: 0, pull: 0.2 }], holes: [{ x: 500, y: 500, radius: 20, pull: 0.2 }],
+    beams: [{ from: { x: 60, y: 850 }, to: { x: 260, y: 850 } }], comets: [{ from: { x: 340, y: 850 }, to: { x: 560, y: 850 }, period: 600, travel: 200 }],
+  });
+  for (const level of [...LEVELS, rare]) {
     const r = new Round(level);
     const at = (p: { x: number; y: number }) => {
       const found = explain(r, p, 10);
@@ -577,7 +589,7 @@ test("everything in every level can be tapped to find out what it is", () => {
     // A quarter of the way along, because a comet's path can run over a platform in the middle
     for (const { from, to } of [...(level.beams ?? []), ...(level.comets ?? [])]) at({ x: from.x + (to.x - from.x) / 4, y: from.y + (to.y - from.y) / 4 });
   }
-  for (const name of ["Platform", "Rock", "Heavy rock", "Springy wall", "Door", "Button", "Vine", "Rope", "Ice", "Goo", "Trampoline", "Crumbling platform", "Drifting platform", "Black hole", "Wormhole", "Magnet", "Tickle beam", "Comet"]) assert.ok(names.has(name), name);
+  for (const name of ["Platform", "Rock", "Heavy rock", "Springy wall", "Door", "Button", "Vine", "Rope", "Ice", "Goo", "Trampoline", "Crumbling platform", "Drifting platform", "Black hole", "Wormhole", "Magnet", "Tickle beam", "Comet", "Perch", "Scale", "Crowd plate", "Red button"]) assert.ok(names.has(name), name);
   assert.equal(explain(new Round(LEVELS[0]!), { x: 300, y: 300 }, 10), null);
 });
 
@@ -653,7 +665,8 @@ test("the player can choose who goes next, and pups are counted by type", () => 
 
 test("the ship's crew is sorted into every type of pup", () => {
   const roles = crewRoles(22);
-  assert.deepEqual(roles.map(({ kinds }) => kinds.length), [6, 4, 2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(roles.map(({ kinds }) => kinds.length), [12, 2, 2, 2, 2, 2]);
+  assert.deepEqual(crewRoles(42).map(({ kinds }) => kinds.length), [24, 2, 4, 4, 4, 4]);
   assert.equal(new Set(roles.map(({ name }) => name)).size, roles.length);
 });
 

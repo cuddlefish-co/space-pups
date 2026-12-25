@@ -1,0 +1,36 @@
+{
+  "name": "Cold Feet",
+  "hint": "Everybody else slides right off.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["sticky", null],
+  "goals": [
+    { "x": 218, "y": 690 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 218, "y": 720, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 330, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 330, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 702.5, "width": 8, "height": 7, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 738.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 710.5, "width": 8, "height": 23, "bouncy": true },
+    { "type": "wall", "x": 362, "y": 746.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "platform", "x": 274, "y": 735, "width": 36, "height": 12, "ice": true }
+  ],
+  "ladder": [
+    { "x": 392, "y": 736 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 366, "y": 854 },
+    { "x": 390, "y": 799 },
+    { "x": 431, "y": 713 },
+    { "x": 453, "y": 598 },
+    { "x": 273, "y": 654 },
+    { "x": 311, "y": 902 },
+    { "x": 317, "y": 838 },
+    { "x": 323, "y": 778 }
+  ]
+}

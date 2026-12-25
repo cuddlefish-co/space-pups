@@ -1,0 +1,53 @@
+{
+  "name": "Bounce House",
+  "hint": "Find the shot that picks up the most.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "goals": [
+    { "x": 417, "y": 800 },
+    { "x": 201, "y": 748 },
+    { "x": 303, "y": 532 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 437, "y": 870, "width": 56, "height": 10 },
+    { "type": "platform", "x": 253, "y": 758, "width": 56, "height": 10 },
+    { "type": "platform", "x": 259, "y": 590, "width": 56, "height": 10 },
+    { "type": "platform", "x": 417, "y": 830, "width": 30, "height": 10 },
+    { "type": "platform", "x": 201, "y": 778, "width": 30, "height": 10 },
+    { "type": "platform", "x": 303, "y": 562, "width": 30, "height": 10 },
+    { "type": "wall", "x": 505, "y": 636, "width": 98, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 124, "y": 767, "width": 101, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 384, "y": 604, "width": 16, "height": 104, "bouncy": true },
+    { "type": "wall", "x": 476, "y": 758, "width": 110, "height": 16, "bouncy": true }
+  ],
+  "specials": ["baby"],
+  "find": "freeze",
+  "parcel": { "x": 268, "y": 836 },
+  "ladder": [
+    { "x": 213, "y": 546 },
+    { "x": 213, "y": 604 },
+    { "x": 299, "y": 724 },
+    { "x": 299, "y": 772 },
+    { "x": 391, "y": 836 },
+    { "x": 391, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 365, "y": 950 },
+    { "x": 475, "y": 845 },
+    { "x": 222, "y": 966 },
+    { "x": 139, "y": 917 },
+    { "x": 183, "y": 831 },
+    { "x": 320, "y": 777 },
+    { "x": 246, "y": 715 },
+    { "x": 150, "y": 709 },
+    { "x": 275, "y": 885 },
+    { "x": 209, "y": 564 },
+    { "x": 187, "y": 471 },
+    { "x": 519, "y": 401 },
+    { "x": 520, "y": 587 },
+    { "x": 283, "y": 401 },
+    { "x": 516, "y": 784 },
+    { "x": 424, "y": 893 }
+  ]
+}

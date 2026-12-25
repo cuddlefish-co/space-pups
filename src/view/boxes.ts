@@ -13,7 +13,7 @@ export interface Box {
 }
 
 /**
- * Every kind of item box. To add one, draw it here, then name it as the `box` of an act's look in looks.ts.
+ * Every kind of item box. To add one, draw it here, then name it as the `box` of a zone's look in looks.ts.
  * They all show up in the gallery by themselves.
  */
 export const BOXES = {

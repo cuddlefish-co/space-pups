@@ -1,0 +1,40 @@
+{
+  "name": "Double Duty",
+  "hint": "A pup that has done its job can move on to another.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "specials": ["heavy", null, null],
+  "goals": [
+    { "x": 230, "y": 672 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 230, "y": 702, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 398, "y": 868, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 420, "y": 820, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 396, "y": 786, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 290, "y": 720, "width": 50, "height": 10 },
+    { "type": "wall", "x": 290, "y": 663, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 258, "y": 671.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 258, "y": 707.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 322, "y": 689, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 290, "y": 744, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 345, "y": 765, "width": 42, "height": 10 },
+    { "type": "wall", "x": 358, "y": 708, "width": 28, "height": 10, "bouncy": true },
+    { "type": "wall", "x": 374, "y": 722.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 374, "y": 766.5, "width": 8, "height": 25, "bouncy": true },
+    { "type": "wall", "x": 322, "y": 754, "width": 8, "height": 50, "bouncy": true },
+    { "type": "wall", "x": 347, "y": 776, "width": 58, "height": 10, "bouncy": true },
+    { "type": "platform", "x": 400, "y": 690, "width": 92, "height": 12, "pad": { "id": 1, "by": "weight", "need": 3 } },
+    { "type": "platform", "x": 383, "y": 982, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 391, "y": 925, "width": 30, "height": 10, "taken": true }
+  ],
+  "sleepers": [
+    { "x": 383, "y": 952 },
+    { "x": 391, "y": 895 },
+    { "x": 398, "y": 838 },
+    { "x": 420, "y": 790 },
+    { "x": 396, "y": 756 }
+  ]
+}

@@ -3,18 +3,18 @@ import type { Vec } from "../core/types.ts";
 
 type G = Phaser.GameObjects.Graphics;
 
-/** The rings of the planet, from the outside in. */
-const RAINBOW = [0xff3b3b, 0xff9a1f, 0xffee33, 0x46e83c, 0x2aa5ff, 0x7a4dff];
+/** The rings of the planet, from the outside in. Plain ice and dust for now: they get their colours later in the story, from tubs of goo that crash there. */
+const RINGS = [0x8d8aa6, 0xb9b6cc, 0xa19eb8, 0xcfcde0, 0x9693ae, 0x77748f];
 
 const PLANET = { x: 150, y: 905, r: 66, tilt: -0.32 };
 /** Radius of the outermost ring, how thick each one is, and how flat they look from here. */
 const RING = { outer: 142, thick: 9, flat: 0.27 };
 
-/** A planet with rainbow rings: their far side, then the planet, then their near side. */
+/** A planet with rings: their far side, then the planet, then their near side. */
 export function drawPlanet(g: G) {
   const { x, y, r, tilt } = PLANET;
   g.save().translateCanvas(x, y).rotateCanvas(tilt);
-  const half = (from: number) => RAINBOW.forEach((color, i) => {
+  const half = (from: number) => RINGS.forEach((color, i) => {
     const at = RING.outer - (i + 0.5) * RING.thick;
     g.lineStyle(RING.thick + 0.6, color, 0.92).strokePoints(Array.from({ length: 49 }, (_, k) => {
       // A touch over half way, so the two halves meet.
