@@ -43,8 +43,8 @@ export function fly(round: Round, shot: Shot) {
       round.specks.forEach((s, i) => !round.dust.has(i) && !passed.has(i) && toSegment(s, was, f) < reach && passed.add(i));
       if (round.parcel && toSegment(round.parcel, was, f) < reach) passed.add(-1);
     }
-    if (e?.type === "land") return { x: f.x, y: f.y, surface: e.surface, ticks, passed };
-    if (e?.type === "miss") return { x: f.x, y: f.y, surface: null, ticks, passed };
+    if (e?.type === "land") return { x: f.x, y: f.y, surface: e.surface, soft: false, ticks, passed };
+    if (e?.type === "miss") return { x: f.x, y: f.y, surface: null, soft: e.soft, ticks, passed };
   }
 }
 
@@ -60,7 +60,9 @@ export function play(round: Round, shot: Shot, wait = 0): Round {
     else r.dust.add(i);
   }
   r.advance(end.ticks);
-  if (end.surface === null) r.miss();
+  const gained = r.dust.size > round.dust.size || r.parcel !== round.parcel;
+  if (end.surface === null && end.soft && !isThing(kind)) r.rejoin(kind, gained);
+  else if (end.surface === null) r.miss(kind);
   else if (r.surfaces[end.surface]!.type === "home") r.rejoin(kind);
   else if (isThing(kind)) r.set(kind, end.x, end.y, end.surface);
   else r.land(end.x, end.y, end.surface, kind);

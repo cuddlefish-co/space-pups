@@ -1,0 +1,54 @@
+{
+  "name": "Ricochet",
+  "hint": "Straight there is the long way round.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "specials": ["baby"],
+  "goals": [
+    { "x": 434, "y": 872, "part": "engine" },
+    { "x": 193, "y": 719, "part": "light" },
+    { "x": 388, "y": 582, "part": "fin" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 386, "y": 908, "width": 56, "height": 10 },
+    { "type": "platform", "x": 241, "y": 755, "width": 56, "height": 10 },
+    { "type": "platform", "x": 340, "y": 618, "width": 56, "height": 10 },
+    { "type": "platform", "x": 434, "y": 902, "width": 30, "height": 10 },
+    { "type": "platform", "x": 193, "y": 749, "width": 30, "height": 10 },
+    { "type": "platform", "x": 388, "y": 612, "width": 30, "height": 10 },
+    { "type": "wall", "x": 112, "y": 709, "width": 16, "height": 124, "bouncy": true },
+    { "type": "wall", "x": 490, "y": 576, "width": 61, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 240, "y": 852, "width": 83, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 410, "y": 501, "width": 89, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 205, "y": 620, "width": 94, "height": 16, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 304, "y": 574 },
+    { "x": 304, "y": 624 },
+    { "x": 277, "y": 711 },
+    { "x": 277, "y": 761 },
+    { "x": 346, "y": 864 },
+    { "x": 346, "y": 914 },
+    { "x": 392, "y": 1000 },
+    { "x": 392, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 502, "y": 417 },
+    { "x": 123, "y": 408 },
+    { "x": 393, "y": 451 },
+    { "x": 208, "y": 525 },
+    { "x": 175, "y": 405 },
+    { "x": 457, "y": 454 },
+    { "x": 346, "y": 410 },
+    { "x": 275, "y": 681 },
+    { "x": 519, "y": 836 },
+    { "x": 140, "y": 668 },
+    { "x": 378, "y": 743 },
+    { "x": 224, "y": 653 },
+    { "x": 466, "y": 799 },
+    { "x": 489, "y": 639 },
+    { "x": 452, "y": 707 },
+    { "x": 405, "y": 797 }
+  ]
+}

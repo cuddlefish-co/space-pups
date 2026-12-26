@@ -8,6 +8,7 @@ import { BOXES } from "./boxes.ts";
 import { look } from "./looks.ts";
 import { goop } from "./goo.ts";
 import { onScreen } from "./screen.ts";
+import { devMode } from "./testing.ts";
 import { COLORS, button, label, starShape } from "./theme.ts";
 
 /** The kit, opened over a level: single-use items on one tab, and what lasts, with its switches, on the other. */
@@ -46,8 +47,9 @@ export class Bag {
     const [cx, cy] = [WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - 40];
     const known = ITEMS.filter(({ id }) => discovered(id));
     const single = this.tab === "single";
+    const perks = PERKS.filter(({ id }) => unlocked(id) || devMode());
     // As tall as what is in it
-    const half = (!single ? 206 + (PERKS.length + 1) * 78 : known.length ? 216 + known.length * 70 : 330) / 2;
+    const half = (!single ? 206 + (perks.length + 1) * 78 : known.length ? 216 + known.length * 70 : 330) / 2;
     // Covers everything, so taps outside the cards close the kit and reach nothing else.
     const cover = scene.add.zone(0, 0, WORLD.WIDTH * 2, WORLD.HEIGHT * 2).setInteractive();
     cover.on("pointerup", () => this.hide());
@@ -68,7 +70,7 @@ export class Bag {
       tab(138, "Permanent", "lasting"),
     ]).setDepth(60);
     if (single) this.items(known, -half, found);
-    else this.perks(-half);
+    else this.perks(perks, -half);
   }
 
   private items(known: Item[], top: number, found?: ItemId) {
@@ -95,12 +97,12 @@ export class Bag {
     });
   }
 
-  private perks(top: number) {
+  private perks(known: typeof PERKS, top: number) {
     const { scene } = this;
     this.panel!.add(this.stars(60, top + 36, totalStars(), 24));
     const rows = [
       { name: "Landing trace", about: "Shows where the next pup will land", open: true, on: tracing(), flip: this.flipTrace, stars: 0 },
-      ...PERKS.map((p) => ({ ...p, open: unlocked(p.id), on: perkOn(p.id), flip: () => setPerk(p.id, !perkOn(p.id)) })),
+      ...known.map((p) => ({ ...p, open: unlocked(p.id), on: perkOn(p.id), flip: () => setPerk(p.id, !perkOn(p.id)) })),
     ];
     rows.forEach(({ name, about, open, on, flip, stars }, i) => {
       const y = top + 176 + i * 78;
@@ -117,7 +119,7 @@ export class Bag {
         }, on) : this.stars(208, y, stars),
       ]);
     });
-    this.panel!.add(label(scene, 0, top + 176 + rows.length * 78 - 22, "Helmet changes start with the next level.", 16, "#c6cffa"));
+    if (known.length) this.panel!.add(label(scene, 0, top + 176 + rows.length * 78 - 22, "Helmet changes start with the next level.", 16, "#c6cffa"));
   }
 
   /** A star and a number. */

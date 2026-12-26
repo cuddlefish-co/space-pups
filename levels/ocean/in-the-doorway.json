@@ -1,0 +1,46 @@
+{
+  "name": "In the Doorway",
+  "hint": "Bring the raft across, then get out of the way.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 2,
+  "sides": [75, 525],
+  "magnets": [],
+  "colors": [0, 1, 1],
+  "goals": [
+    { "x": 380, "y": 582 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 135, "y": 670, "width": 46, "height": 10, "rail": { "color": 0, "x": 170, "y": 0 } },
+    { "type": "wall", "x": 239, "y": 611, "width": 270, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 396, "y": 611, "width": 20, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 108, "y": 652.5, "width": 8, "height": 75, "bouncy": true },
+    { "type": "wall", "x": 166, "y": 622.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 166, "y": 668.5, "width": 8, "height": 32, "bouncy": true },
+    { "type": "wall", "x": 284, "y": 688, "width": 244, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 338, "y": 623, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 338, "y": 666.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "platform", "x": 370, "y": 670, "width": 46, "height": 10 },
+    { "type": "wall", "x": 402, "y": 624.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 402, "y": 665, "width": 8, "height": 38, "bouncy": true },
+    { "type": "platform", "x": 247, "y": 760, "width": 144, "height": 10, "pad": { "id": 1, "by": "blue" } },
+    { "type": "platform", "x": 380, "y": 612, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 338, "y": 672, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": -32 }] },
+    { "type": "platform", "x": 300, "y": 836, "width": 44, "height": 10 },
+    { "type": "platform", "x": 170, "y": 836, "width": 44, "height": 10 }
+  ],
+  "ladder": [
+    { "x": 434, "y": 640 },
+    { "x": 434, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 395, "y": 920 },
+    { "x": 425, "y": 893 },
+    { "x": 500, "y": 833 },
+    { "x": 340, "y": 734 },
+    { "x": 230, "y": 924 },
+    { "x": 201, "y": 890 },
+    { "x": 174, "y": 858 },
+    { "x": 129, "y": 810 }
+  ]
+}

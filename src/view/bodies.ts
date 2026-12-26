@@ -50,13 +50,23 @@ const roll = (x: number, y: number, half: number, r: number): Limb => [[x - half
 const FRONT = [roll(0, 12.4, 9, 4.2), roll(0.2, 19.8, 10.9, 4.9), roll(0, 28.2, 10.6, 6.6)];
 const CREASES: Limb[] = [[[-12, 15.6, 0.8], [-6, 17.8, 0.8], [0, 18.4, 0.8], [6, 17.8, 0.8], [12, 15.6, 0.8]], [[-14.6, 23.4, 0.8], [-7, 26, 0.9], [0, 26.7, 0.9], [7, 26, 0.9], [13.6, 23.4, 0.8]]];
 
+/** How much of a torso is left: 30% shorter than the shapes below were drawn. */
+const TORSO = 0.7;
+/** A body with a shorter torso, which runs from `chin` down to `fork`, where the tentacles part. They stay as long as they are. */
+function squat<T extends Body>(body: T, fork: number, chin = 8): T {
+  const lift = (y: number) => y - (1 - TORSO) * Math.max(0, Math.min(y, fork) - chin);
+  const limbs = (all: readonly Limb[]) => all.map((limb): Limb => limb.map(([x, y, r]) => [x, lift(y), r] as const));
+  const pose = ({ core, legs, folds }: Shape): Shape => ({ core: limbs(core), legs: limbs(legs), ...(folds && { folds: limbs(folds) }) });
+  return { ...body, ...pose(body), stand: lift(body.stand), ...(body.air && { air: pose(body.air) }), ...(body.drips && { drips: body.drips.map(([x, from, to]) => [x, lift(from), lift(to)] as const) }) };
+}
+
 const ALL = {
   /** The regular pup: a flat dome that runs out into six tentacles. */
-  wader: { name: "Wader", stand: 36, even: true, core: [[[0, 4, NECK], [0, 9, 11.2], [0, 13, 9.4]]], legs: SIX },
+  wader: squat({ name: "Wader", stand: 36, even: true, core: [[[0, 4, NECK], [0, 9, 11.2], [0, 13, 9.4]]], legs: SIX }, 24),
   /** The same with room for two heads. */
-  twin: { name: "Splitter", stand: 36, even: true, core: [...both([[[7.6, 4.6, 7.9], [6.4, 8, 7.8]]]), [[0, 8, 7], [0, 13, 9]]], legs: SIX },
+  twin: squat({ name: "Splitter", stand: 36, even: true, core: [...both([[[7.6, 4.6, 7.9], [6.4, 8, 7.8]]]), [[0, 8, 7], [0, 13, 9]]], legs: SIX }, 24),
   /** Lanky: six tentacles under a wide hem, with curls at the sides. */
-  skirt: { name: "Skirt", stand: 36, core: [[[0, 4, NECK], [0, 8, 11.6], [0, 9, 11.4]]], legs: [mirror(curl(23, 1.1)), mirror(curl(13.6, 0.8)), mirror(INNER), INNER, curl(13.6, 0.8), curl(23, 1.1)] },
+  skirt: squat({ name: "Skirt", stand: 36, core: [[[0, 4, NECK], [0, 8, 11.6], [0, 9, 11.4]]], legs: [mirror(curl(23, 1.1)), mirror(curl(13.6, 0.8)), mirror(INNER), INNER, curl(13.6, 0.8), curl(23, 1.1)] }, 15, 6),
   /** Heavy: a seal in front and an octopus behind, with most of it low down and all of it in rolls. */
   slouch: {
     name: "Slouch", stand: 36, sits: true, left: true,
@@ -70,19 +80,19 @@ const ALL = {
     },
   },
   /** Sticky: more goo than pup, in a puddle of its own. */
-  meltdown: {
+  meltdown: squat({
     name: "Meltdown", stand: 36, sits: true,
     core: [[[0, 4, NECK], [0, 14, 10.8], [0, 24, 9.8], [0, 30, 11]], [[-23, 34, 2], [-13, 32.8, 3.2], [0, 32, 4], [13, 32.8, 3.2], [25, 34, 2]]],
     legs: [[[-10.6, 8, 3], [-13.6, 15, 2.2], [-14.2, 22, 2.1]], [[10.6, 8, 3], [13.2, 13, 2], [13.6, 17, 2]], [[9, 11, 3], [21, 12.4, 2.1], [24.6, 6, 1.8], [24, -1.6, 1.4]]],
     air: { core: [[[0, 4, NECK], [0, 14, 10.8], [0, 21, 8]]], legs: [...both([[[8, 14, 3.6], [12.6, 23, 2.4], [13.4, 30, 2.4]], [[3.4, 20, 3.8], [4, 29, 2.2], [4.4, 37, 2.6]]]), [[9, 11, 3], [21, 12.4, 2.1], [24.6, 6, 1.8], [24, -1.6, 1.4]]] },
     drips: [[-5, 16, 23], [1, 19, 28], [6.2, 15, 21]],
-  },
+  }, 24),
   /** Twice as far down and twice as far up: a regular pup with a longer and thinner body. */
-  noodle: {
+  noodle: squat({
     name: "Noodle", stand: 52, even: true,
     core: [[[0, 4, NECK * SLIM_NOODLE], [0, 20, NECK * SLIM_NOODLE], [0, 28, 8.4]]],
     legs: six(39, 52, SLIM_NOODLE), wide: SLIM_NOODLE,
-  },
+  }, 39.5),
   // Not in the game yet: for pups still to come
   pour: { name: "Pour", stand: 36, core: [[[0, 4, NECK], [0, 12, 12], [0, 17, 10.6]]], legs: both([[[8, 17, 4.6], [13.4, 26, 2.8], [21, 33.4, 1.9], [23.8, 34, 1.6]], [[5, 19, 4], [7.4, 27, 2.4], [12, 34, 1.7], [14, 33.6, 1.5]], [[1.8, 19, 4], [2.4, 27, 2.4], [4.4, 34.2, 1.7], [6.6, 34, 1.5]]]) },
   splash: {
@@ -225,6 +235,25 @@ export function overhead(s: number, t: number, busy: Pick<Busy, "sway" | "out" |
   return [s * (go(0) * (1 - (1 - wide) * (1 - t)) + out * Math.sin(Math.PI * Math.min(1, t * 1.15) * 0.62)) + sway * t * t, go(1) - out * 0.4 * t, go(2)];
 }
 
+/** How a pup crawls: where it is in its stride, in radians, and which way it goes, -1 left or 1 right. `pace` is from 0, standing still, to 1. */
+export interface Gait {
+  phase: number;
+  way: number;
+  pace?: number;
+}
+
+/** How far a tentacle is moved along by each step and how high it is lifted, for a pup of size 1. */
+const STEP = { along: 2.1, up: 4.6 };
+/**
+ * Pups crawl like an octopus, not on two legs: every tentacle on the ground takes its turn, one after the other, so a
+ * wave runs through all of them. Each only lags a little behind its neighbour, so they never bunch up into what looks
+ * like legs. `n` is the place in the row, and `down` is from 0 at the body to 1 at the tip, which trails behind.
+ */
+function crawl({ phase, way, pace = 1 }: Gait, n: number, down: number) {
+  const a = phase - way * n * (Math.PI / 3) - down * 1.1;
+  return { along: -Math.cos(a) * STEP.along * way * pace, up: Math.max(0, Math.sin(a)) * STEP.up * pace };
+}
+
 export interface Stance {
   /** How far its head is turned from upright. */
   turn?: number;
@@ -239,8 +268,8 @@ export interface Stance {
   ground: number | null;
   /** The place on the ground this far to one side of it. */
   foot?: (along: number) => Vec;
-  /** How far tentacle `i` has got with its step. */
-  step?: (i: number) => number;
+  /** It walks along. */
+  gait?: Gait;
   /** How far tentacle `i` waves to one side in the air. */
   wave?: (i: number) => number;
   skin: number;
@@ -253,7 +282,7 @@ export interface Stance {
 }
 
 /** The body and the tentacles of a pup, in one piece. Draw it before the head. Tentacles that go up in front of the face are on `over`, which comes after the head. */
-export function drawBody(g: G, id: BodyId, { turn = 0, middle, size, dx, dy, ground, foot, step, wave, skin, tips, rim, light, busy, also = [] }: Stance, over?: G) {
+export function drawBody(g: G, id: BodyId, { turn = 0, middle, size, dx, dy, ground, foot, gait, wave, skin, tips, rim, light, busy, also = [] }: Stance, over?: G) {
   const body = BODIES[id];
   const pose = ground === null && body.air ? body.air : body;
   const { core, legs, folds = [] } = body.left && ground !== null && busy.face > 0 ? turned(pose) : pose;
@@ -267,8 +296,9 @@ export function drawBody(g: G, id: BodyId, { turn = 0, middle, size, dx, dy, gro
     const p = { x: middle.x + dx * down * size + dy * across, y: middle.y + dy * down * size - dx * across };
     if (ground === null || !foot || !w) return p;
     // Feet stay on the ground, whatever its shape and wherever the head goes
-    const real = foot(across + (i >= 0 ? (step?.(i) ?? 0) : 0));
-    return { x: p.x + (real.x - middle.x - dx * ground - dy * across) * w, y: p.y + (real.y - middle.y - dy * ground + dx * across) * w };
+    const { along, up } = gait && i >= 0 ? crawl(gait, i, w) : { along: 0, up: 0 };
+    const real = foot(across + along * size);
+    return { x: p.x + (real.x - middle.x - dx * (ground + up * size) - dy * across) * w, y: p.y + (real.y - middle.y - dy * (ground + up * size) + dx * across) * w };
   };
   const line = (limb: Limb, i: number): Blob[] => {
     const points = limb as Array<[number, number, number]>;

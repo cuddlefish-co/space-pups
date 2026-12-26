@@ -1,0 +1,52 @@
+{
+  "name": "Under Escort",
+  "hint": "Long arms open no doors. Friends below do.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["long", null, null, null],
+  "magnets": [],
+  "colors": [0, 1, 0, 1],
+  "goals": [
+    { "x": 150, "y": 660 }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 216, "y": 641, "width": 30, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 321.5, "y": 641, "width": 148, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 236, "y": 700, "width": 38, "height": 10 },
+    { "type": "platform", "x": 298, "y": 700, "width": 38, "height": 10 },
+    { "type": "platform", "x": 360, "y": 700, "width": 38, "height": 10 },
+    { "type": "wall", "x": 236, "y": 718, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 718, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 205, "y": 652.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 205, "y": 697, "width": 8, "height": 50, "bouncy": true },
+    { "type": "wall", "x": 391, "y": 679.5, "width": 8, "height": 69, "bouncy": true },
+    { "type": "wall", "x": 267, "y": 653, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 267, "y": 698.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 329, "y": 653, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 329, "y": 698.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 329, "y": 673, "width": 10, "height": 30, "rail": { "color": 0, "x": 0, "y": 32 } },
+    { "type": "wall", "x": 267, "y": 673, "width": 10, "height": 30, "rail": { "color": 1, "x": 0, "y": 32 } },
+    { "type": "platform", "x": 298, "y": 800, "width": 38, "height": 10 },
+    { "type": "platform", "x": 244, "y": 866, "width": 38, "height": 10 },
+    { "type": "platform", "x": 150, "y": 690, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 236, "y": 584 },
+    { "x": 424, "y": 584 },
+    { "x": 424, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 259, "y": 752 },
+    { "x": 202, "y": 918 },
+    { "x": 165, "y": 886 },
+    { "x": 130, "y": 859 },
+    { "x": 421, "y": 917 },
+    { "x": 464, "y": 885 },
+    { "x": 486, "y": 846 },
+    { "x": 115, "y": 824 },
+    { "x": 144, "y": 797 },
+    { "x": 175, "y": 775 }
+  ]
+}

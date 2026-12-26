@@ -1,7 +1,7 @@
 import Phaser from "phaser";
-import { type Animal, type BeatId, NAMES, PLAIN, ZONES, beatAt, chartY, startOf } from "../core/dive.ts";
+import { type BeatId, PLAIN, ZONES, beatAt, chartY, startOf } from "../core/dive.ts";
 import { WORLD } from "../core/rules.ts";
-import { EDGE_AT, LAND, SHOTS, type Tag } from "../view/diveShots.ts";
+import { EDGE_AT, LAND, SHOTS } from "../view/diveShots.ts";
 import { DIVE_WORLD, OPENINGS, worlds } from "../view/library.ts";
 import { useLook } from "../view/looks.ts";
 import { sound } from "../view/sound.ts";
@@ -13,19 +13,9 @@ import { Cutscene } from "./Cutscene.ts";
 const { WIDTH, HEIGHT } = WORLD;
 /** The picture is a little larger than the screen, so that its edges don't show when it shakes. */
 const ROOM = 1.02;
-/** How far under the middle of each animal its name goes, at its usual size. */
-const UNDER: Record<Animal | "gull", number> = {
-  sardine: 190, turtle: 56, seal: 78, manta: 62, swordfish: 36, squid: 48, lanternfish: 112, whale: 160, siphonophore: 58, gulper: 62, atolla: 66, tripod: 14, seaPig: 14, shrimp: 24,
-  dumbo: 56, comb: 60, crossota: 72, jelly: 84, snailfish: 32, amphipod: 20, gull: -4,
-};
-
 /** How the saucer ended up at the bottom of the sea, and floated away without its crew. Told without words, and with only the sounds of the sea. */
 export class DiveScene extends Cutscene {
   private art!: Phaser.GameObjects.Graphics;
-  /** How many levels there are on the way up. */
-  private stops = 0;
-  /** The names of the animals in view. */
-  private tags = new Map<string, Phaser.GameObjects.Text>();
   /** How hard everything shakes, from 0 to 1. */
   private shaking = { hard: 0 };
   /** Sounds and other things that happen once, in order. */
@@ -39,17 +29,14 @@ export class DiveScene extends Cutscene {
     this.begin();
     this.cues = this.script();
     this.shaking = { hard: 0 };
-    this.tags = new Map();
   }
 
   create() {
     const { seen } = OPENINGS[DIVE_WORLD]!;
     this.first = !load(seen, false);
     save(seen, true);
-    const world = worlds().find(({ id }) => id === DIVE_WORLD)!;
-    this.stops = world.entries.length;
     setupCamera(this);
-    useLook(world.look);
+    useLook(worlds().find(({ id }) => id === DIVE_WORLD)!.look);
     this.art = this.add.graphics().setDepth(2);
     this.stage();
   }
@@ -58,25 +45,8 @@ export class DiveScene extends Cutscene {
     const { id, t, u } = beatAt(time / 1000);
     const size = id === "chart" ? 1 : ROOM, { hard } = this.shaking;
     this.art.setScale(size).setPosition((WIDTH / 2) * (1 - size) + Math.sin(time / 17) * 5 * hard, (HEIGHT / 2) * (1 - size) + Math.cos(time / 13) * 9 * hard);
-    this.tags.forEach((words) => words.setVisible(false));
-    const tag = this.tagger(size);
-    SHOTS[id](this.art.clear(), t, u, this.stops, tag);
-    if (tag.fade < 1) this.tags.forEach((words) => words.setAlpha(words.alpha * tag.fade));
+    SHOTS[id](this.art.clear(), t, u);
     while (this.cues.length && this.cues[0]!.at <= time / 1000) this.cues.shift()!.go();
-  }
-
-  /** Writes names under animals, wherever the picture is looking. */
-  private tagger(size: number): Tag {
-    const tag: Tag = Object.assign((what: Animal | "gull", x: number, y: number, big: number, alpha: number, id: string = what, letters = 16) => {
-      const { zoom, x: cx, y: cy } = tag.view;
-      const at = { x: this.art.x + size * (WIDTH / 2 + (x - cx) * zoom), y: this.art.y + size * (HEIGHT / 2 + (y + UNDER[what] * big - cy) * zoom) + (letters < 16 ? 2 : 6) };
-      if (at.y < -20 || at.y > HEIGHT + 20) return;
-      const key = `${id} ${letters}`;
-      let words = this.tags.get(key);
-      if (!words) this.tags.set(key, (words = label(this, 0, 0, what === "gull" ? "Seagull" : NAMES[what], letters, "#e6fbff", false).setStroke("#0a0a1e", 4).setDepth(6)));
-      words.setPosition(at.x, at.y).setAlpha(alpha * 0.92).setVisible(true);
-    }, { view: { zoom: 1, x: WIDTH / 2, y: HEIGHT / 2 }, fade: 1 });
-    return tag;
   }
 
   private jolt(length: number) {
@@ -168,8 +138,12 @@ export class DiveScene extends Cutscene {
     });
     down(DROP.free + 1.5, () => sound.chirp("gurgle", 12, { pitch: 1.1, volume: 0.4 }));
     down(DROP.free + 3, () => this.chorus(0.75));
-    // One small voice in the dark
-    down(DROP.dark + 0.4, () => sound.chirp("gurgle", 22, { pitch: 1.2, volume: 0.3 }));
+    // Small voices in the dark, and then a switch that works the second time
+    [[1.5, 22, 1.2], [2.7, 7, 0.9], [3.6, 17, 1.1]].forEach(([after, voice, pitch]) => down(DROP.dark + after!, () => sound.chirp("gurgle", voice!, { pitch, volume: 0.3 })));
+    down(DROP.lamp, () => sound.tink());
+    down(DROP.lamp + 0.45, () => sound.tink());
+    down(DROP.lamp + 0.75, () => this.chorus(1.15));
+    down(DROP.lookUp + 0.6, () => sound.chirp("gurgle", 2, { pitch: 1.25, volume: 0.4 }));
     on("chart", 0, () => {
       sound.ping();
       this.name();
@@ -178,14 +152,14 @@ export class DiveScene extends Cutscene {
     return cues.sort((a, b) => a.at - b.at);
   }
 
-  /** The names of the parts of the sea floor on the left, and of the zones of the water with their depths on the right, from the bottom up. */
+  /** The names of the parts of the sea floor on the left, and of the zones of the water with their depths on the right, from the bottom up. The deepest goes beside the trench, which is too narrow for it. */
   private name() {
     label(this, WIDTH / 2, 78, "Up to the surface", 46, "#ffe27a").setStroke("#0a0a1e", 7).setDepth(35);
     LAND.forEach(([text, x, y]) => this.appear(label(this, x, y, text, 20, "#c9cdf0"), 500));
     ZONES.forEach(([text, to], i) => {
-      const from = i ? ZONES[i - 1]![1]! : 0, y = (chartY(from) + chartY(to === 6000 ? PLAIN : (to ?? 7400))) / 2, after = 700 + (ZONES.length - 1 - i) * 420;
-      this.appear(label(this, 588, y - 9, text, 23, "#e6fbff").setOrigin(1, 0.5), after);
-      this.appear(label(this, 588, y + 13, to ? `${from.toLocaleString("en")} to ${to.toLocaleString("en")} m` : `Below ${from.toLocaleString("en")} m`, 13, "#bfe3f2").setOrigin(1, 0.5), after);
+      const from = i ? ZONES[i - 1]![1]! : 0, y = (chartY(from) + chartY(to === 6000 ? PLAIN : (to ?? 7400))) / 2, x = to ? 588 : 502, after = 700 + (ZONES.length - 1 - i) * 420;
+      this.appear(label(this, x, y - 9, text, 23, "#e6fbff").setOrigin(1, 0.5), after);
+      this.appear(label(this, x, y + 13, to ? `${from.toLocaleString("en")} to ${to.toLocaleString("en")} m` : `Below ${from.toLocaleString("en")} m`, 13, "#bfe3f2").setOrigin(1, 0.5), after);
     });
   }
 

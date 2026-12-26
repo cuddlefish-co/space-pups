@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { armPath, clearsWalls, sideOf } from "../src/core/arms.ts";
 import { assist } from "../src/core/assist.ts";
+import { explain } from "../src/core/explain.ts";
 import { speedOf } from "../src/core/flight.ts";
 import { inSpace, readLevel } from "../src/core/levelFile.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
 import { typeOf } from "../src/core/pupTypes.ts";
-import { type MoveKind, back, fall, moveTo, over, overEdge, teeters } from "../src/core/moves.ts";
+import { type MoveKind, back, fall, moveTo, over, overEdge, teeters, whyStays } from "../src/core/moves.ts";
 import { ORIGIN, Round } from "../src/core/Round.ts";
 import { type Go, type Launch, follow, replay } from "../src/core/solve.ts";
 import { dist } from "../src/core/Round.ts";
@@ -33,23 +34,64 @@ test("each puzzle can be solved with its first pups and nothing else, and has at
   levels.forEach((level) => {
     const r = follow(new Round(level), WAYS[level.name]!);
     assert.deepEqual([level.name, r.status, r.used], [level.name, "won", level.par]);
+    // Winning ends a level, so what is left by then could never be picked up
+    assert.equal(follow(new Round(level), WAYS[level.name]!.slice(0, -1)).status, "playing", level.name);
     assert.ok(level.helmets - level.par <= 1, level.name);
   });
 });
 
 test("the same launches in any other order don't solve a puzzle", () => {
   const orders = <T>(list: T[]): T[][] => (list.length < 2 ? [list] : list.flatMap((x, i) => orders(list.toSpliced(i, 1)).map((rest) => [x, ...rest])));
-  for (const name of ["Tip the Scales", "Hold Still", "Goo Shot", "Slide Show"]) {
+  for (const name of ["Tip the Scales", "Hold Still", "Goo Shot", "Both Hands Full"]) {
     const level = levels.find((l) => l.name === name)!;
-    for (const way of (orders(WAYS[name]!) as Launch[][]).slice(1)) assert.equal(follow(new Round(level), way).status, "playing", `${name}: ${way.map(([type]) => type)}`);
+    const types = (way: Launch[]) => way.map(([type]) => type).join();
+    // Two of the same type can change places, since either of them can walk to where it has to be
+    for (const way of (orders(WAYS[name]!) as Launch[][]).filter((way) => types(way) !== types(WAYS[name] as Launch[]))) assert.equal(follow(new Round(level), way).status, "playing", `${name}: ${way.map(([type]) => type)}`);
   }
 });
 
+test("pups in the right places but a little off walk the rest of the way and win, even where the player put them", () => {
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const level of levels) {
+    const won = follow(new Round(level), WAYS[level.name]!);
+    for (let n = 0; n < 6; n++) {
+      const r = won.clone();
+      r.status = "playing";
+      for (const p of r.pups) {
+        const alone = r.pups.every((q) => q === p || q.surface !== p.surface);
+        if (p.id < 0 || !alone || p.dangles !== undefined || !r.canDrag(p.id) || r.surfaces[p.surface]!.type !== "platform") continue;
+        const [from, to] = r.room(p);
+        Object.assign(p, { x: from + random() * (to - from), placed: n % 2 === 0 });
+      }
+      r.drop();
+      assert.equal(r.status, "won", `${level.name}: ${r.pups.map(({ id, x }) => `${id} at ${Math.round(x)}`)}`);
+    }
+  }
+});
+
+test("a pup stays where the player put it as long as walking on wouldn't win", () => {
+  const r = new Round(levels.find(({ name }) => name === "Push and Pull")!);
+  const room = (x: number) => r.surfaces.findIndex((s) => s.type === "platform" && s.x === x && s.y === 720);
+  const id = r.land(300, 700, room(300), { color: 0 });
+  r.drag(id, { x: 288, y: 0 });
+  r.drop();
+  r.advance(100);
+  assert.deepEqual([r.pup(id).x, r.pup(id).placed, r.status], [288, true, "playing"]);
+  r.land(374, 700, room(362), { color: 1 });
+  assert.equal(r.status, "won");
+  assert.ok(r.pup(id).x > 288);
+});
+
 test("puzzles where pups get about can't be solved without that", () => {
+  // Here only the stardust takes it
+  const detours = ["Loose Ends", "Two for One", "Two's Company"];
   levels.forEach((level) => {
     const way = WAYS[level.name]!;
     const launches = way.filter((step) => Array.isArray(step));
-    if (launches.length < way.length) assert.equal(follow(new Round(level), launches).status, "playing", level.name);
+    if (launches.length === way.length) return;
+    const r = follow(new Round(level), launches);
+    assert.ok(detours.includes(level.name) ? !r.gathered : r.status === "playing", level.name);
   });
 });
 
@@ -135,6 +177,23 @@ test("a pup hangs over nothing, but can't let go there", () => {
   r.go(1, over(r, 1, 1)!);
   assert.equal(r.pup(1).dangles, 2);
   assert.equal(fall(r, 1), null);
+  assert.equal(whyStays(r, 1), "Too far to drop");
+  // Nobody is told why about a pup that can be let go of, or that isn't hanging
+  const low = shelves(120, 90, [plain, plain]);
+  low.go(1, over(low, 1, 1)!);
+  assert.deepEqual([whyStays(low, 1), whyStays(low, 2)], [null, null]);
+  const alone = shelves(200, 250, [plain, plain]);
+  alone.go(1, over(alone, 1, 1)!);
+  assert.equal(whyStays(alone, 1), "Nothing under it to land on");
+});
+
+test("a ladder is only explained when nothing in front of it is tapped", () => {
+  const level = LEVELS.find((l) => l.ladder)!;
+  const [a, b] = level.ladder!;
+  const p = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 };
+  const name = (l: typeof level) => explain(new Round(l), p, 10)?.name;
+  assert.equal(name(level), "Ladder");
+  assert.equal(name({ ...level, dust: [p] }), "Stardust");
 });
 
 test("a pup doesn't let go of its friend to reach something close", () => {

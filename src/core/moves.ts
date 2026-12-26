@@ -165,6 +165,15 @@ export function fall(round: Round, id: number): Move | null {
   return { kind: "fall", surface: land.surface, at, path: [{ x: p.x, y: p.y }, { x: p.x, y: at.y }, at], friends: [], ...(!round.spotFor(id, land.surface, at) && { problem: "No room there" }) };
 }
 
+/** Why a hanging pup can't be let go of. Null if it can. */
+export function whyStays(round: Round, id: number): string | null {
+  const p = round.pup(id);
+  if (p.dangles === undefined) return null;
+  const move = fall(round, id);
+  if (move) return move.problem ?? null;
+  return under(round, p, p.surface) ? "Too far to drop" : "Nothing under it to land on";
+}
+
 /** Up over one side of a surface, to a friend there who makes room. */
 function up(round: Round, id: number, q: PupNode, side: number, kind: "back" | "pull"): Move | null {
   const p = round.pup(id);

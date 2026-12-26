@@ -53,6 +53,30 @@ function withDust(nodes: Map<string, Node>, specks: number): Map<string, Node> {
   return all;
 }
 
+/** With more stardust than this there are too many states to go through. */
+const MOST = 7;
+
+/** Only some of the specks if there are many: of those that the same launches pick up together, the one that is hardest to get stands for all. */
+function thin(nodes: Map<string, Node>, specks: number, most: number): number {
+  const bits = Array.from({ length: 31 }, (_, i) => 1 << i).filter((b) => specks & b);
+  const [alone, both] = [new Map<number, number>(), new Map<number, number>()];
+  for (const { steps } of nodes.values()) for (const { arcs } of steps) for (const { takes, shots } of arcs) {
+    const had = bits.filter((b) => takes & b);
+    for (const b of had) alone.set(b, (alone.get(b) ?? 0) + Math.max(1, shots));
+    for (const a of had) for (const b of had) if (a < b) both.set(a | b, (both.get(a | b) ?? 0) + Math.max(1, shots));
+  }
+  while (bits.length > most) {
+    let best = { like: -1, drop: 0 };
+    for (const a of bits) for (const b of bits) if (a < b) {
+      const [m, n] = [alone.get(a) ?? 0, alone.get(b) ?? 0];
+      const like = (both.get(a | b) ?? 0) / Math.max(1, Math.min(m, n));
+      if (like > best.like) best = { like, drop: m > n ? a : b };
+    }
+    bits.splice(bits.indexOf(best.drop), 1);
+  }
+  return bits.reduce((all, b) => all | b, 0);
+}
+
 /** The steps with a different label each. Which end of a ledge a pup lands on hardly ever matters. */
 const choices = (node: Node) => {
   const all = new Map<string, Step[]>();
@@ -109,7 +133,7 @@ function needs(nodes: Map<string, Node>, path: Step[], far: Map<string, number>)
 /** Measures a puzzle, or null if it can't be solved. With stardust in it, that means with all of it, or with only these specks, as bits. */
 export function measure(level: LevelData, how: Options = {}, plain = explore(level, how), specks = 2 ** (level.dust?.length ?? 0) - 1): Difficulty | null {
   if (!plain) return null;
-  const nodes = withDust(plain, specks);
+  const nodes = withDust(plain, thin(plain, specks, plain.size > 2000 ? MOST - 2 : MOST));
   const far = distances(nodes);
   const steps = far.get("start");
   if (steps === undefined) return null;

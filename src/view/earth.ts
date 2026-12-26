@@ -4,9 +4,6 @@ import type { Vec } from "../core/types.ts";
 type G = Phaser.GameObjects.Graphics;
 export type Place = readonly [number, number];
 
-/** How many saucers left the ship before it crashed. */
-export const SAUCERS = 12;
-
 /** The coast from California to the south of Mexico, around both sides of Baja, as longitude and latitude. It is closed far inland. */
 export const COAST: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
   [

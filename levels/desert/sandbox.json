@@ -6,7 +6,7 @@
   "sides": [65, 545],
   "goals": [
     { "x": 303, "y": 860, "part": "leg" },
-    { "x": 343, "y": 694, "part": "battery" },
+    { "x": 333, "y": 692, "part": "battery" },
     { "x": 390, "y": 598, "part": "light" }
   ],
   "surfaces": [
@@ -14,7 +14,7 @@
     { "type": "platform", "x": 327, "y": 764, "width": 56, "height": 10 },
     { "type": "platform", "x": 434, "y": 652, "width": 56, "height": 10 },
     { "type": "platform", "x": 303, "y": 890, "width": 30, "height": 10 },
-    { "type": "platform", "x": 343, "y": 724, "width": 30, "height": 10 },
+    { "type": "platform", "x": 333, "y": 722, "width": 30, "height": 10 },
     { "type": "platform", "x": 390, "y": 628, "width": 30, "height": 10 },
     { "type": "wall", "x": 169, "y": 767, "width": 117, "height": 16, "bouncy": true },
     { "type": "wall", "x": 507, "y": 709, "width": 67, "height": 16, "bouncy": true },
@@ -25,11 +25,11 @@
   "find": "goo",
   "parcel": { "x": 252, "y": 868 },
   "ladder": [
-    { "x": 476, "y": 608 },
-    { "x": 476, "y": 666 },
-    { "x": 369, "y": 730 },
-    { "x": 369, "y": 778 },
-    { "x": 377, "y": 888 },
+    { "x": 470, "y": 608 },
+    { "x": 470, "y": 666 },
+    { "x": 363, "y": 730 },
+    { "x": 363, "y": 778 },
+    { "x": 370, "y": 888 },
     { "x": 377, "y": 1070 }
   ],
   "dust": [

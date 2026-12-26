@@ -1,0 +1,46 @@
+{
+  "name": "Stuck Open",
+  "hint": "A sticky pup can keep a lid where it is.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [90, 510],
+  "specials": ["heavy", "sticky", null, null, null],
+  "goals": [
+    { "x": 240, "y": 680, "part": "snacks" }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 331, "y": 660, "width": 134, "height": 10, "bouncy": true },
+    { "type": "platform", "x": 300, "y": 720, "width": 50, "height": 10 },
+    { "type": "platform", "x": 362, "y": 720, "width": 50, "height": 10 },
+    { "type": "wall", "x": 268, "y": 672, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 268, "y": 712.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 331, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 331, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 300, "y": 740, "width": 62, "height": 10, "slides": [{ "pad": 1, "x": -62, "y": 0 }] },
+    { "type": "wall", "x": 362, "y": 740, "width": 62, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": -62, "y": 0 }, { "pad": 2, "x": 62, "y": 0 }] },
+    { "type": "platform", "x": 130, "y": 771, "width": 60, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 180, "y": 843, "width": 60, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 240, "y": 710, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 424, "y": 690 },
+    { "x": 424, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 179, "y": 920 },
+    { "x": 187, "y": 778 },
+    { "x": 127, "y": 701 },
+    { "x": 409, "y": 924 },
+    { "x": 448, "y": 894 },
+    { "x": 486, "y": 867 },
+    { "x": 400, "y": 884 },
+    { "x": 427, "y": 850 },
+    { "x": 188, "y": 583 },
+    { "x": 410, "y": 814 },
+    { "x": 373, "y": 786 },
+    { "x": 338, "y": 761 }
+  ]
+}

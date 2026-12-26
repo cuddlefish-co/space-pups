@@ -1,20 +1,11 @@
-import { type Animal, BEATS, type BeatId, ON_CHART, PLAIN, SEA_LEVEL, SIGHTINGS, ZONES, chartDepth, chartY } from "../core/dive.ts";
+import { BEATS, type BeatId, ON_CHART, PLAIN, SEA_LEVEL, SIGHTINGS, ZONES, chartDepth, chartY } from "../core/dive.ts";
 import { WORLD } from "../core/rules.ts";
-import { type Face, type Ship, beam, cabin, pup, saucer } from "./diver.ts";
+import { type Face, type Ship, beam, cabin, saucer } from "./diver.ts";
 import { type G, type P, at, blob, bubble, clamp, drift, ease, glow, lerp, line, poly, puffs, rand, rays, seg, stream, water, waterAt, waves } from "./sea.ts";
 import { ANIMALS, dumbo, gull, seal, seaPig, shoal, shrimp, tripod, whale } from "./seaLife.ts";
 import { closeUp } from "./quick.ts";
 import { mix } from "./tentacle.ts";
 import { trench } from "./trench.ts";
-
-/** Puts the name of an animal under it. `size` is how large it is drawn, and `id` tells two of the same kind apart. */
-export interface Tag {
-  (what: Animal | "gull", x: number, y: number, size: number, alpha: number, id?: string, letters?: number): void;
-  /** What the picture is zoomed in on. */
-  view: { zoom: number; x: number; y: number };
-  /** All the names at once, from 0 to 1. */
-  fade: number;
-}
 
 // The pictures of the story of the dive. Each is drawn from the seconds since it began and how much of it is over.
 
@@ -29,14 +20,13 @@ const ship = (g: G, x: number, y: number, size: number, turn: number, t: number,
 const beatOf = (id: BeatId) => BEATS.find((b) => b.id === id)!;
 
 /** Everything the saucer sinks past, each reached at its own depth. `speed` is how fast the water goes by, in pixels a second. */
-function pass(g: G, id: BeatId, t: number, speed: number, tag: Tag) {
+function pass(g: G, id: BeatId, t: number, speed: number) {
   const { from, to, secs } = beatOf(id);
   for (const { what, depth, x, y, size, turn = 0, flip, swim = 0, near = 1 } of SIGHTINGS[id] ?? []) {
     const since = t - ((depth - from) / (to - from)) * secs;
     const here = { x: x + (swim - SINK.x * speed * near) * since, y: y - SINK.y * speed * near * since };
     if (here.y < -260 || here.y > H + 260 || here.x < -420 || here.x > W + 420) continue;
     at(g, here.x, here.y, size, turn, () => ANIMALS[what](g, t + depth), flip);
-    tag(what, here.x, here.y, size, 1, `${what}${depth}`);
   }
 }
 
@@ -87,7 +77,7 @@ function balance(t: number) {
   return { turn, over: 330 * seg(t, slide, EDGE_AT.gone + 0.3) ** 2 };
 }
 
-function edge(g: G, t: number, tag: Tag) {
+function edge(g: G, t: number) {
   const { touch, stop, seen, bump, slide, gone } = EDGE_AT;
   water(g, 4300, 6200);
   // Slowly closer while it hangs there, and back out once it goes
@@ -97,7 +87,6 @@ function edge(g: G, t: number, tag: Tag) {
   const zoom = lerp(1, 1.95, near) + faceOn * 3.1;
   const middle = { x: lerp(lerp(W / 2, 282, near), 311, faceOn), y: lerp(lerp(H * 0.5, 545, near), 540, faceOn) };
   closeUp(zoom);
-  tag.view = { zoom, ...middle };
   g.save().translateCanvas(W / 2, H * 0.5).scaleCanvas(zoom, zoom).translateCanvas(-middle.x, -middle.y);
   drift(g, t, 34, -4, -10, 0.35);
   // The far side is only just there
@@ -109,11 +98,8 @@ function edge(g: G, t: number, tag: Tag) {
   for (let i = 0; i < 26; i++) g.fillStyle(0x3b3f63, 0.8).fillEllipse(-40 + rand(i) * 310, EDGE.y + 24 + rand(i * 3) * 420, 10 + rand(i * 5) * 26, 5 + rand(i * 5) * 9);
 
   at(g, 78, EDGE.y + 3, 0.9, 0, () => tripod(g, t));
-  tag("tripod", 78, EDGE.y - 148, 0.9, 1);
   for (const [x, size] of [[28, 0.6], [62, 0.42]] as const) at(g, x + t * 0.8, EDGE.y + 5, size, 0, () => seaPig(g, t + x));
-  tag("seaPig", 42 + t * 0.8, EDGE.y + 6, 0.6, 1);
   at(g, 490 - t * 3, 330 - t * 5, 0.85, 0.06, () => dumbo(g, t));
-  tag("dumbo", 490 - t * 3, 330 - t * 5, 0.85, 1);
 
   const { turn, over } = balance(t);
   const down = seg(t, 0, touch), along = 1 - (1 - seg(t, touch, stop)) ** 2;
@@ -147,7 +133,6 @@ function edge(g: G, t: number, tag: Tag) {
     // Only after the bump does it turn round to look
     const facing = t > bump + 0.45;
     at(g, sx, sy, 0.62, t < bump ? 0.12 * sin(t * 5) : 0, () => shrimp(g, t, t > bump ? 1 - after * 0.6 : 0), !facing);
-    tag("shrimp", sx, sy, 0.62, 1);
     if (t > bump && t < bump + 0.4) for (let i = 0; i < 5; i++) { const a = -2.6 + i * 0.5, r = 10 + back * 12; line(g, 1.6, 0xffe9a8, [[208 + cos(a) * r, 578 + sin(a) * r], [208 + cos(a) * (r + 6), 578 + sin(a) * (r + 6)]], 1 - back); }
   }
   g.restore();
@@ -157,44 +142,34 @@ function edge(g: G, t: number, tag: Tag) {
 // ---- The map of the whole sea ----
 
 /** The parts of the sea floor, and where on the land their names go. */
-export const LAND = [["Continental shelf", 112, 316], ["Continental slope", 118, 470], ["Continental rise", 116, 668], ["Abyssal plain", 526, 768], ["Ocean trench", 170, 905]] as const;
-/** The way up, from the pups to the saucer. */
-const WAY: readonly P[] = [[396, 1000], [396, 930], [398, 850], [394, 770], [384, 700], [402, 630], [424, 550], [404, 470], [420, 390], [396, 310], [424, 240], [436, 196]];
+export const LAND = [["Continental shelf", 92, 462], ["Continental slope", 158, 590], ["Continental rise", 322, 736], ["Abyssal plain", 438, 796], ["Ocean trench", 440, 868]] as const;
 
-/** `stops` is how many levels there are on the way up. */
-function chart(g: G, t: number, stops: number, tag: Tag) {
-  const sea = SEA_LEVEL;
-  for (let i = 0; i < 40; i++) g.fillStyle(mix(0x24123f, 0xc06a4a, i / 39)).fillRect(-20, i * 5, 660, 6);
+function chart(g: G, t: number) {
+  const sea = SEA_LEVEL, plain = chartY(PLAIN);
+  for (let i = 0; i < 40; i++) g.fillStyle(mix(0x24123f, 0xc06a4a, i / 39)).fillRect(-20, i * 7, 660, 8);
   for (let i = 0; i < 100; i++) { const y = lerp(sea, H, i / 100); g.fillStyle(waterAt(chartDepth(y))).fillRect(-20, Math.floor(y), 660, 11); }
   waves(g, t, sea, 0x4cc4cc, 3, sea + 12);
   drift(g, t, 26, 0, 8, 0.25);
-  // The sea floor from the side: a broad, nearly flat shelf that ends in a steep slope, a gentle rise, and a plain with a trench in it
-  const plain = chartY(PLAIN);
-  const land: P[] = [[-20, sea - 34], [16, sea - 16], [34, sea + 6], [40, 244], [52, 262], [90, 269], [150, 276], [200, 284], [210, 294], [216, 330], [220, 420], [224, 520], [229, 600], [238, 650], [250, 686], [264, 708], [282, 722], [300, plain], [338, plain], [346, plain + 12], [350, 830], [358, 930], [370, 1008], [396, 1032], [422, 1008], [434, 930], [442, 830], [446, plain + 12], [456, plain], [620, plain]];
-  poly(g, 0x6a6d92, [...land, [640, H + 20], [-20, H + 20]]);
-  poly(g, 0x2b2e4e, [...land.map(([x, y]): P => [x - (x > 180 && x < 300 ? 5 : 0) + (y > plain + 5 ? (x < 396 ? -6 : 6) : 0), y + 7]), [640, H + 20], [-20, H + 20]]);
-  for (const [, metres] of ZONES) if (metres) for (let x = 200; x < 600; x += 16) if (x > 240 || metres < 3000) g.fillStyle(0xe6fbff, 0.25).fillRect(x, chartY(metres), 8, 1.5);
-  for (const { what, x, y, size, turn = 0, flip } of ON_CHART) {
-    at(g, x, y, size, turn, () => ANIMALS[what](g, t), flip);
-    tag(what, x, y, size, 1, what, 12);
-  }
-  const on = seg(t, 0.5, 2.8) * stops;
-  for (let i = 0; i < stops && i <= on; i++) {
-    const k = stops > 1 ? (i / (stops - 1)) * (WAY.length - 1) : 0, n = min(WAY.length - 2, Math.floor(k));
-    const [x, y] = [lerp(WAY[n]![0], WAY[n + 1]![0], k - n), lerp(WAY[n]![1], WAY[n + 1]![1], k - n)];
-    g.fillStyle(0x0a1230, 0.7).fillCircle(x, y, 7.5).fillStyle(0xffe27a).fillCircle(x, y, 5);
-  }
+  for (const [, metres] of ZONES) if (metres) for (let x = 8; x < 600; x += 16) g.fillStyle(0xe6fbff, 0.25).fillRect(x, chartY(metres), 8, 1.5);
   glow(g, 440, sea - 10, 60, 0xffe9a8, 0.6);
   ship(g, 440, sea - 6 + sin(t * 1.6) * 3, 0.48, sin(t * 1.3) * 0.06, t, { faces: [] });
   waves(g, t + 1, sea + 5, 0x45b8c4, 3, sea + 16);
   gull(g, 437, sea - 38 + sin(t * 1.6) * 3);
-  glow(g, 396, 1010, 46, 0xffe9a8, 0.3);
-  [366, 381, 396, 411, 425].forEach((x, i) => pup(g, { x, feet: 1027 + (i % 2) * 3, size: 0.42, helmet: true, tone: i, baby: i === 4, arms: i === 2 ? "up" : undefined, walk: t * 4 }));
+  // The sea floor from the side: a nearly flat shelf, a slope, a gentler rise, and a plain with a trench in it that goes on below the screen. All of the water is behind it
+  const floor: P[] = [[-20, sea - 40], [6, sea - 20], [20, sea + 4], [28, 316], [42, 348], [62, 359], [104, 368], [120, 378], [140, 400], [186, 462], [240, 534], [290, 598], [324, 640], [350, 666], [386, 696], [424, 724], [462, plain], [502, plain]];
+  const trench: P[] = [[510, plain + 12], [514, 900], [520, 1000], [524, H + 20], [574, H + 20], [578, 1000], [584, 900], [587, plain + 12]];
+  const land: P[] = [...floor, ...trench, [595, plain], [640, plain], [640, H + 20], [-20, H + 20]];
+  poly(g, 0x6a6d92, land);
+  poly(g, 0x2b2e4e, land.map(([x, y]): P => [x - (y > 378 && y < plain ? 3 : 0) + (y > plain + 5 && x > 500 && x < 590 ? (x < 550 ? -5 : 5) : 0), y + 7]));
+  for (const { what, x, y, size, turn = 0, flip } of ON_CHART) at(g, x, y, size, turn, () => ANIMALS[what](g, t), flip);
+  // It is a long way down to where they are
+  const y = 1030 + sin(t * 3) * 5;
+  for (const [w, color] of [[11, 0x0a0a1e], [5, 0xffe27a]] as const) line(g, w, color, [[549, y - 32], [549, y + 12]]), line(g, w, color, [[535, y], [549, y + 15], [563, y]]);
 }
 
-export type Shot = (g: G, t: number, u: number, stops: number, tag: Tag) => void;
+export type Shot = (g: G, t: number, u: number) => void;
 export const SHOTS: Record<BeatId, Shot> = {
-  slice(g, t, u, _stops, tag) {
+  slice(g, t, u) {
     const sea = 520, hit = seg(u, 0.42, 1.05);
     evening(g, sea);
     waves(g, t, sea - 4, 0xb8607a, 4);
@@ -215,19 +190,18 @@ export const SHOTS: Record<BeatId, Shot> = {
     g.fillStyle(0xe2574f).fillRoundedRect(84, by - 34, 36, 50, 8).fillStyle(0xf4f6fa).fillRect(84, by - 18, 36, 11);
     gull(g, 101, by - 43, u < 0.3 ? -1 : 1);
     waves(g, t, sea + 34, 0x2f7a94, 6, sea + 54);
-    tag("gull", 101, by - 90, 1, 1);
   },
-  sunlit(g, t, u, _stops, tag) {
+  sunlit(g, t, u) {
     water(g, u * 40, 130 + u * 70);
     // The surface is still in sight at first
     rays(g, t, 0.042, -60 - u * 160);
     drift(g, t, 26, -SINK.x * 130, -SINK.y * 130, 0.3);
-    pass(g, "sunlit", t, 130, tag);
+    pass(g, "sunlit", t, 130);
     const [x, y] = [lerp(190, 300, ease(u)), lerp(270, 500, ease(u))];
     wake(g, t, x, y, 20, 230);
     ship(g, x, y, 1.25, TILT + sin(t * 1.4) * 0.04, t, { faces: ["open", "gasp", "open"], look: 1 });
   },
-  seal(g, t, u, _stops, tag) {
+  seal(g, t, u) {
     water(g, 15, 170);
     rays(g, t, 0.04, -80);
     drift(g, t, 24, -60, -90, 0.35);
@@ -235,12 +209,10 @@ export const SHOTS: Record<BeatId, Shot> = {
     stream(g, t, 500, 800, 9, 500, 160, 9);
     // It comes for a look, nose to the glass, and is off again
     const come = ease(seg(u, 0, 0.36)), go = ease(seg(u, 0.86, 1.1));
-    at(g, lerp(690, 318, come) - go * 420, 430 + sin(t * 2) * 8 - go * 160, 3.1, 0.05 + sin(t * 1.3) * 0.05 + go * 0.4, () => seal(g, t), true);
-    tag("seal", lerp(690, 318, come) - go * 420, 236 - go * 160, 1, 1);
-    tag("sardine", 150, 250, 0, 1);
+    at(g, lerp(690, 318, come) - go * 420, 600 + sin(t * 2) * 8 - go * 160, 3.1, 0.05 + sin(t * 1.3) * 0.05 + go * 0.4, () => seal(g, t), true);
     cabin(g, t, 0.13, [{ eyes: "back" }, { eyes: "back", arms: "press" }, { eyes: "back" }]);
   },
-  twilight(g, t, u, _stops, tag) {
+  twilight(g, t, u) {
     const deep = lerp(34, 600, u);
     water(g, deep, deep + 260);
     rays(g, t, 0.03 * (1 - seg(u, 0, 0.6)), -200);
@@ -248,14 +220,13 @@ export const SHOTS: Record<BeatId, Shot> = {
     // Something very large comes up beside them
     const big = ease(seg(u, 0.66, 1.04));
     if (big) at(g, lerp(-330, 90, big), lerp(1240, 800, big), 0.95, -0.12, () => whale(g, t, 0.9));
-    if (big) tag("whale", lerp(-330, 90, big) + 60, lerp(1240, 800, big), 0.95, 1);
-    pass(g, "twilight", t, 210, tag);
+    pass(g, "twilight", t, 210);
     const [x, y] = [lerp(250, 330, ease(u)), lerp(380, 520, ease(u))];
     at(g, x, y, 1.05, -0.62, () => beam(g, 760, 220, 0.12 * seg(u, 0.3, 0.6)));
     wake(g, t, x, y, 12, 230);
     ship(g, x, y, 1.05, TILT + sin(t * 1.4) * 0.05, t, { faces: u > 0.86 ? ["gasp", "drip", "gasp"] : ["open", "open", "gasp"], look: u > 0.8 ? -1 : 1 });
   },
-  whale(g, t, u, _stops, tag) {
+  whale(g, t, u) {
     // Its side goes by first, and then its eye
     const up = (1 - ease(seg(u, 0, 0.34))) * 1150;
     g.fillStyle(0x31445f).fillRect(-50, -20, W + 100, H + 40);
@@ -274,10 +245,9 @@ export const SHOTS: Record<BeatId, Shot> = {
       if (shut > 0.02) blob(g, 0x2b3c56, [[60, 400], [190, 230], [330, 200], [500, 250], [550, 420], [470, 300 + 280 * shut], [300, 290 + 290 * shut], [130, 300 + 260 * shut]]);
     });
     drift(g, t, 30, -50, up > 1 ? -240 : -60, 0.4);
-    tag("whale", 300, 610 + up, 0, 1);
     cabin(g, t, 0.13, [{ eyes: "back" }, { eyes: "back" }, u > 0.4 ? { eyes: "teeth", facing: -1 } : { eyes: "back" }]);
   },
-  midnight(g, t, u, _stops, tag) {
+  midnight(g, t, u) {
     const deep = lerp(620, 4400, u);
     water(g, deep, deep + 900);
     drift(g, t, 44, -SINK.x * 260, -SINK.y * 260, 0.4);
@@ -286,19 +256,18 @@ export const SHOTS: Record<BeatId, Shot> = {
     if (t < 4.2) {
       const [wx, wy] = [190 - t * 60 - t * t * 16, 560 - t * 110 - t * t * 26];
       at(g, wx, wy, 1.35, 0.06, () => whale(g, t, 0.9));
-      tag("whale", wx, wy, 1.35, 1);
     }
-    pass(g, "midnight", t, 250, tag);
+    pass(g, "midnight", t, 250);
     at(g, x, y, size, -0.62, () => beam(g, 900, 250, 0.13));
     wake(g, t, x, y, 5, 230);
     ship(g, x, y, size, TILT + sin(t * 1.4) * 0.05, t, { faces: u < 0.3 ? ["gasp", "gasp", "drip"] : ["open", "drip", "open"], look: u < 0.35 ? -1 : 1 });
   },
-  edge: (g, t, _u, _stops, tag) => edge(g, t, tag),
-  trench: (g, t, _u, _stops, tag) => trench(g, t, tag),
+  edge: (g, t) => edge(g, t),
+  trench: (g, t) => trench(g, t),
   // The same view goes on, so that nothing jumps when it lands
-  floor: (g, t, _u, _stops, tag) => trench(g, beatOf("trench").secs + t, tag),
-  chart(g, t, _u, stops, tag) {
-    chart(g, t, stops, tag);
+  floor: (g, t) => trench(g, beatOf("trench").secs + t),
+  chart(g, t) {
+    chart(g, t);
     // Out of the dark
     if (t < 0.7) g.fillStyle(0x000000, 1 - t / 0.7).fillRect(-20, -20, W + 40, H + 40);
   },

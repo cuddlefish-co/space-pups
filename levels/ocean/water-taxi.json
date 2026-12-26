@@ -1,0 +1,44 @@
+{
+  "name": "Water Taxi",
+  "hint": "The raft has to come back for the second one.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [75, 525],
+  "magnets": [],
+  "colors": [0, 1, 0, 1],
+  "goals": [
+    { "x": 380, "y": 582 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 135, "y": 670, "width": 46, "height": 10, "rail": { "color": 0, "x": 170, "y": 0 } },
+    { "type": "wall", "x": 239, "y": 611, "width": 270, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 418, "y": 611, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 108, "y": 652.5, "width": 8, "height": 75, "bouncy": true },
+    { "type": "wall", "x": 166, "y": 622.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 166, "y": 668.5, "width": 8, "height": 32, "bouncy": true },
+    { "type": "wall", "x": 306, "y": 688, "width": 288, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 338, "y": 623, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 338, "y": 666.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "platform", "x": 394, "y": 670, "width": 100, "height": 10 },
+    { "type": "wall", "x": 446, "y": 624.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 446, "y": 665, "width": 8, "height": 38, "bouncy": true },
+    { "type": "platform", "x": 214, "y": 760, "width": 208, "height": 10 },
+    { "type": "platform", "x": 380, "y": 612, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 474, "y": 640 },
+    { "x": 474, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 395, "y": 920 },
+    { "x": 500, "y": 833 },
+    { "x": 340, "y": 734 },
+    { "x": 230, "y": 924 },
+    { "x": 201, "y": 890 },
+    { "x": 174, "y": 858 },
+    { "x": 147, "y": 828 },
+    { "x": 112, "y": 793 },
+    { "x": 137, "y": 699 }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Hand Over",
+  "hint": "The lift stops level with whoever pulls it.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [0, 0, 1, 0],
+  "goals": [
+    { "x": 404, "y": 632 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 340, "y": 860, "width": 46, "height": 10, "rail": { "color": 0, "x": 0, "y": -170 } },
+    { "type": "platform", "x": 270, "y": 810, "width": 44, "height": 10 },
+    { "type": "platform", "x": 270, "y": 750, "width": 44, "height": 10 },
+    { "type": "platform", "x": 222, "y": 880, "width": 40, "height": 10 },
+    { "type": "platform", "x": 404, "y": 720, "width": 44, "height": 10 },
+    { "type": "wall", "x": 352, "y": 661, "width": 92, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 422, "y": 661, "width": 24, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 310, "y": 732.5, "width": 8, "height": 135, "bouncy": true },
+    { "type": "wall", "x": 372, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 372, "y": 719.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 401, "y": 740, "width": 66, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 430, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 430, "y": 718, "width": 8, "height": 44, "bouncy": true },
+    { "type": "platform", "x": 404, "y": 662, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 460, "y": 690 },
+    { "x": 460, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 431, "y": 923 },
+    { "x": 477, "y": 893 },
+    { "x": 369, "y": 765 },
+    { "x": 194, "y": 918 },
+    { "x": 160, "y": 888 },
+    { "x": 344, "y": 628 },
+    { "x": 123, "y": 875 },
+    { "x": 129, "y": 833 },
+    { "x": 162, "y": 806 }
+  ]
+}

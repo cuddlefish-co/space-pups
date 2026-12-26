@@ -18,7 +18,6 @@ export const TYPES: Record<PupType["id"], PupType> = Object.fromEntries(([
   ["noodle", "Noodle", "Drops down and climbs up twice as far."],
   ["rocket", "Rocket", "Flies in a straight line at first."],
   ["baby", "Baby", "Flies far and bounces a lot, but has short arms."],
-  ["mega", "Mega", "Links from twice as far."],
   ["glide", "Parasail", "Once it falls, hold left or right of the pup to steer."],
   ["goo", "Goo", "A ledge on a wall, a rope under a ceiling."],
   ["line", "Rope", "Hooks on to a ledge. Pups climb up and down it."],

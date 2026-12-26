@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { PupKind, SurfaceDef, Vec } from "../core/types.ts";
 import { PUP, WORLD, hangs, has, isThing } from "../core/rules.ts";
+import { JUMP, jump, slumpEnd } from "../core/home.ts";
 import type { OutfitId } from "../core/shop.ts";
 import { drawForge, drawScouter, drawVulpine } from "./gear.ts";
 import { outfit } from "./storage.ts";
@@ -24,10 +25,12 @@ const WANDER_SPEED = 55;
 /** How far a dizzy pup sinks on its tentacles, for a pup of size 1: in a heap when it sits, and still a bit low when it walks. */
 const HEAP = 20;
 const STOOP = 10;
+/** All but the heavy ones have a short torso, and less of it to sink. */
+const SHORT = 0.75;
 /** Every ordinary pup is this big, wherever it is: the size of the repair crew in Baja. */
 export const PUP_SIZE = 0.474;
 /** How high the middle of a pup of size 1 sits above whatever it stands on. */
-export const STAND = 36;
+export const STAND = BODIES.wader.stand;
 /** The same for a pup of any kind: a noodle is taller. */
 export const standOf = (kind: PupKind) => BODIES[bodyOf(kind)].stand;
 /** How much narrower everything about the head is than it would otherwise be. */
@@ -145,6 +148,10 @@ export class PupView {
   private breath: Phaser.Tweens.Tween | null = null;
   private zzz: Phaser.GameObjects.Text | null = null;
   private stride = 0;
+  /** Which way it walks: -1 left or 1 right, and how much it lifts its tentacles, from 0 to 1. */
+  private way = 1;
+  private pace = 0;
+  private resting: Phaser.Time.TimerEvent | null = null;
   private size = PUP_SIZE;
   private swirls: Phaser.GameObjects.Graphics[] = [];
   private spell: Phaser.Time.TimerEvent | null = null;
@@ -194,7 +201,7 @@ export class PupView {
     if (!surface || this.dangling || hangs(surface)) return { x: 0, y: 0 };
     const foot = footing(surface, this.at, 0);
     const far = Math.hypot(foot.x - this.at.x, foot.y - this.at.y) || 1;
-    const by = Math.max(0, PUP.RADIUS + PUP.LIFT - BODIES[this.shape].stand * this.size) + ((this.asleep ? 7 : 0) + this.slump) * this.size;
+    const by = Math.max(0, PUP.RADIUS + PUP.LIFT - BODIES[this.shape].stand * this.size) + ((this.asleep ? 7 : 0) + this.slump) * (this.shape === "slouch" ? 1 : SHORT) * this.size;
     return { x: ((foot.x - this.at.x) / far) * by, y: ((foot.y - this.at.y) / far) * by };
   }
 
@@ -265,6 +272,16 @@ export class PupView {
     if (Math.abs(x - this.x) + Math.abs(y - this.y) > 0.01 || this.dangling) this.moveTo(x, y);
   }
 
+  /** Moves it along with the page it is on, what it stands on included, by so much. */
+  carry(by: number) {
+    if (this.surface) this.surface = { ...this.surface, y: this.surface.y + by };
+    this.moveTo(this.x, this.y + by);
+  }
+
+  setVisible(visible: boolean) {
+    for (const part of [this.body, this.legs, this.over]) part.setVisible(visible);
+  }
+
   setAsleep(asleep: boolean) {
     if (this.asleep === asleep) return;
     const { x, y } = this;
@@ -312,9 +329,9 @@ export class PupView {
     } });
   }
 
-  /** The one size all pups share, except mega pups and babies. */
+  /** The one size all pups share, except babies. */
   get full(): number {
-    return has(this.kind, "mega") ? PUP_SIZE * 1.4 : has(this.kind, "baby") ? PUP_SIZE * BABY.size : PUP_SIZE;
+    return has(this.kind, "baby") ? PUP_SIZE * BABY.size : PUP_SIZE;
   }
 
   /** Pups put a helmet on to be launched, and keep it on once they have landed. Out in space it never comes off. */
@@ -640,8 +657,30 @@ export class PupView {
   /** Stop walking and go where the player drags. */
   dragTo(to: Vec) {
     this.walk?.remove();
-    this.stride = to.x + to.y;
+    const moved = dist(this, to);
+    this.stride += moved;
+    if (moved > 0.3) {
+      this.way = Math.sign(to.x - this.x) || this.way;
+      this.pace = 1;
+    }
     this.moveTo(to.x, to.y);
+    this.rest();
+  }
+
+  /** Whatever it was walking to, it isn't any more: no tentacle stays in the air. */
+  private halt() {
+    this.walk?.remove();
+    this.resting?.remove();
+    this.pace = 0;
+  }
+
+  /** All its tentacles are down again a moment after it stops. */
+  private rest() {
+    this.resting?.remove();
+    this.resting = this.scene.time.delayedCall(90, () => {
+      this.pace = 0;
+      this.drawLegs();
+    });
   }
 
   /** It hangs from a friend, over the edge of this. */
@@ -664,16 +703,20 @@ export class PupView {
 
   /** Walk along the surface, which may itself be moving, or go faster than a walk with a `hurry` above 1. Returns how long it takes in ms. */
   walkTo(to: Vec, surface: SurfaceDef, hurry = 1): number {
-    this.walk?.remove();
+    this.halt();
     const from = { x: this.x - surface.x, y: this.y - surface.y };
     const end = { x: to.x - surface.x, y: to.y - surface.y };
     const length = dist(from, end);
-    if (length < 0.5) return 0;
+    if (length < 0.5) {
+      this.drawLegs();
+      return 0;
+    }
     const duration = Math.max(200, (length / WALK_SPEED / hurry) * 1000);
 
     const round = surface.type === "asteroid";
     const a0 = Math.atan2(from.y, from.x);
     const turn = angleDiff(a0, Math.atan2(end.y, end.x));
+    this.way = Math.sign(round ? turn : end.x - from.x) || 1;
     const r0 = Math.hypot(from.x, from.y);
     const r1 = Math.hypot(end.x, end.y);
     this.walk = this.scene.tweens.addCounter({
@@ -683,6 +726,7 @@ export class PupView {
       onUpdate: (tween) => {
         const t = tween.getValue() ?? 1;
         this.stride = t * length;
+        this.pace = Math.min(1, (t * length) / 6, ((1 - t) * length) / 6);
         const r = r0 + (r1 - r0) * t;
         const x = round ? Math.cos(a0 + turn * t) * r : from.x + (end.x - from.x) * t;
         const y = round ? Math.sin(a0 + turn * t) * r : from.y + (end.y - from.y) * t;
@@ -698,8 +742,26 @@ export class PupView {
    * With nowhere to go it wanders off home.
    */
   tumble(to: Vec | null) {
+    this.comeDown(() => this.sitDizzy(to));
+  }
+
+  /** It didn't hold on to anything either, but it wasn't high up: it lands on its feet, none the worse for it. */
+  touchDown(done: () => void) {
+    // Nobody tells it to walk before it is down
+    this.hopping = true;
+    this.comeDown(() => {
+      this.hopping = false;
+      sound.land();
+      this.standOn(GROUND);
+      this.moveTo(this.x, WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT);
+      done();
+    });
+  }
+
+  /** Let go of everything and drop to the ground. */
+  private comeDown(done: () => void) {
     this.calm();
-    this.walk?.remove();
+    this.halt();
     this.surface = null;
     this.setPlaced(false);
     this.setAsleep(false);
@@ -713,7 +775,7 @@ export class PupView {
       to: 1,
       duration: Math.sqrt(floor - from) * 34 + 1,
       onUpdate: (tween) => this.moveTo(this.x, from + (floor - from) * (tween.getValue() ?? 1) ** 2),
-      onComplete: () => this.sitDizzy(to),
+      onComplete: done,
     });
   }
 
@@ -754,7 +816,7 @@ export class PupView {
 
   /** Walk slowly while dizzy, not quite upright, and sit down in a heap at the end. */
   stagger(out: number, done = () => this.sag(HEAP)) {
-    this.walk?.remove();
+    this.halt();
     this.sag(STOOP);
     const { x, y } = this;
     this.walk = this.scene.tweens.addCounter({
@@ -764,6 +826,8 @@ export class PupView {
       onUpdate: (tween) => {
         const now = tween.getValue() ?? out;
         this.stride = Math.abs(now - x);
+        this.way = Math.sign(out - x) || 1;
+        this.pace = Math.min(1, this.stride / 6, Math.abs(out - now) / 6);
         this.tilt(Math.sin(this.stride / 16) * 0.07);
         this.moveTo(now, y);
       },
@@ -833,7 +897,7 @@ export class PupView {
   /** Upside down with its head in the sand at this place, and its tentacles kicking in the air until `unplant`. */
   plant(at: Vec) {
     this.calm();
-    this.walk?.remove();
+    this.halt();
     this.surface = null;
     this.heading = Math.PI / 2;
     this.planted = this.scene.tweens.addCounter({
@@ -856,7 +920,7 @@ export class PupView {
 
   /** The swirls stop, and it finds its feet again. */
   comeTo(glad = true) {
-    this.walk?.remove();
+    this.halt();
     this.tilt(0);
     this.setDizzy(false);
     if (glad) this.feel("cheer");
@@ -875,7 +939,7 @@ export class PupView {
   /** Hop in an arc, as from the lineup onto the launch pad. */
   hopTo(to: Vec, done: () => void) {
     this.calm();
-    this.walk?.remove();
+    this.halt();
     this.popBubble();
     const size = this.full;
     const from = { x: this.x, y: this.y, size: this.size };
@@ -908,7 +972,7 @@ export class PupView {
   /** Go over the edge and down along these points without getting up: it sags over the side, slides off and stays a heap all the way. */
   slumpTo(points: Vec[], ms: number, done: () => void) {
     this.calm();
-    this.walk?.remove();
+    this.halt();
     const start = { x: this.x, y: this.y };
     const [out, ...rest] = points as [Vec, ...Vec[]];
     const side = Math.sign(out.x - start.x) || 1;
@@ -954,18 +1018,74 @@ export class PupView {
     });
   }
 
-  /** Get to another surface along these points, for as long as it takes to climb there, with a little jump if `leap` is set. */
-  travel(points: Vec[], ms: number, leap: number, done: () => void) {
+  /** On an edge high up, waiting for something soft to jump on: it leans out a little and wobbles until it jumps. */
+  dither(side: number) {
     this.calm();
     this.walk?.remove();
-    const stops = [{ x: this.x, y: this.y }, ...points];
-    const lengths = stops.slice(1).map((p, i) => dist(p, stops[i]!));
-    const all = lengths.reduce((a, b) => a + b, 0) || 1;
+    this.look(Math.PI / 2);
+    this.walk = this.scene.tweens.addCounter({ from: 0, to: 1, duration: 1000, repeat: -1, onUpdate: () => this.teeter(side * 0.38) });
+  }
+
+  /** Jump down to a place, `up` pixels up first. Whoever is too heavy for that sags over the edge and lets itself drop. */
+  jumpTo(to: Vec, { up = JUMP.UP, slump = this.slumps, gravity = JUMP.GRAVITY } = {}, done: () => void) {
+    this.teeter(0);
+    this.pulled();
+    const side = Math.sign(to.x - this.x) || 1;
+    const start = { x: this.x, y: this.y };
+    const out = slump ? slumpEnd(start, side) : start;
+    const { ms, at } = jump(out, to, slump ? 0 : up, gravity);
+    const sag = slump ? 520 : 0;
+    const lean = (amount: number) => {
+      this.slide = { lean: side * amount * 0.85, sag: amount * 7 };
+      this.tilt(side * amount * 0.7);
+    };
+    if (slump) this.trail = side;
+    this.walk = this.scene.tweens.addCounter({
+      from: 0,
+      to: sag + ms,
+      duration: sag + ms,
+      onUpdate: (tween) => {
+        const gone = tween.getValue() ?? sag + ms;
+        if (gone < sag) {
+          const t = Phaser.Math.Easing.Sine.InOut(gone / sag);
+          lean(t);
+          return this.moveTo(start.x + (out.x - start.x) * Math.sqrt(t), start.y + (out.y - start.y) * t * t);
+        }
+        const t = (gone - sag) / ms;
+        if (slump) lean(1 - Phaser.Math.Easing.Sine.InOut(Math.min(1, t * 1.25)));
+        const p = at(t);
+        this.moveTo(p.x, p.y);
+      },
+      onComplete: () => {
+        this.slide = null;
+        this.tilt(0);
+        this.hopping = false;
+        done();
+      },
+    });
+  }
+
+  /** Off its ledge, to be moved along by somebody in front of it, until it has `landed`. */
+  pulled() {
+    this.calm();
+    this.halt();
     this.surface = null;
     this.dangling = false;
     this.swing = { x: 0, y: 0 };
     this.hopping = true;
     this.tilt(0);
+  }
+
+  landed() {
+    this.hopping = false;
+  }
+
+  /** Get to another surface along these points, for as long as it takes to climb there, with a little jump if `leap` is set. */
+  travel(points: Vec[], ms: number, leap: number, done: () => void) {
+    this.pulled();
+    const stops = [{ x: this.x, y: this.y }, ...points];
+    const lengths = stops.slice(1).map((p, i) => dist(p, stops[i]!));
+    const all = lengths.reduce((a, b) => a + b, 0) || 1;
     this.walk = this.scene.tweens.addCounter({
       from: 0,
       to: 1,
@@ -1054,6 +1174,7 @@ export class PupView {
   /** Shift along the ground while hauling on a rope, leaning back. */
   haul(x: number, y: number, lean: number) {
     this.stride = Math.abs(x) + 1;
+    this.pace += ((Math.abs(x - this.x) > 0.2 ? 0.7 : 0) - this.pace) * 0.2;
     if (!this.mood) this.tilt(lean);
     this.moveTo(x, y);
   }
@@ -1062,7 +1183,7 @@ export class PupView {
     this.gone = true;
     this.spell?.remove();
     this.mood?.remove();
-    this.walk?.remove();
+    this.halt();
     this.slumping?.remove();
     this.turning?.remove();
     this.body.destroy();
@@ -1119,7 +1240,7 @@ export class PupView {
       busy: this.trail && !this.busy.face ? { ...this.busy, face: this.trail } : this.busy, middle, size, dx: Math.cos(down), dy: Math.sin(down), skin, tips, rim: dark, light,
       ground: slide ? (BODIES[this.shape].stand - slide.sag) * size : below ? Math.hypot(below.x - middle.x, below.y - middle.y) : null,
       foot: surface ? (along) => footing(surface, { x, y }, along) : undefined,
-      step: (i) => (this.stride > 0 ? Math.sin(this.stride / 6 + i * 2.1) * 4 * size : 0),
+      gait: this.pace > 0 ? { phase: this.stride / 6, way: this.way, pace: this.pace } : undefined,
       wave: (i) => Math.sin((x + y) / 22 + this.kick + i * 1.7) * 5 * size,
     }, over);
     // Goo boots
@@ -1254,6 +1375,11 @@ const PUPIL = 1.35;
 const eyeAt = (s: number, facing: number) => {
   const round = Math.max(0, s * facing);
   return { x: s * (EYES.x - round * 2.6), wide: EYES.wide * (1 - round * 0.2) };
+};
+/** The same in the scale of `drawHead`, for eyes that are drawn without the rest of the head. */
+export const eyePlace = (s: number, facing: number) => {
+  const { x, wide } = eyeAt(s, facing);
+  return { x: (x + facing * TURN) * SLIM, y: EYES.y, wide: wide * SLIM, tall: EYES.tall };
 };
 /** Where the spirals go instead. They are larger, so a little closer together. */
 export const SWIRL = { x: 10.6, y: -0.2 };

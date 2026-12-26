@@ -1,0 +1,51 @@
+{
+  "name": "Musical Chairs",
+  "hint": "Everyone who sits down moves a lid.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [75, 525],
+  "magnets": [],
+  "colors": [0, 1, 0, 1],
+  "goals": [
+    { "x": 152, "y": 680 }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 305, "y": 660, "width": 258, "height": 10, "bouncy": true },
+    { "type": "platform", "x": 212, "y": 720, "width": 38, "height": 10 },
+    { "type": "platform", "x": 274, "y": 720, "width": 38, "height": 10 },
+    { "type": "platform", "x": 336, "y": 720, "width": 38, "height": 10 },
+    { "type": "platform", "x": 398, "y": 720, "width": 38, "height": 10 },
+    { "type": "wall", "x": 180, "y": 672, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 180, "y": 712.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 243, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 243, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 305, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 305, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 367, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 367, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 430, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 430, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 212, "y": 740, "width": 62, "height": 10, "bouncy": true, "rail": { "color": 1, "x": -62, "y": 0 } },
+    { "type": "wall", "x": 336, "y": 740, "width": 62, "height": 10, "bouncy": true, "rail": { "color": 0, "x": 62, "y": 0 } },
+    { "type": "platform", "x": 152, "y": 710, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 460, "y": 690 },
+    { "x": 460, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 409, "y": 924 },
+    { "x": 448, "y": 894 },
+    { "x": 486, "y": 867 },
+    { "x": 309, "y": 908 },
+    { "x": 313, "y": 862 },
+    { "x": 318, "y": 820 },
+    { "x": 275, "y": 837 },
+    { "x": 267, "y": 788 },
+    { "x": 260, "y": 743 },
+    { "x": 270, "y": 913 },
+    { "x": 259, "y": 874 },
+    { "x": 226, "y": 768 }
+  ]
+}

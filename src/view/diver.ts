@@ -1,8 +1,9 @@
 import { COLORS } from "./theme.ts";
 import { drawHelmet } from "./helmet.ts";
 import { type Figure, HEAD, type Reach, drawFigure, drawReach, tall } from "./figure.ts";
-import { STAND, drawDummy, drawHead, drawSweat } from "./PupView.ts";
+import { STAND, drawDummy, drawHead, drawSweat, eyePlace } from "./PupView.ts";
 import { LIGHTS, STEEL, drawCabin, drawGlass, drawHull } from "./saucer.ts";
+import { drawPart } from "./parts.ts";
 import { type G, type P, at, glow, line, poly } from "./sea.ts";
 
 const { sin, cos, PI } = Math;
@@ -11,12 +12,12 @@ const { sin, cos, PI } = Math;
 
 /** The face every pup has, and what it does when things go wrong: a drop of sweat, gritted teeth, a gasp, or eyes screwed shut. */
 export type Face = "open" | "back" | "drip" | "teeth" | "gasp" | "brace";
-export function drawFace(g: G, face: Face, facing: number, t: number, baby = false) {
+export function drawFace(g: G, face: Face, facing: number, t: number, baby = false, dry = false) {
   drawHead(g, null, false, face === "drip" ? "open" : face, facing, COLORS.GLORP, { baby });
-  if (face === "drip" || face === "teeth") drawSweat(g, t);
+  if (!dry && (face === "drip" || face === "teeth")) drawSweat(g, t);
 }
 
-export interface Pose { x: number; feet: number; size: number; eyes?: Face; /** Seconds, for whatever moves on its face. */ t?: number; /** How far the head is thrown back. */ tip?: number; /** Reaching for a place on the screen. */ hold?: P; /** Tentacles that are busy, and how many more on each side are drawn elsewhere. */ reaches?: readonly Reach[]; away?: Figure["away"]; facing?: number; lean?: number; helmet?: boolean; arms?: "up" | "press" | "hail"; side?: number; baby?: boolean; up?: number; walk?: number; hang?: boolean; tone?: number }
+export interface Pose { x: number; feet: number; size: number; eyes?: Face; /** Seconds, for whatever moves on its face. */ t?: number; /** How far the head is thrown back. */ tip?: number; /** Reaching for a place on the screen. */ hold?: P; /** Tentacles that are busy, and how many more on each side are drawn elsewhere. */ reaches?: readonly Reach[]; away?: Figure["away"]; /** What shape it is, if it isn't a regular pup. */ body?: Figure["body"]; facing?: number; lean?: number; helmet?: boolean; arms?: "up" | "press" | "hail"; side?: number; baby?: boolean; up?: number; walk?: number; hang?: boolean; tone?: number; /** No drop of sweat, however hard it tries. */ dry?: boolean; /** Draws what it has on its head, in the scale of `drawHead`. */ hat?: (g: G) => void }
 
 /** The middle of its head, and how large it is next to a pup of size 1. */
 export const headOf = ({ x, feet, size, baby, lean = 0 }: Pick<Pose, "x" | "feet" | "size" | "baby" | "lean">) => {
@@ -24,7 +25,7 @@ export const headOf = ({ x, feet, size, baby, lean = 0 }: Pick<Pose, "x" | "feet
   return { x: x + lean * 20 * k, y: feet - STAND * k, k };
 };
 
-export function pup(g: G, { x, feet, size: s0, eyes = "open", facing = 0, lean = 0, helmet = false, arms, side = 1, baby = false, up = 1, walk = 0, hang = false, tone = 0, t = 0, tip = 0, hold, reaches = [], away }: Pose) {
+export function pup(g: G, { x, feet, size: s0, eyes = "open", facing = 0, lean = 0, helmet = false, arms, side = 1, baby = false, up = 1, walk = 0, hang = false, tone = 0, t = 0, tip = 0, hold, reaches = [], away, body, dry, hat }: Pose) {
   const { k: size, ...c } = headOf({ x, feet, size: s0, baby, lean }), turn = lean * 0.5 + tip;
   const busy: Reach[] = [...reaches];
   // From under the collar of the helmet, both on the side of what they hold
@@ -32,15 +33,48 @@ export function pup(g: G, { x, feet, size: s0, eyes = "open", facing = 0, lean =
   // Flat against the glass
   if (arms === "press") for (const k of [-1, 1]) busy.push({ to: { x: c.x + k * 20 * size, y: c.y + size }, side: k, bend: { x: c.x + k * 19 * size, y: c.y + 14 * size }, tip: 2.4 });
   drawFigure(g, {
-    middle: c, size, turn, reaches: busy, away, tips: COLORS.PUPS[tone % 4]!, feet: { x, y: feet }, afloat: hang,
-    stir: hang ? (i) => sin(walk + i) * 5 : walk ? (i) => sin(walk + i * 2.1) * 4 : undefined,
+    middle: c, size, turn, body, reaches: busy, away, tips: COLORS.PUPS[tone % 4]!, feet: { x, y: feet }, afloat: hang,
+    ...(hang ? { stir: (i) => sin(walk + i) * 5 } : walk && { gait: { phase: walk, way: facing < 0 ? -1 : 1 } }),
     ...(arms === "up" && { up, sway: sin(walk) * 2 }), ...(arms === "hail" && { up: 1, side, sway: sin(walk * 1.6) * 6 }), out: helmet ? 6 : 0,
   });
   g.save().translateCanvas(c.x, c.y).rotateCanvas(turn).scaleCanvas(size * HEAD, size * HEAD);
-  drawFace(g, eyes, facing, t, baby);
+  drawFace(g, eyes, facing, t, baby, dry);
+  hat?.(g);
   if (baby && eyes !== "back") drawDummy(g, facing * 3.6);
   if (helmet) drawHelmet(g, 0, -4, 26.5);
   g.restore();
+}
+
+/** Draws on the head of a pup, in the scale of `drawHead`. */
+const onHead = (g: G, pose: Pose, draw: () => void) => {
+  const { x, y, k } = headOf(pose);
+  at(g, x, y, k * HEAD, (pose.lean ?? 0) * 0.5 + (pose.tip ?? 0), draw);
+};
+
+/** All that can be seen of a pup in the dark. `open` is how far its eyes are, from 0 to 1. */
+export function eyeshine(g: G, pose: Pose, open: number) {
+  if (open < 0.05) return;
+  const { facing = 0 } = pose;
+  onHead(g, pose, () => {
+    for (const s of [-1, 1]) {
+      const { x, y, wide, tall } = eyePlace(s, facing);
+      g.fillStyle(0xd9f2c4).fillEllipse(x, y, wide, tall * open).fillStyle(0x0a150a).fillEllipse(x + facing * 1.2, y, 2.6, 3 * open);
+    }
+  });
+}
+
+/** A lamp on a strap around the helmet. Gives the place of its light. */
+export function headlamp(g: G, pose: Pose): { x: number; y: number } {
+  const { facing = 0, lean = 0, tip = 0 } = pose, { x, y, k } = headOf(pose), turn = lean * 0.5 + tip;
+  const [lx, ly] = [facing * 17, -22];
+  onHead(g, pose, () => {
+    const strap = Array.from({ length: 13 }, (_, i): P => { const s = i / 6 - 1; return [s * 21.5, -19.5 - 3.4 * (1 - s * s)]; });
+    line(g, 5, 0x7f2230, strap);
+    line(g, 3.2, 0xe2574f, strap);
+    g.fillStyle(0x474a5e).fillCircle(lx, ly, 6.4).fillStyle(0xd5dcf2).fillCircle(lx, ly, 5.2).fillStyle(0xfff3c0).fillCircle(lx, ly, 3.9);
+  });
+  const s = k * HEAD;
+  return { x: x + (cos(turn) * lx - sin(turn) * ly) * s, y: y + (sin(turn) * lx + cos(turn) * ly) * s };
 }
 
 export interface Ship {
@@ -52,10 +86,12 @@ export interface Ship {
   duck?: number;
   /** Nobody and nothing on board moves. */
   still?: boolean;
+  /** Gritted teeth don't come with a drop of sweat. */
+  dry?: boolean;
 }
 
 /** The saucer from the game around 0,0, with the crew's faces to choose. */
-export function saucer(g: G, t: number, { faces = ["open", "open", "open"], look = 0, hatch = 0, still = false, duck = 0 }: Ship = {}) {
+export function saucer(g: G, t: number, { faces = ["open", "open", "open"], look = 0, hatch = 0, still = false, duck = 0, dry = false }: Ship = {}) {
   drawCabin(g);
   [[-26.5, -25, 0], [14.5, -25, 2.1], [-6, -25, 4.2]].forEach(([x, y0, beat], i) => {
     const eyes = faces[i];
@@ -64,7 +100,7 @@ export function saucer(g: G, t: number, { faces = ["open", "open", "open"], look
     const crew = { middle: { x: x!, y }, size: 0.37 / HEAD, tips: COLORS.PUPS[i]! };
     drawFigure(g, { ...crew, feet: { x: x!, y: y + tall(crew.size) }, away: duck ? [1, 1] : [0, 0] });
     g.save().translateCanvas(x!, y).rotateCanvas(still ? 0 : sin(t * 0.9 + beat!) * 0.06).scaleCanvas(0.37, 0.37);
-    drawFace(g, eyes, look, t + i * 0.7);
+    drawFace(g, eyes, look, t + i * 0.7, false, dry && eyes === "teeth");
     g.restore();
     // Over its head
     if (duck) for (const s of [-1, 1]) drawReach(g, crew, { to: { x: x! + s * (26 - duck * 21) * 0.37, y: y + (8 - duck * 27) * 0.37 }, side: s, bend: { x: x! + s * 29 * 0.37, y: y + (8 - duck * 12) * 0.37 }, tip: 1.9 });
@@ -90,35 +126,70 @@ export interface Seat {
   facing?: number;
   arms?: "press";
 }
-/** Looking out from behind the crew. Whatever is beyond the glass is already drawn. The ship leans by `turn`, and the crew the other way. */
+/** Where they sit in a saucer that is near enough to see all of it: left, middle, right. */
+export const SEATS = [146, 300, 454] as const;
+/** The glass over them, as low and wide as it is from outside: half as high as it is wide, down to `base`. */
+const DOME = { x: 300, r: 296 };
+const arch = (base: number, off = 0) => Array.from({ length: 49 }, (_, i): P => { const a = PI + (i / 48) * PI; return [DOME.x + cos(a) * (DOME.r - off), base + sin(a) * (DOME.r - off)]; });
+
+/** The air inside of the dome, with whatever is beyond it still showing through. */
+export function domeAir(g: G, base: number, bottom: number, alpha: number) {
+  poly(g, 0x3b2a55, [[4, bottom], ...arch(base), [596, bottom]], alpha);
+}
+/** The dome itself, over everything in it. */
+export function domeGlass(g: G, base: number, bottom: number) {
+  line(g, 13, 0x6a7099, [[4, bottom], ...arch(base), [596, bottom]]);
+  line(g, 4, 0xd6dcf2, [[1, bottom], ...arch(base, -3), [599, bottom]], 0.8);
+  line(g, 9, 0xffffff, arch(base, 24).slice(8, 14), 0.4);
+}
+
+/** A red chair, the same one as among the parts of the ship in Baja. `y` is its top. It fits inside of the dome. */
+export function chair(g: G, x: number, y: number, long: number) {
+  g.fillStyle(0x8f2438).fillRoundedRect(x - 64, y, 128, long, 30).fillStyle(0xe2445c).fillRoundedRect(x - 57, y, 114, long, 26).fillStyle(0xff8a9a, 0.6).fillRoundedRect(x - 42, y + 10, 84, 9, 4);
+  for (const k of [-19, 19]) line(g, 5, 0x8f2438, [[x + k, y + 30], [x + k, y + long - 20]], 0.6);
+}
+
+/** The levers of the two on the sides, from the middle of the desk. */
+export const LEVER = 214;
+/** The switch beside the wheel, from the middle of the desk. */
+export const SWITCH = 84;
+/**
+ * The controls, which are the same in every saucer: a wheel in the middle, the one from the parts of the ship in Baja, a lever for
+ * each of the two others, a switch, and a row of lights. `y` is the top of the desk. From behind, everything is the other way round.
+ */
+export function controls(g: G, t: number, y: number, { behind = false, flipped = false, dead = false }: { behind?: boolean; flipped?: boolean; /** None of its lights are on. */ dead?: boolean } = {}) {
+  at(g, 300, y, 1, 0, () => {
+    g.fillStyle(0xa9b0cf).fillRect(-296, 0, 592, 34).fillStyle(0xd6dcf2).fillRect(-296, 0, 592, 7);
+    for (let i = -6; i <= 6; i++) {
+      const on = !dead && sin(t * 3 + i * 1.9) > 0, color = [0x8dff9a, 0xffe27a, 0xff6a6a][(i + 6) % 3]!;
+      if (on) glow(g, i * 44, 21, 13, color, 0.5);
+      g.fillStyle(on ? color : 0x4a4a6a).fillCircle(i * 44, 21, 5);
+    }
+    for (const x of [-LEVER, LEVER]) {
+      line(g, 10, 0x3b2a55, [[x, 2], [x, -30]]);
+      g.fillStyle(0xe2445c).fillCircle(x, -34, 11).fillStyle(0xff9aa8).fillCircle(x - 3.6, -38, 3.4).fillStyle(0x3b2a55).fillRoundedRect(x - 17, -4, 34, 9, 4);
+    }
+    g.fillStyle(0x3b2a55).fillRoundedRect(-SWITCH - 13, -8, 26, 13, 4);
+    line(g, 6, 0xd6dcf2, [[-SWITCH, -4], [-SWITCH + (flipped ? 9 : -9), -21]]);
+    g.fillStyle(flipped ? 0x8dff9a : 0xff6a5a).fillCircle(-SWITCH + (flipped ? 9 : -9), -23, 5.5);
+    line(g, 13, 0x6a7099, [[0, 4], [0, -26]]);
+    at(g, 0, -34, 2.5, 0.03 * sin(t * 1.7), () => drawPart(g, "wheel"));
+  }, behind);
+}
+
+/** Close behind the crew, looking out ahead through the dome. Whatever is beyond the glass is already drawn, and shows around the dome too. The ship leans by `turn`, and the crew the other way. */
 export function cabin(g: G, t: number, turn: number, crew: readonly Seat[]) {
+  const [base, bottom, desk] = [806, 1360, 800];
   at(g, 300, 640, 1, turn, () => {
     g.translateCanvas(-300, -640);
-    const [left, right, top, bottom] = [-260, 860, -200, 1360];
-    // The frame of the dome around the view
-    const arch = (r: number) => Array.from({ length: 41 }, (_, i): P => { const a = PI + (i / 40) * PI; return [300 + cos(a) * (296 - r), 470 + sin(a) * (430 - r)]; });
-    const inner = arch(0);
-    const [first, last] = [inner[0]![0], inner[40]![0]];
-    poly(g, 0x2a1f42, [[left, 830], [first, 830], ...inner.slice(0, 21), [300, top], [left, top]]);
-    poly(g, 0x2a1f42, [[right, 830], [last, 830], ...inner.slice(20).reverse(), [300, top], [right, top]]);
-    line(g, 13, 0x6a7099, [[first, 830], ...inner, [last, 830]]);
-    line(g, 4, 0xd6dcf2, [[first - 3, 830], ...arch(-3), [last + 3, 830]], 0.8);
-    line(g, 9, 0xffffff, arch(34).slice(6, 13), 0.35);
-    // The desk under the window
-    const desk = (color: number, from: number, to: number) => g.fillStyle(color).fillRect(left, from, right - left, to - from);
-    desk(0x3b2a55, 812, bottom);
-    desk(0xa9b0cf, 790, 824);
-    desk(0xd6dcf2, 790, 797);
-    for (let i = 0; i < 17; i++) {
-      const on = sin(t * 3 + i * 1.9) > 0, color = [0x8dff9a, 0xffe27a, 0xff6a6a][i % 3]!, x = i * 44 - 52;
-      if (on) glow(g, x, 811, 13, color, 0.5);
-      g.fillStyle(on ? color : 0x4a4a6a).fillCircle(x, 811, 5);
-    }
-    [112, 300, 488].forEach((x, i) => {
+    domeAir(g, base, bottom, 0.16);
+    g.fillStyle(0x3b2a55).fillRect(4, desk + 20, 592, bottom - desk);
+    controls(g, t, desk, { behind: true });
+    SEATS.forEach((x, i) => {
       const y = 1022 + (i === 1 ? 26 : 0);
       if (crew[i]) pup(g, { x, feet: y, size: 4, tone: i, walk: t * 6 + i, t, lean: -turn * 0.9 + sin(t * 1.3 + i) * 0.03, ...crew[i] });
-      // Red chairs, like the ones in the big ship
-      g.fillStyle(0x7f2230).fillRoundedRect(x - 74, y - 66, 148, 400, 30).fillStyle(0xc23a48).fillRoundedRect(x - 66, y - 66, 132, 400, 26).fillStyle(0xe06270, 0.7).fillRoundedRect(x - 50, y - 56, 100, 9, 4);
+      chair(g, x, y - 66, 400);
     });
+    domeGlass(g, base, bottom);
   });
 }

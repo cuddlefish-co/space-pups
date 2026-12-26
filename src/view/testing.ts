@@ -12,7 +12,7 @@ export const DEV_SWITCH = TESTING || (import.meta.env ? import.meta.env.MODE ===
 
 /**
  * Dev mode: every zone, level and ending can be played without winning the ones before, and the list of levels
- * shows how hard each one is. On in a test version until it is switched off in the settings, and the other way round on TestFlight.
+ * shows how hard each one is. The shop shows everything, unlocked or not. On in a test version until it is switched off in the settings, and the other way round on TestFlight.
  */
 // It was called anyLevel when that was all it did
 export const devMode = () => DEV_SWITCH && load("devMode", load("anyLevel", TESTING));

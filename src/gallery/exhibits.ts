@@ -28,6 +28,7 @@ import { COVERS } from "../view/stranded.ts";
 import { drawCat, drawPlanet } from "../view/nyan.ts";
 import { drawPart } from "../view/parts.ts";
 import { BODIES, type BodyId, drawBody } from "../view/bodies.ts";
+import { Catchers } from "../view/Catchers.ts";
 import { MOODS, type Mood, PUP_SIZE, PupView, drawHead, standOf } from "../view/PupView.ts";
 import { drawWholeSaucer } from "../view/saucer.ts";
 import { Scenery } from "../view/scenery.ts";
@@ -89,7 +90,7 @@ function stand(scene: Scene, x: number, floor: number, { kind = { color: 0 } as 
 
 /** TypeScript complains here when there is a new kind of pup without a name. */
 const SPECIALS: Record<Special, string> = {
-  long: "Lanky", heavy: "Heavy", sticky: "Sticky", split: "Splitter", noodle: "Noodle", rocket: "Rocket", baby: "Baby", mega: "Mega (item)", glide: "Parasail (item)", goo: "Goo (puzzles)", line: "Rope (puzzles)",
+  long: "Lanky", heavy: "Heavy", sticky: "Sticky", split: "Splitter", noodle: "Noodle", rocket: "Rocket", baby: "Baby", glide: "Parasail (item)", goo: "Goo (puzzles)", line: "Rope (puzzles)",
 };
 
 const pups = (): Exhibit[] => [
@@ -98,8 +99,8 @@ const pups = (): Exhibit[] => [
     show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color } }),
   })),
   ...(Object.keys(SPECIALS) as Special[]).map((special): Exhibit => ({
-    name: SPECIALS[special], use: special === "mega" || special === "glide" ? `Comes from an item: boost: "${special}"` : `In a level: "specials": [null, "${special}"]`,
-    show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color: 0, special }, size: special === "mega" ? 1.35 : 1 }),
+    name: SPECIALS[special], use: special === "glide" ? `Comes from an item: boost: "${special}"` : `In a level: "specials": [null, "${special}"]`,
+    show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color: 0, special } }),
   })),
   ...COLORS.MAGNETS.map((_, color): Exhibit => ({
     name: `${color ? "Red" : "Blue"} magnet pup`, use: `In a level with "magnets": "colors": [${color}]`,
@@ -189,6 +190,20 @@ const animations = (): Exhibit[] => [
   // How pups take something badly: see reactions.ts for what each one is for
   ...(Object.keys(REACTIONS) as ReactionId[]).map((id) => acting(`Reaction: ${REACTIONS[id].name}`, `REACTIONS.${id}.start(pup, { delay, stay })\n${REACTIONS[id].when}`, 2800, (pup) => REACTIONS[id].start(pup))),
   ...(Object.keys(MOODS) as Mood[]).map((mood) => acting(MOOD_NAMES[mood], `pup.feel("${mood}")`, MOODS[mood].duration + 900, (pup) => pup.feel(mood))),
+  {
+    name: "Catch", use: "new Catchers(scene, crew)\ncrew.goTo(x, ready)\ncrew.catch(pup, off)\ncrew.disband(done)\nFor whoever has to jump down from high up once a level is won",
+    show(scene, c) {
+      const crew = new Catchers(scene, [-45, -28, 28, 45].map((dx) => stand(scene, c.x + dx, c.floor, { size: PUP_SIZE })), c.floor);
+      const pup = stand(scene, c.x, c.floor - 40, { size: PUP_SIZE, kind: { color: 0, special: "heavy" } });
+      let ready = false;
+      crew.goTo(c.x, () => (ready = true));
+      return { every: 2600, play: () => {
+        if (!ready) return;
+        pup.moveTo(c.x, c.floor - 85);
+        pup.jumpTo(crew.top, { slump: false, up: 6 }, () => crew.catch(pup, () => {}));
+      } };
+    },
+  },
   acting("Old line cheer", "pup.bounce()", 2200, (pup) => pup.bounce()),
   {
     name: "High five", use: "left.highFive(1, gap, 0)\nright.highFive(-1, gap, 0)",
@@ -316,7 +331,11 @@ const animations = (): Exhibit[] => [
       return { every: 3200, play: () => { pup.stagger(c.x + side * 30); side = -side; } };
     },
   },
-  // It falls to the ground of the game, so this one stays in the bottom row.
+  // These fall to the ground of the game, so they stay in the bottom row.
+  once("Fall and land on its feet", "pup.touchDown(done)\nlineup.comeBack(pup, done) also walks it back", (pup, c) => {
+    pup.moveTo(c.x, c.y - 40);
+    pup.touchDown(() => pup.chirp());
+  }),
   once("Fall and get dizzy", "pup.tumble(to)", (pup, c) => {
     pup.moveTo(c.x - 45, c.y - 40);
     pup.tumble({ x: c.x + 35, y: WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT });
@@ -523,7 +542,7 @@ function launcher(scene: Scene) {
 /** How large each animal shows here. TypeScript complains here when there is a new one. */
 const SEA: Record<Animal, [scale: number, x?: number, y?: number]> = {
   sardine: [0.26], turtle: [0.9], seal: [0.65, 45], manta: [0.75], swordfish: [0.65], squid: [0.7], lanternfish: [0.75, 0, -25],
-  whale: [0.18, 80], siphonophore: [0.35, 180], gulper: [0.45, 110], atolla: [0.7, 0, -50], dumbo: [1], tripod: [0.7, 0, 36], seaPig: [1.3, 0, 20], shrimp: [1.6, -15],
+  whale: [0.12, 239], siphonophore: [0.35, 180], gulper: [0.45, 110], atolla: [0.7, 0, -50], dumbo: [1], tripod: [0.7, 0, 36], seaPig: [1.3, 0, 20], shrimp: [1.6, -15],
   comb: [0.65, 0, -40], crossota: [1, 0, -15], jelly: [0.9, 0, -20], snailfish: [0.95, 18], amphipod: [2.6],
 };
 const seaLife = (): Exhibit[] => (Object.keys(SEA) as Animal[]).map((id) => {

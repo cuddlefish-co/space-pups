@@ -25,12 +25,14 @@ export class Lineup {
   private queue: PupView[] = [];
   /** The one who holds the first link. */
   readonly holder: PupView;
+  private scene: Phaser.Scene;
   private level: LevelData;
   private gap: number;
   /** The last place to stand before the side. */
   private end: number;
 
   constructor(scene: Phaser.Scene, level: LevelData, kinds: PupKind[]) {
+    this.scene = scene;
     this.level = level;
     this.end = sidesOf(level)[1] - 18;
     this.gap = Math.min(GAP, (this.end - level.origin.x - APART) / Math.max(1, level.helmets - 1));
@@ -84,6 +86,18 @@ export class Lineup {
       this.shuffle();
     });
     this.shuffle();
+  }
+
+  /** A pup that missed from low down lands on its feet and walks back to the end of the line. `done` is called when it is there. */
+  comeBack(view: PupView, done: () => void) {
+    this.queue.push(view);
+    this.order();
+    view.touchDown(() => {
+      const ms = view.walkTo(this.slot(this.queue.indexOf(view)), GROUND, 1.6);
+      view.chirp();
+      view.look(Math.PI);
+      this.scene.time.delayedCall(ms, done);
+    });
   }
 
   /** One of the waiting pups steps to the front. */

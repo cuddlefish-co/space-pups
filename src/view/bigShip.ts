@@ -184,7 +184,7 @@ function drawCockpit(g: G, s: number, { faces, alarm, shock, cover, duck, reach,
     if (i >= faces) continue;
     const low = lowered(duck, peek, i);
     const beat = i * 2.1;
-    const y = base - 13.5 + low * 7.5 + Math.sin(s * (alarm ? 9 : 1.8) + beat) * (alarm ? 0.6 : 0.3) * (1 - low);
+    const y = base - 12 + low * 7.5 + Math.sin(s * (alarm ? 9 : 1.8) + beat) * (alarm ? 0.6 : 0.3) * (1 - low);
     // Two of its tentacles work the controls, or cover its eyes
     const reaches: Reach[] = [];
     const eyes = i === 1 ? cover : 0;

@@ -13,7 +13,7 @@ import { COLORS } from "./theme.ts";
 type G = Phaser.GameObjects.Graphics;
 
 /** One of the big ship's pilots, standing on the moon in a helmet. Says where the middle of its head is. */
-function drawPilot(g: G, { x, feet, scale, wearing, eyes = "open", facing = 0, lean = 0, away }: { x: number; feet: number; scale: number; wearing: OutfitId; eyes?: Eyes; facing?: number; lean?: number; away?: Figure["away"] }): Vec {
+export function drawPilot(g: G, { x, feet, scale, wearing, eyes = "open", facing = 0, lean = 0, away }: { x: number; feet: number; scale: number; wearing: OutfitId; eyes?: Eyes; facing?: number; lean?: number; away?: Figure["away"] }): Vec {
   const size = scale / HEAD;
   const at = { x: x + lean * 22 * size, y: feet - tall(size) };
   drawFigure(g, { middle: at, size, feet: { x, y: feet }, turn: lean * 0.5, away, tips: COLORS.PUPS[0] });

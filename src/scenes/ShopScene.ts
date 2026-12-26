@@ -7,12 +7,13 @@ import { drawSpeck } from "../view/icons.ts";
 import { sound } from "../view/sound.ts";
 import { buy, buyOutfit, discovered, dust, hasOutfit, outfit, owned, perkOn, setOutfit, setPerk, totalStars, unlocked } from "../view/storage.ts";
 import { drawBackdrop, useLook } from "../view/looks.ts";
+import { devMode } from "../view/testing.ts";
 import { COLORS, button, gooTitle, label, setupCamera, starShape } from "../view/theme.ts";
 
 const TABS = ["Items", "Upgrades", "Outfits"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Stardust buys one-time items and outfits. Stars unlock upgrades. Nothing is shown that the player hasn't come across. */
+/** Stardust buys one-time items and outfits. Stars unlock upgrades. Nothing is shown that the player hasn't unlocked, except in dev mode, which shows it all. */
 export class ShopScene extends Phaser.Scene {
   private tab: Tab = "Items";
 
@@ -52,7 +53,7 @@ export class ShopScene extends Phaser.Scene {
 
   private items(purse: Phaser.GameObjects.Container) {
     this.about("Buy with stardust. Pups pick it up as they fly, and you keep it when you win.");
-    const known = ITEMS.filter(({ id }) => discovered(id));
+    const known = ITEMS.filter(({ id }) => discovered(id) || devMode());
     if (!known.length) label(this, WORLD.WIDTH / 2, 420, "Nothing for sale yet.\nItems you catch in the levels turn up here.", 21, "#c6cffa", false);
     known.forEach((it, i) => {
       const y = 366 + i * 72;
@@ -70,7 +71,9 @@ export class ShopScene extends Phaser.Scene {
 
   private upgrades() {
     this.about("These last for good. Win stars to unlock them.");
-    PERKS.forEach((p, i) => {
+    const shown = PERKS.filter(({ id }) => unlocked(id) || devMode());
+    if (!shown.length) label(this, WORLD.WIDTH / 2, 420, "No upgrades yet.\nThey turn up here as you win stars.", 21, "#c6cffa", false);
+    shown.forEach((p, i) => {
       const [x, y] = [WORLD.WIDTH / 2, 372 + i * 100];
       const open = unlocked(p.id);
       const on = perkOn(p.id);
@@ -86,7 +89,7 @@ export class ShopScene extends Phaser.Scene {
 
   private outfits(purse: Phaser.GameObjects.Container) {
     this.about("Just for looks. All your pups wear the one you pick, and more turn up as you win stars.");
-    const shown = OUTFITS.filter((o) => totalStars() >= o.stars || hasOutfit(o.id));
+    const shown = OUTFITS.filter((o) => totalStars() >= o.stars || hasOutfit(o.id) || devMode());
     shown.forEach((o, i) => {
       // Three to a row, with a short last row in the middle
       const row = Math.floor(i / 3);

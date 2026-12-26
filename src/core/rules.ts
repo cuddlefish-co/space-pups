@@ -2,7 +2,7 @@
  * THE CARDINAL RULE: space pups do not die, and there is no violence.
  *
  * Every pup is always somewhere safe: in the lineup, in flight, holding on, or
- * sitting dizzy next to the lineup after a miss. Nothing may hurt, eat, burn or
+ * sitting dizzy next to the lineup after a miss from high up. Nothing may hurt, eat, burn or
  * destroy a pup. Hazards tickle, bounce, whirl or delay, and running out of time
  * costs a star, never a pup. New mechanics must follow this, in what they
  * show and say as well as what they do. `test/rules.test.ts` counts the pups.
@@ -41,7 +41,6 @@ export const PUP = {
  */
 export const REACH = 66;
 export const LONG_REACH = 100;
-export const MEGA_REACH = 132;
 /** Babies have short arms. Nobody can link to one from further away than this. */
 export const BABY_REACH = 50;
 /** A piece of the ship can't reach out at all, so a pup has to get this close to hold it. */
@@ -61,12 +60,14 @@ export const isThing = (kind: PupKind) => has(kind, "goo") || has(kind, "line");
 export const LAUNCH = {
   /** Pointing closer to the pup than this doesn't turn the sling. */
   NEAR: 60,
-  /** Pull in pixels: less than MIN_PULL cancels, PULL is full power. */
+  /** How hard a pull is: less than MIN_PULL cancels, PULL is full power. */
   MIN_PULL: 14,
   PULL: 220,
+  /** How far the pointer goes for full power, in pixels of the whole screen, so it is as far for a finger in every level. Longer makes aiming finer. */
+  TRAVEL: 420,
   /** How much slower power grows at the start of a pull than at the end, so short hops are easy to aim. 0 would be a straight line. */
   CURVE: 1.6,
-  /** Pulls that begin near the bottom of the screen reach full power sooner, but never sooner than this. */
+  /** Pulls that begin near an edge of the screen reach full power sooner, but never sooner than this. */
   MIN_ROOM: 50,
   MIN_SPEED: 3, // pixels per tick
   /** Enough to reach the top of the screen from the sling. */
@@ -74,6 +75,16 @@ export const LAUNCH = {
   MIN_ANGLE: -Math.PI * 0.94,
   MAX_ANGLE: -Math.PI * 0.06,
   DEFAULT_ANGLE: -Math.PI / 2,
+};
+
+/** Takes the shake out of a hand that is aiming (`Steady` in flight.ts). */
+export const STEADY = {
+  /** How closely the aim follows a hand that is nearly still, in Hz. Lower is calmer, and slower. */
+  CALM: 1.5,
+  /** How much closer it follows for each pixel a second the hand moves, so that a quick pull doesn't lag. */
+  QUICK: 0.015,
+  /** How quickly it notices that the hand sped up or slowed down, in Hz. */
+  NOTICE: 1.5,
 };
 
 export const FLIGHT = {
@@ -89,6 +100,8 @@ export const FLIGHT = {
   /** Ticks a pup with no bounce left can lie on top of a wall before it tumbles off. */
   BOUNCE_REST: 15,
   MAX_TICKS: 480,
+  /** A pup that misses without ever getting higher above the ground than this lands on its feet and walks back to the lineup. From higher up it gets dizzy. */
+  SOFT_FALL: 200,
   /** Babies: how much faster they set off, how little they slow down, and what a bounce leaves them. */
   BABY_SPEED: 1.15,
   BABY_DRAG: 0.997,

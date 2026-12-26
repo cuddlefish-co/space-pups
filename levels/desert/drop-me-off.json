@@ -1,0 +1,52 @@
+{
+  "name": "Drop Me Off",
+  "hint": "Near stop or far stop? It depends on the colour.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [75, 525],
+  "magnets": [],
+  "colors": [0, 1, 0, 1, 1],
+  "goals": [
+    { "x": 226, "y": 770, "part": "dome" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 170, "y": 730, "width": 48, "height": 10, "slides": [{ "pad": 1, "x": 75, "y": 0 }, { "pad": 2, "x": 135, "y": 0 }] },
+    { "type": "platform", "x": 286, "y": 800, "width": 46, "height": 10 },
+    { "type": "platform", "x": 346, "y": 800, "width": 46, "height": 10 },
+    { "type": "wall", "x": 260, "y": 670, "width": 244, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 142, "y": 708, "width": 8, "height": 68, "bouncy": true },
+    { "type": "wall", "x": 231, "y": 744, "width": 62, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 683, "width": 8, "height": 18, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 727.5, "width": 8, "height": 26, "bouncy": true },
+    { "type": "wall", "x": 378, "y": 719, "width": 8, "height": 90, "bouncy": true },
+    { "type": "wall", "x": 378, "y": 796, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 316, "y": 758, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 316, "y": 796, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 256, "y": 754, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 256, "y": 794, "width": 8, "height": 44, "bouncy": true },
+    { "type": "wall", "x": 317, "y": 820, "width": 130, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 130, "y": 861, "width": 60, "height": 12, "pad": { "id": 1, "by": "blue" } },
+    { "type": "platform", "x": 130, "y": 941, "width": 60, "height": 12, "pad": { "id": 2, "by": "red" } },
+    { "type": "platform", "x": 186, "y": 1000, "width": 50, "height": 10 },
+    { "type": "platform", "x": 226, "y": 800, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 408, "y": 770 },
+    { "x": 408, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 251, "y": 913 },
+    { "x": 232, "y": 875 },
+    { "x": 214, "y": 839 },
+    { "x": 480, "y": 925 },
+    { "x": 445, "y": 910 },
+    { "x": 114, "y": 882 },
+    { "x": 192, "y": 872 },
+    { "x": 125, "y": 799 },
+    { "x": 110, "y": 696 },
+    { "x": 473, "y": 881 },
+    { "x": 499, "y": 835 },
+    { "x": 410, "y": 702 }
+  ]
+}

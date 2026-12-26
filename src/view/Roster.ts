@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { PupKind } from "../core/types.ts";
 import type { PupType } from "../core/pupTypes.ts";
+import type { OutfitId } from "../core/shop.ts";
 import { PUP, WORLD } from "../core/rules.ts";
 import { PUP_SIZE, PupView, STAND, standOf } from "./PupView.ts";
 import { COLORS, label } from "./theme.ts";
@@ -12,8 +13,8 @@ const GAP = 8;
 const Y = 146;
 
 /** A pup standing still as a picture, its middle at x, y. */
-export function portrait(scene: Phaser.Scene, kind: PupKind, x: number, y: number, size: number, depth: number, collared: boolean): PupView {
-  const pup = new PupView(scene, kind, size, collared, "none");
+export function portrait(scene: Phaser.Scene, kind: PupKind, x: number, y: number, size: number, depth: number, collared: boolean, wearing: OutfitId = "none"): PupView {
+  const pup = new PupView(scene, kind, size, collared, wearing);
   // Large ones need more room for their legs, and tall ones start higher up
   y -= ((standOf(kind) - STAND) * size) / 2;
   pup.stand({ type: "platform", x, y: y + Math.max(PUP.RADIUS + PUP.LIFT, standOf(kind) * size) + 10, width: 200, height: 20 });

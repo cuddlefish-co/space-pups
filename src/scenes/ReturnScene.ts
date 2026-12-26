@@ -5,7 +5,7 @@ import type { SurfaceDef, Vec } from "../core/types.ts";
 import { Cutscene } from "./Cutscene.ts";
 import { PUP_SIZE, PupView, goOutside } from "../view/PupView.ts";
 import { COCKPIT, ESCAPE, MONITOR, NOSE, OUTLINE, drawBigShip } from "../view/bigShip.ts";
-import { FLASH, SAUCERS, drawEarth } from "../view/earth.ts";
+import { FLASH, drawEarth } from "../view/earth.ts";
 import { CREW_WORLD, shipCrew, worlds } from "../view/library.ts";
 import { useLook } from "../view/looks.ts";
 import { closeUp } from "../view/quick.ts";
@@ -238,7 +238,7 @@ export class ReturnScene extends Cutscene {
     this.endControls();
     onScreen(this, () => {
       gooTitle(this, WIDTH / 2, 74, "Crew recovered!", 62).setDepth(35);
-      label(this, WIDTH / 2, 134, `${SAUCERS} saucers still to find`, 26, "#ffe6cc", false).setDepth(35);
+      label(this, WIDTH / 2, 134, "The saucers are still out there", 26, "#ffe6cc", false).setDepth(35);
       button(this, WIDTH / 2, 1050, 210, 58, "Zones", () => this.scene.start("MenuScene", { index: true }), true).setDepth(36);
     });
     sound.win();

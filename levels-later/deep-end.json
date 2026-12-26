@@ -1,11 +1,13 @@
 {
-  "name": "Cold Shoulder",
-  "hint": "Each of them can do one thing nobody else can.",
+  "name": "Deep End",
+  "hint": "Three pups, three jobs.",
   "puzzle": true,
   "helmets": 3,
   "par": 3,
   "sides": [120, 480],
-  "specials": ["sticky", "heavy", "long"],
+  "magnets": [],
+  "colors": [1],
+  "specials": ["sticky", null, "long"],
   "goals": [
     { "x": 216, "y": 690 }
   ],
@@ -17,17 +19,19 @@
     { "type": "wall", "x": 298, "y": 738.5, "width": 8, "height": 41, "bouncy": true },
     { "type": "wall", "x": 362, "y": 708.5, "width": 8, "height": 19, "bouncy": true },
     { "type": "wall", "x": 362, "y": 744.5, "width": 8, "height": 29, "bouncy": true },
-    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "wall", "x": 330, "y": 774, "width": 64, "height": 12, "bouncy": true, "rail": { "color": 0, "x": -64, "y": 0 } },
     { "type": "platform", "x": 268, "y": 735, "width": 44, "height": 12, "ice": true },
-    { "type": "platform", "x": 165, "y": 835, "width": 70, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 24 }] }
+    { "type": "platform", "x": 390, "y": 815, "width": 40, "height": 10 }
   ],
   "ladder": [
     { "x": 420, "y": 730 },
-    { "x": 420, "y": 1070 }
+    { "x": 439, "y": 1070 }
   ],
   "dust": [
-    { "x": 447, "y": 840 },
-    { "x": 424, "y": 673 },
-    { "x": 321, "y": 815 }
+    { "x": 327, "y": 907 },
+    { "x": 341, "y": 857 },
+    { "x": 354, "y": 813 },
+    { "x": 432, "y": 638 },
+    { "x": 157, "y": 830 }
   ]
 }

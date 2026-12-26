@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { Vec } from "../core/types.ts";
-import { BODIES, drawBody, pour } from "./bodies.ts";
+import { BODIES, type BodyId, type Gait, drawBody, pour } from "./bodies.ts";
 import { curved, mix } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
 
@@ -28,6 +28,8 @@ export interface Figure {
   /** The middle of its head, and how large it is. */
   middle: Vec;
   size: number;
+  /** What shape it is, if it isn't a regular pup. */
+  body?: BodyId;
   /** The middle of its feet. */
   feet: Vec;
   /** It floats, with its tentacles trailing. */
@@ -42,8 +44,10 @@ export interface Figure {
   side?: number;
   sway?: number;
   out?: number;
-  /** How far tentacle `i` has got with its step, or waves to one side when afloat, for a pup of size 1. */
+  /** How far tentacle `i` waves to one side when afloat, for a pup of size 1. */
   stir?: (i: number) => number;
+  /** It walks, on all the tentacles that aren't busy. */
+  gait?: Gait;
   /** The colour of the ends of its tentacles. */
   tips?: number;
 }
@@ -58,15 +62,14 @@ const line = ({ middle, size, tips = COLORS.GLORP }: Pick<Figure, "middle" | "si
 
 /** The body of a regular pup with all six of its tentacles. Draw the head after it. */
 export function drawFigure(g: G, figure: Figure) {
-  const { middle, size, feet, afloat = false, turn, reaches = [], away = [0, 0], up = 0, side = 0, sway = 0, out = 0, stir, tips = COLORS.GLORP } = figure;
+  const { middle, size, body = "wader", feet, afloat = false, turn, reaches = [], away = [0, 0], up = 0, side = 0, sway = 0, out = 0, stir, gait, tips = COLORS.GLORP } = figure;
   const left = away[0] + reaches.filter((r) => r.side < 0).length;
   const right = away[1] + reaches.length - reaches.filter((r) => r.side < 0).length;
   const far = Math.hypot(feet.x - middle.x, feet.y - middle.y) || 1;
-  const move = stir && ((i: number) => stir(i) * size);
-  drawBody(g, "wader", {
+  drawBody(g, body, {
     middle, size, turn, tips,
     busy: { held: left + right, left, face: 0, up, sway, side, front: false, out },
-    ...(afloat ? { dx: (feet.x - middle.x) / far, dy: (feet.y - middle.y) / far, ground: null, wave: move } : { dx: 0, dy: 1, ground: feet.y - middle.y, foot: (along: number) => ({ x: feet.x + along, y: feet.y }), step: move }),
+    ...(afloat ? { dx: (feet.x - middle.x) / far, dy: (feet.y - middle.y) / far, ground: null, wave: stir && ((i: number) => stir(i) * size) } : { dx: 0, dy: 1, ground: feet.y - middle.y, foot: (along: number) => ({ x: feet.x + along, y: feet.y }), gait }),
     skin: COLORS.GLORP, rim: COLORS.GLORP_DARK, light: COLORS.GLORP_LIGHT,
     also: reaches.map((r) => line(figure, r)),
   });

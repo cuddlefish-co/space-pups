@@ -1,7 +1,7 @@
 import type { LevelData, Special } from "./types.ts";
 
-/** One-time items. The first four are worn by the next pup; the rest work at once. */
-export type ItemId = "rocket" | "mega" | "goo" | "parasail" | "rewind" | "revive" | "freeze" | "bridge" | "hug";
+/** One-time items. The first three are worn by the next pup; the rest work at once. */
+export type ItemId = "rocket" | "goo" | "parasail" | "rewind" | "revive" | "freeze" | "bridge" | "hug";
 
 export interface Item {
   id: ItemId;
@@ -15,7 +15,6 @@ export interface Item {
 
 export const ITEMS: Item[] = [
   { id: "rocket", name: "Strap-on rocket", about: "The next pup starts in a straight line", price: 6, boost: "rocket" },
-  { id: "mega", name: "Mega pup", about: "The next pup links from twice as far", price: 8, boost: "mega" },
   { id: "goo", name: "Goo boots", about: "The next pup clings to what it touches", price: 5, boost: "sticky" },
   { id: "parasail", name: "Parasail", about: "Steer the next pup as it floats down", price: 6, boost: "glide" },
   { id: "rewind", name: "Rewind", about: "Take back the last launch", price: 5 },

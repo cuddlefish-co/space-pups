@@ -4,8 +4,9 @@ import type { Vec } from "../core/types.ts";
 import { foundParts } from "./library.ts";
 import { type Figure, HEAD, drawFigure, drawReach, tall } from "./figure.ts";
 import { SLIM, drawHead } from "./PupView.ts";
+import { type Dome, drawDome } from "./glass.ts";
 import { drawFitted } from "./parts.ts";
-import { LIGHTS, STEEL, drawCabin, drawGlass, drawHull } from "./saucer.ts";
+import { LIGHTS, STEEL, drawHull } from "./saucer.ts";
 import { drawTentacle } from "./tentacle.ts";
 import { COLORS } from "./theme.ts";
 
@@ -20,8 +21,8 @@ const SHAFT = 0x9a6a3c;
 const SIZE = 0.37;
 const BODY = SIZE / HEAD;
 /** The saucer's middle and how far it tips over. */
-const AT = { x: 116, y: 945 };
-const TILT = 0.2;
+export const AT = { x: 116, y: 945 };
+export const TILT = 0.2;
 
 /** A place on the saucer, wherever it has come to rest. */
 const on = (x: number, y: number): Vec => ({
@@ -37,15 +38,17 @@ const CREW = [
   { ...on(38, -31), feet: on(38, -31).y + 15 },
 ] as const;
 
-/** The saucer after its landing, around 0,0, with whichever pieces have been found put back on. */
-export function drawHulk(g: G, has: (id: PartId) => boolean) {
+/** The saucer after its landing, around 0,0, with whichever pieces have been found put back on. Its dome is glued together, unless `dome` says otherwise. */
+export function drawHulk(g: G, has: (id: PartId) => boolean, dome: Dome = {}) {
   drawFitted(g, has);
-  if (has("dome")) drawCabin(g);
-  else g.fillStyle(0x3b2a55).fillEllipse(-6, -13, 74, 13);
-  if (has("seat")) g.fillStyle(0xe2445c).fillRoundedRect(-17, -29, 20, 20, 6);
-  if (has("dome")) drawGlass(g);
-  // Without its glass, only a few jagged bits are left round the edge
-  else g.fillStyle(0x9fe6e0, 0.7).fillTriangle(-43, -12, -34, -14, -42, -27).fillTriangle(-36, -14, -27, -16, -31, -23).fillTriangle(31, -12, 22, -14, 29, -25).fillTriangle(23, -14, 15, -16, 19, -21);
+  const seat = () => has("seat") && g.fillStyle(0xe2445c).fillRoundedRect(-17, -29, 20, 20, 6);
+  if (!has("dome") || dome.on) g.fillStyle(0x3b2a55).fillEllipse(-6, -13, 74, 13);
+  if (has("dome")) drawDome(g, dome, seat);
+  else {
+    seat();
+    // Without its glass, only a few jagged bits are left round the edge
+    g.fillStyle(0x9fe6e0, 0.7).fillTriangle(-43, -12, -34, -14, -42, -27).fillTriangle(-36, -14, -27, -16, -31, -23).fillTriangle(31, -12, 22, -14, 29, -25).fillTriangle(23, -14, 15, -16, 19, -21);
+  }
   drawHull(g);
   // Scorch marks, a dent and a patch bolted over a hole
   g.fillStyle(0x4a3f5e, 0.45).fillEllipse(68, 2, 30, 12).fillEllipse(56, -4, 18, 8);
@@ -56,9 +59,9 @@ export function drawHulk(g: G, has: (id: PartId) => boolean) {
   g.fillStyle(0x2a2140).fillRoundedRect(-52, -4, 25, 15, 3);
 }
 
-/** A flying saucer that came down in the dunes. Nobody was hurt, and the crew is fixing it, while two of them comb the desert behind it. */
-export function drawCrash(g: G): (live: G, time: number) => void {
-  drawCombed(g);
+/** A flying saucer that came down in the dunes. Nobody was hurt, and the crew is fixing it, while two of them comb the desert behind it, unless `combed` says that they are elsewhere. */
+export function drawCrash(g: G, combed = true): (live: G, time: number) => void {
+  if (combed) drawCombed(g);
   // The furrow it ploughed on the way in
   g.fillStyle(SAND_DARK, 0.75).fillEllipse(AT.x + 6, AT.y + 26, 214, 34);
 
@@ -66,37 +69,13 @@ export function drawCrash(g: G): (live: G, time: number) => void {
   const found = foundParts();
   drawHulk(g, (id) => found.has(id));
   g.restore();
-  for (const [i, color] of [0xff6b6b, 0x5fd0ff, 0xffe27a].entries()) {
-    const from = on(-46 + i * 6, 4);
-    drawTentacle(g, from, { x: from.x - 5 + i * 3, y: from.y + 15 }, { x: from.x + 3 + i * 4, y: from.y + 15 + i * 3 }, color, 2.6, 2.6);
-  }
+  drawWires(g);
 
   // Sand piled over the edge that dug in
   for (const [color, down] of [[SAND_LIGHT, 0], [SAND, 5]] as const) {
     g.fillStyle(color).fillEllipse(AT.x + 52, AT.y + 38 + down, 132, 38).fillEllipse(AT.x + 88, AT.y + 35 + down, 60, 30).fillEllipse(AT.x - 14, AT.y + 40 + down, 70, 20);
   }
-  // The hatch cover, stuck in the sand where it fell
-  g.save().translateCanvas(164, 991).rotateCanvas(-0.45);
-  g.fillStyle(STEEL.dark).fillRoundedRect(-11, -14, 24, 22, 3).fillStyle(STEEL.mid).fillRoundedRect(-13, -15, 24, 22, 3);
-  g.restore();
-  g.fillStyle(SAND).fillEllipse(164, 1001, 40, 11);
-  // Toolbox
-  g.lineStyle(2.4, 0x8f2438).strokeRoundedRect(127, 985, 14, 9, 3);
-  g.fillStyle(0xe2445c).fillRoundedRect(119, 991, 30, 15, 2).fillStyle(0x8f2438).fillRect(119, 996, 30, 2);
-  g.fillStyle(0xffe27a).fillRect(132, 995, 4, 4);
-
-  const arm: DrawArm = (live, pup, from, to, sag = 5) =>
-    drawReach(live, { middle: pup, size: BODY }, { to, side: from.x < pup.x ? -1 : 1, root: { x: (from.x - pup.x) / BODY, y: (from.y - pup.y) / BODY }, bend: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag } });
-  const draw: DrawPup = (live, { x, y }, feet, lean, away) => {
-    drawFigure(live, { middle: { x, y }, size: BODY, feet, turn: lean, away });
-    live.save().translateCanvas(x, y).rotateCanvas(lean).scaleCanvas(SIZE, SIZE);
-    drawHead(live, null);
-    // Hard hat
-    live.scaleCanvas(SLIM, 1);
-    live.fillStyle(0xffc531).slice(0, -9, 16, Math.PI, 0).fillPath().fillRoundedRect(-21, -11, 42, 5, 2.5);
-    live.fillStyle(0xffe08a).fillRoundedRect(-3, -26, 6, 16, 3);
-    live.restore();
-  };
+  drawClutter(g);
 
   return (live, time) => {
     const s = time / 1000;
@@ -114,50 +93,95 @@ export function drawCrash(g: G): (live: G, time: number) => void {
       live.fillStyle(lit ? 0xc9ffcf : 0x3f5a55).fillCircle(p.x, p.y, 3);
     });
 
-    const [wrencher, holder, welder, hammerer] = CREW;
-
-    // Turning a bolt on the rim with a spanner
-    const turn = Math.sin(s * 2.4) * 0.32;
-    const bolt = on(-80, 7);
-    const grip = { x: bolt.x + Math.cos(1.75 + turn) * 25, y: bolt.y + Math.sin(1.75 + turn) * 25 };
-    live.lineStyle(4, STEEL.light).lineBetween(bolt.x, bolt.y, grip.x, grip.y);
-    live.lineStyle(3.4, STEEL.light).strokeCircle(bolt.x, bolt.y, 4.6);
-    draw(live, wrencher, { x: wrencher.x, y: wrencher.feet }, -0.06 + turn * 0.2, [1, 1]);
-    arm(live, wrencher, { x: wrencher.x - 2, y: wrencher.y + 5 }, grip);
-    arm(live, wrencher, { x: wrencher.x, y: wrencher.y + 5 }, { x: grip.x + 1, y: grip.y - 7 }, 3);
-
-    // Working out where the wires go, from the plans
-    const nod = Math.sin(s * 0.9) * 0.09;
-    draw(live, holder, { x: holder.x, y: holder.feet }, nod, [1, 1]);
-    const plan = { x: holder.x, y: holder.y + 15 };
-    live.fillStyle(0x3f7fd0).fillRoundedRect(plan.x - 12, plan.y - 7, 24, 15, 1.5);
-    live.lineStyle(1.1, 0xe4f1ff, 0.9).strokeEllipse(plan.x, plan.y + 1, 16, 5).beginPath().arc(plan.x, plan.y, 4, Math.PI, 0).strokePath();
-    for (const side of [-1, 1]) arm(live, holder, { x: holder.x + side * 2, y: holder.y + 5 }, { x: plan.x + side * 11, y: plan.y + 2 }, 2);
-
-    // Welding the far edge, a few seconds at a time
-    const seam = on(88, 0);
-    const tip = { x: seam.x + 3, y: seam.y - 1 };
-    const back = { x: welder.x - 9, y: welder.y + 10 };
-    draw(live, welder, { x: welder.x, y: welder.feet }, -0.1, [1, 0]);
-    live.lineStyle(4, 0x4fb8a8).lineBetween(tip.x + (back.x - tip.x) * 0.45, tip.y + (back.y - tip.y) * 0.45, back.x, back.y);
-    live.lineStyle(2.2, 0xd9a441).lineBetween(tip.x, tip.y, back.x, back.y);
-    arm(live, welder, { x: welder.x - 2, y: welder.y + 5 }, back, 6);
-    if (s % 5 < 3.2) {
-      live.fillStyle(0xbfeaff, 0.28 + 0.12 * Math.sin(s * 40)).fillCircle(tip.x, tip.y, 10).fillStyle(0xffffff).fillCircle(tip.x, tip.y, 2.4);
-      for (let i = 0; i < 7; i++) {
-        const t = (s * 1.9 + i * 0.37) % 1;
-        const a = -Math.PI * (0.18 + ((i * 0.29) % 0.7));
-        live.fillStyle(0xffd46b, 1 - t).fillCircle(tip.x + Math.cos(a) * 24 * t, tip.y + Math.sin(a) * 24 * t + 24 * t * t, 1.3);
-      }
-    }
-
-    hammering(live, s, hammerer, draw, arm);
-    combing(live, s);
+    drawRepairs(live, time);
+    if (combed) combing(live, s);
   };
 }
 
 type DrawPup = (live: G, at: Vec, feet: Vec, lean: number, away: Figure["away"]) => void;
 type DrawArm = (live: G, pup: Vec, from: Vec, to: Vec, sag?: number) => void;
+
+/** The hard hat of anyone at work, on a head drawn by `drawHead`. */
+export function drawHardHat(g: G) {
+  g.save().scaleCanvas(SLIM, 1);
+  g.fillStyle(0xffc531).slice(0, -9, 16, Math.PI, 0).fillPath().fillRoundedRect(-21, -11, 42, 5, 2.5);
+  g.fillStyle(0xffe08a).fillRoundedRect(-3, -26, 6, 16, 3);
+  g.restore();
+}
+
+/** Wires hanging out of the open hatch. */
+export function drawWires(g: G) {
+  for (const [i, color] of [0xff6b6b, 0x5fd0ff, 0xffe27a].entries()) {
+    const from = on(-46 + i * 6, 4);
+    drawTentacle(g, from, { x: from.x - 5 + i * 3, y: from.y + 15 }, { x: from.x + 3 + i * 4, y: from.y + 15 + i * 3 }, color, 2.6, 2.6);
+  }
+}
+
+/** What lies around the wreck, in sand of some colour. */
+export function drawClutter(g: G, sand = SAND) {
+  // The hatch cover, stuck in the sand where it fell
+  g.save().translateCanvas(164, 991).rotateCanvas(-0.45);
+  g.fillStyle(STEEL.dark).fillRoundedRect(-11, -14, 24, 22, 3).fillStyle(STEEL.mid).fillRoundedRect(-13, -15, 24, 22, 3);
+  g.restore();
+  g.fillStyle(sand).fillEllipse(164, 1001, 40, 11);
+  // Toolbox
+  g.lineStyle(2.4, 0x8f2438).strokeRoundedRect(127, 985, 14, 9, 3);
+  g.fillStyle(0xe2445c).fillRoundedRect(119, 991, 30, 15, 2).fillStyle(0x8f2438).fillRect(119, 996, 30, 2);
+  g.fillStyle(0xffe27a).fillRect(132, 995, 4, 4);
+}
+
+const arm: DrawArm = (live, pup, from, to, sag = 5) =>
+  drawReach(live, { middle: pup, size: BODY }, { to, side: from.x < pup.x ? -1 : 1, root: { x: (from.x - pup.x) / BODY, y: (from.y - pup.y) / BODY }, bend: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + sag } });
+/** One of the crew in its hard hat. */
+const draw: DrawPup = (live, { x, y }, feet, lean, away) => {
+  drawFigure(live, { middle: { x, y }, size: BODY, feet, turn: lean, away });
+  live.save().translateCanvas(x, y).rotateCanvas(lean).scaleCanvas(SIZE, SIZE);
+  drawHead(live, null);
+  drawHardHat(live);
+  live.restore();
+};
+
+/** Four of the crew at work on the wreck: one with a spanner, one with the plans, one welding and one with a hammer. */
+export function drawRepairs(live: G, time: number) {
+  const s = time / 1000;
+  const [wrencher, holder, welder, hammerer] = CREW;
+  // Turning a bolt on the rim with a spanner
+  const turn = Math.sin(s * 2.4) * 0.32;
+  const bolt = on(-80, 7);
+  const grip = { x: bolt.x + Math.cos(1.75 + turn) * 25, y: bolt.y + Math.sin(1.75 + turn) * 25 };
+  live.lineStyle(4, STEEL.light).lineBetween(bolt.x, bolt.y, grip.x, grip.y);
+  live.lineStyle(3.4, STEEL.light).strokeCircle(bolt.x, bolt.y, 4.6);
+  draw(live, wrencher, { x: wrencher.x, y: wrencher.feet }, -0.06 + turn * 0.2, [1, 1]);
+  arm(live, wrencher, { x: wrencher.x - 2, y: wrencher.y + 5 }, grip);
+  arm(live, wrencher, { x: wrencher.x, y: wrencher.y + 5 }, { x: grip.x + 1, y: grip.y - 7 }, 3);
+
+  // Working out where the wires go, from the plans
+  const nod = Math.sin(s * 0.9) * 0.09;
+  draw(live, holder, { x: holder.x, y: holder.feet }, nod, [1, 1]);
+  const plan = { x: holder.x, y: holder.y + 15 };
+  live.fillStyle(0x3f7fd0).fillRoundedRect(plan.x - 12, plan.y - 7, 24, 15, 1.5);
+  live.lineStyle(1.1, 0xe4f1ff, 0.9).strokeEllipse(plan.x, plan.y + 1, 16, 5).beginPath().arc(plan.x, plan.y, 4, Math.PI, 0).strokePath();
+  for (const side of [-1, 1]) arm(live, holder, { x: holder.x + side * 2, y: holder.y + 5 }, { x: plan.x + side * 11, y: plan.y + 2 }, 2);
+
+  // Welding the far edge, a few seconds at a time
+  const seam = on(88, 0);
+  const tip = { x: seam.x + 3, y: seam.y - 1 };
+  const back = { x: welder.x - 9, y: welder.y + 10 };
+  draw(live, welder, { x: welder.x, y: welder.feet }, -0.1, [1, 0]);
+  live.lineStyle(4, 0x4fb8a8).lineBetween(tip.x + (back.x - tip.x) * 0.45, tip.y + (back.y - tip.y) * 0.45, back.x, back.y);
+  live.lineStyle(2.2, 0xd9a441).lineBetween(tip.x, tip.y, back.x, back.y);
+  arm(live, welder, { x: welder.x - 2, y: welder.y + 5 }, back, 6);
+  if (s % 5 < 3.2) {
+    live.fillStyle(0xbfeaff, 0.28 + 0.12 * Math.sin(s * 40)).fillCircle(tip.x, tip.y, 10).fillStyle(0xffffff).fillCircle(tip.x, tip.y, 2.4);
+    for (let i = 0; i < 7; i++) {
+      const t = (s * 1.9 + i * 0.37) % 1;
+      const a = -Math.PI * (0.18 + ((i * 0.29) % 0.7));
+      live.fillStyle(0xffd46b, 1 - t).fillCircle(tip.x + Math.cos(a) * 24 * t, tip.y + Math.sin(a) * 24 * t + 24 * t * t, 1.3);
+    }
+  }
+
+  hammering(live, s, hammerer, draw, arm);
+}
 
 /** Hammering out a dent: where the hammer lands on the hull, and how the handle lies and the hand is held then and when it is raised. */
 const DENT = on(66, -12);
@@ -224,7 +248,7 @@ function drawCombed(g: G) {
 }
 
 /** Two of the crew comb the desert, with a comb as tall as they are between them. They go to and fro. */
-function combing(live: G, s: number) {
+export function combing(live: G, s: number) {
   const { left, right, y, size } = COMBED;
   const way = (s / 17) % 2;
   const facing = way < 1 ? 1 : -1;
@@ -240,7 +264,7 @@ function combing(live: G, s: number) {
     const pup = { x: middle + side * (COMB.half + 9) + facing * 1.5, y: feet - tall(size / HEAD) - Math.abs(Math.sin(step)) * 0.8 };
     live.fillStyle(SAND_DARK, 0.45).fillEllipse(pup.x, feet + 0.5, 19, 4);
     const turn = facing * 0.08 + Math.sin(step) * 0.03;
-    drawFigure(live, { middle: pup, size: size / HEAD, feet: { x: pup.x, y: feet }, turn, away: side < 0 ? [0, 2] : [2, 0], stir: (i) => Math.sin(step + i * 2.1) * 4 });
+    drawFigure(live, { middle: pup, size: size / HEAD, feet: { x: pup.x, y: feet }, turn, away: side < 0 ? [0, 2] : [2, 0], gait: { phase: step, way: facing } });
     live.save().translateCanvas(pup.x, pup.y).rotateCanvas(turn).scaleCanvas(size, size);
     drawHead(live, null, false, "open", facing);
     live.restore();

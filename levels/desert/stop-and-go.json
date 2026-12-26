@@ -1,0 +1,54 @@
+{
+  "name": "Stop and Go",
+  "hint": "On, off, on.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 2,
+  "sides": [75, 525],
+  "magnets": [],
+  "colors": [1, 0, 0],
+  "goals": [
+    { "x": 164, "y": 682, "part": "wheel" }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 205.5, "y": 661, "width": 29, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 339.5, "y": 661, "width": 215, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 226, "y": 720, "width": 46, "height": 10 },
+    { "type": "platform", "x": 288, "y": 720, "width": 46, "height": 10 },
+    { "type": "platform", "x": 350, "y": 720, "width": 46, "height": 10 },
+    { "type": "platform", "x": 412, "y": 720, "width": 46, "height": 10 },
+    { "type": "wall", "x": 226, "y": 738, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 288, "y": 738, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 350, "y": 738, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 195, "y": 672.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 195, "y": 717, "width": 8, "height": 50, "bouncy": true },
+    { "type": "wall", "x": 443, "y": 699.5, "width": 8, "height": 69, "bouncy": true },
+    { "type": "wall", "x": 257, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 257, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 319, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 319, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 381, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 381, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 381, "y": 690, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": 32 }] },
+    { "type": "wall", "x": 319, "y": 722, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": -32 }] },
+    { "type": "wall", "x": 257, "y": 690, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": 32 }] },
+    { "type": "platform", "x": 120, "y": 831, "width": 54, "height": 12, "pad": { "id": 1, "by": "red" } },
+    { "type": "platform", "x": 182, "y": 836, "width": 44, "height": 10 },
+    { "type": "platform", "x": 164, "y": 712, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 226, "y": 632 },
+    { "x": 472, "y": 632 },
+    { "x": 472, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 243, "y": 922 },
+    { "x": 219, "y": 888 },
+    { "x": 196, "y": 857 },
+    { "x": 113, "y": 772 },
+    { "x": 410, "y": 916 },
+    { "x": 450, "y": 884 },
+    { "x": 488, "y": 854 },
+    { "x": 493, "y": 810 }
+  ]
+}

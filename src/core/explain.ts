@@ -105,7 +105,7 @@ export function explain(round: Round, p: Vec, slack: number): Explained | null {
     const at = stage.comet(i);
     offer(Math.min(toSegment(p, from, to), at ? toCircle(p, at, 14) : Infinity), comet);
   });
-  if (level.ladder) offer(toLine(level.ladder, p) - 9, { name: "Ladder", about: "The way home. A pup that can reach it is linked to the ground, and when everybody is linked they all climb down.", at: { ...p } });
+  if (level.ladder) offer(Math.max(0, toLine(level.ladder, p) - 9), { name: "Ladder", about: "The way home. A launched pup next to it can get to it, without holding on, and when everybody is linked they all climb down.", at: { ...p } });
   const [left, right] = sidesOf(level);
   // The cushions only count when the tap is on them, since platforms often reach the side.
   if (!found && p.y < WORLD.GROUND_Y && Math.min(p.x - left, right - p.x) < 14) {

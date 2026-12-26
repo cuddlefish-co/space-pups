@@ -1,14 +1,15 @@
 import type { LevelData, PupKind, Special, Surface, SurfaceDef, Vec } from "./types.ts";
-import { BABY_REACH, FLIGHT, HUG_STRETCH, LONG_REACH, MEGA_REACH, PART_REACH, PUP, REACH, TIMING, WORLD, hangs, has, isThing, sidesOf, under } from "./rules.ts";
+import { BABY_REACH, FLIGHT, HUG_STRETCH, LONG_REACH, PART_REACH, PUP, REACH, TIMING, WORLD, hangs, has, isThing, sidesOf, under } from "./rules.ts";
 import { Stage, toSegment } from "./Stage.ts";
 import { typeOf } from "./pupTypes.ts";
 import type { Move } from "./moves.ts";
+import { finish } from "./finish.ts";
 import { DUST_REACH, dustReach, parcelFor, specksFor } from "./dust.ts";
 
 export interface PupNode extends Vec {
   id: number;
   surface: number;
-  /** The player dragged it here, so it stays until dragged or tapped again. */
+  /** The player dragged it here, so it stays until dragged or tapped again, or until a walk would win the level. */
   placed?: boolean;
   kind: PupKind;
   /** Was in the level from the start. */
@@ -58,6 +59,10 @@ const ARM = 2;
 /** Pups on the same surface keep at least this far apart as they walk. */
 export const SPACING = 32;
 
+/** The pups a level gives out, in the order they wait. */
+export const pupsFor = ({ helmets, colors, specials }: Pick<LevelData, "helmets" | "colors" | "specials">): PupKind[] =>
+  Array.from({ length: helmets }, (_, i) => ({ color: colors ? colors[i % colors.length]! : i, special: specials?.[i % specials.length] ?? undefined }));
+
 /**
  * Rules for one attempt at a level, with no rendering.
  *
@@ -67,10 +72,12 @@ export const SPACING = 32;
  * are lost and awake, and are among `pups` because they walk like the rest. A landed pup that isn't in reach of a
  * neighbour walks over if its surface lets it, and linked pups walk to stretch
  * their group towards the end it is missing, without letting go. The player
- * can also drag a pup along its surface. Pups on sticky surfaces never move.
+ * can also drag a pup along its surface, and there it stays unless walking on
+ * would win the level. Pups on sticky surfaces never move.
  * The level is won when links join the lineup to every sleeping pup.
  *
- * Pups that miss lose their helmet and sit dizzy next to the lineup. They are
+ * Pups that miss walk back to the lineup if they never got high. From higher
+ * up they lose their helmet and sit dizzy next to the lineup. They are
  * safe and counted, and can be revived (see the cardinal rule in rules.ts).
  */
 export class Round {
@@ -80,7 +87,7 @@ export class Round {
   links: Link[] = [];
   /** Pups with a helmet waiting to be launched, front first. */
   queue: PupKind[];
-  /** Pups that missed and are sitting next to the lineup. */
+  /** Pups that missed from high up and are sitting next to the lineup. */
   dizzy: PupKind[] = [];
   /** Stardust in this level, and which specks have been picked up. */
   readonly specks: Vec[];
@@ -99,6 +106,8 @@ export class Round {
   /** The player is holding a pup, so don't win or rearrange until they let go. */
   private held = false;
   private nextId = 1;
+  /** How everything was when it last looked for a walk that wins and found none. */
+  private looked = "";
   /** Which surface each pup to rescue is on, or -1. */
   private beds: number[];
 
@@ -107,11 +116,7 @@ export class Round {
     this.stage = new Stage(level);
     this.specks = specksFor(level);
     this.parcel = parcelFor(level);
-    const { colors, specials } = level;
-    this.queue = Array.from({ length: level.helmets }, (_, i) => ({
-      color: colors ? colors[i % colors.length]! : i,
-      special: specials?.[i % specials.length] ?? undefined,
-    }));
+    this.queue = pupsFor(level);
     this.bubble = level.bubble ?? 0;
     this.beds = level.goals.map((g) => level.surfaces.findIndex((s) => s.type !== "home" && dist(restingPoint(s, g.x, g.y - 1), g) < 3));
     for (const { x, y, surface } of level.sleepers ?? []) {
@@ -203,13 +208,13 @@ export class Round {
     this.queue.unshift(...this.queue.splice(i, 1));
   }
 
-  /** A pup landed back at the lineup, so it can be launched again. */
-  rejoin(kind: PupKind) {
+  /** A pup is back at the lineup, so it can be launched again. That launch only counts if it was good for something, such as stardust. */
+  rejoin(kind: PupKind, counts = false) {
     this.queue.push(kind);
-    this.used--;
+    if (!counts) this.used--;
   }
 
-  /** A pup didn't land anywhere, so it sits down dizzy. */
+  /** A pup didn't land anywhere and came down from high up, so it sits down dizzy. */
   miss(kind: PupKind = { color: 0 }) {
     if (isThing(kind)) return;
     this.dizzy.push(kind);
@@ -455,7 +460,7 @@ export class Round {
     }
     if (!this.held && this.stage.t % TIMING.RETHINK === 0) {
       const stood = this.pups.map((p) => p.x + p.y);
-      this.settle();
+      this.settle(this.stage.sliding);
       changes.walked = this.pups.some((p, i) => Math.abs(p.x + p.y - stood[i]!) > 0.5);
     } else if (relink) {
       this.relink();
@@ -508,7 +513,7 @@ export class Round {
   /** How far this one can stretch a tentacle. */
   reachOf(id: number): number {
     const kind = id > 0 ? this.pup(id).kind : null;
-    const reach = !kind ? (isGoal(id) && this.level.goals[GOAL - id]!.part && !this.level.puzzle ? PART_REACH : REACH) : has(kind, "mega") ? MEGA_REACH : has(kind, "baby") ? BABY_REACH : has(kind, "long") ? LONG_REACH : REACH;
+    const reach = !kind ? (isGoal(id) && this.level.goals[GOAL - id]!.part && !this.level.puzzle ? PART_REACH : REACH) : has(kind, "baby") ? BABY_REACH : has(kind, "long") ? LONG_REACH : REACH;
     return this.hug ? reach * HUG_STRETCH : reach;
   }
 
@@ -523,7 +528,7 @@ export class Round {
   }
 
   /** Whether something is in the way of an arm. It takes an opening to reach through a wall. */
-  private apart(a: Vec, b: Vec): boolean {
+  apart(a: Vec, b: Vec): boolean {
     return this.stage.blocked(a, b) || this.stage.walled(a, b, ARM);
   }
 
@@ -533,6 +538,19 @@ export class Round {
 
   private walks(p: PupNode): boolean {
     return !p.placed && p.dangles === undefined && this.canDrag(p.id);
+  }
+
+  /** How far along its ledge or rope a pup can walk without getting past those who are only there to be rescued: from and to. */
+  room(p: PupNode): [number, number] {
+    const s = this.surfaceOf(p);
+    const along = hangs(s) ? "y" : "x";
+    const half = Math.max(0, (hangs(s) ? s.height ?? 100 : s.width ?? 100) / 2 - PUP.RADIUS);
+    let [lo, hi] = [s[along] - half, s[along] + half];
+    for (const c of this.level.goals.filter((_, i) => this.beds[i] === p.surface && !this.pup(GOAL - i))) {
+      if (c[along] >= p[along]) hi = Math.min(hi, Math.max(p[along], c[along] - SPACING));
+      else lo = Math.max(lo, Math.min(p[along], c[along] + SPACING));
+    }
+    return [lo, hi];
   }
 
   private crowd(p: PupNode): Vec[] {
@@ -578,8 +596,31 @@ export class Round {
     });
   }
 
+  /**
+   * Link and walk about until nothing changes. Pups stay where the player put them, unless a walk is all it takes to win.
+   * While something is `passing` nobody looks for that, or being in reach for a moment would solve a puzzle by itself.
+   */
+  private settle(passing = false) {
+    this.arrange();
+    const places = this.joined || passing ? null : this.lastWalk();
+    if (places) {
+      for (const [id, at] of places) Object.assign(this.pup(id), at, { placed: false });
+      this.relink();
+    }
+    this.sweep();
+    if (this.joined) this.status = "won";
+  }
+
+  /** Where to walk to win, if that is all it takes. It only looks again once something has changed. */
+  private lastWalk(): Map<number, Vec> | null {
+    const now = JSON.stringify([this.hug, this.stage.t * Number(Boolean(this.level.beams || this.level.comets)), this.surfaces.map(({ x, y, gone, open }) => [x, y, gone, open]), this.pups.map(({ id, surface, x, y, dangles, asleep }) => [id, surface, x, y, dangles, asleep])]);
+    if (now === this.looked) return null;
+    this.looked = now;
+    return finish(this);
+  }
+
   /** Link, walk over and stretch until nothing changes. */
-  private settle() {
+  private arrange() {
     this.relink();
     for (let i = 0; i < 12 && !this.joined; i++) {
       const before = this.links.length;
@@ -589,8 +630,6 @@ export class Round {
       this.relink();
       if (this.links.length === before && i > 0) break;
     }
-    this.sweep();
-    if (this.joined) this.status = "won";
   }
 
   /** Bring the closest two unlinked groups together, if walking can do it. */

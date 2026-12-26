@@ -5,17 +5,17 @@
   "par": 3,
   "sides": [65, 545],
   "goals": [
-    { "x": 343, "y": 858, "crew": "heavy" },
-    { "x": 299, "y": 673 },
-    { "x": 345, "y": 516 }
+    { "x": 439, "y": 858, "crew": "heavy" },
+    { "x": 367, "y": 717 },
+    { "x": 353, "y": 516 }
   ],
   "surfaces": [
     { "type": "platform", "x": 395, "y": 912, "width": 56, "height": 10 },
     { "type": "platform", "x": 315, "y": 743, "width": 56, "height": 10 },
     { "type": "platform", "x": 309, "y": 574, "width": 56, "height": 10 },
-    { "type": "platform", "x": 343, "y": 888, "width": 30, "height": 10 },
-    { "type": "platform", "x": 299, "y": 703, "width": 30, "height": 10 },
-    { "type": "platform", "x": 345, "y": 546, "width": 30, "height": 10 },
+    { "type": "platform", "x": 439, "y": 888, "width": 30, "height": 10 },
+    { "type": "platform", "x": 367, "y": 747, "width": 30, "height": 10 },
+    { "type": "platform", "x": 353, "y": 546, "width": 30, "height": 10 },
     { "type": "wall", "x": 496, "y": 604, "width": 91, "height": 16, "bouncy": true },
     { "type": "wall", "x": 347, "y": 641, "width": 16, "height": 95, "bouncy": true },
     { "type": "wall", "x": 478, "y": 464, "width": 16, "height": 80, "bouncy": true },
@@ -25,12 +25,14 @@
   "find": "rocket",
   "parcel": { "x": 502, "y": 659 },
   "ladder": [
-    { "x": 267, "y": 530 },
-    { "x": 267, "y": 588 },
-    { "x": 273, "y": 709 },
-    { "x": 273, "y": 757 },
-    { "x": 437, "y": 878 },
-    { "x": 437, "y": 1070 }
+    { "x": 273, "y": 530 },
+    { "x": 273, "y": 588 },
+    { "x": 279, "y": 709 },
+    { "x": 279, "y": 757 },
+    { "x": 359, "y": 878 },
+    { "x": 359, "y": 926 },
+    { "x": 432, "y": 1000 },
+    { "x": 432, "y": 1070 }
   ],
   "dust": [
     { "x": 354, "y": 940 },
@@ -45,7 +47,6 @@
     { "x": 519, "y": 729 },
     { "x": 254, "y": 767 },
     { "x": 479, "y": 777 },
-    { "x": 414, "y": 861 },
     { "x": 93, "y": 625 },
     { "x": 277, "y": 520 },
     { "x": 210, "y": 856 },

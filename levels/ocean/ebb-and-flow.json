@@ -1,0 +1,39 @@
+{
+  "name": "Ebb and Flow",
+  "hint": "What comes out goes back in.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [90, 510],
+  "specials": ["heavy", null],
+  "goals": [
+    { "x": 310, "y": 632 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 310, "y": 720, "width": 46, "height": 10, "slides": [{ "pad": 1, "x": -90, "y": 0 }] },
+    { "type": "wall", "x": 283, "y": 660, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 335, "y": 660, "width": 38, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 266, "y": 671, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 266, "y": 718.5, "width": 8, "height": 36, "bouncy": true },
+    { "type": "wall", "x": 308, "y": 736, "width": 92, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 350, "y": 674, "width": 8, "height": 20, "bouncy": true },
+    { "type": "wall", "x": 350, "y": 716, "width": 8, "height": 40, "bouncy": true },
+    { "type": "platform", "x": 140, "y": 831, "width": 56, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 196, "y": 898, "width": 48, "height": 10 },
+    { "type": "platform", "x": 310, "y": 662, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 380, "y": 690 },
+    { "x": 380, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 183, "y": 923 },
+    { "x": 151, "y": 900 },
+    { "x": 119, "y": 878 },
+    { "x": 135, "y": 677 },
+    { "x": 394, "y": 910 },
+    { "x": 424, "y": 878 },
+    { "x": 454, "y": 847 },
+    { "x": 183, "y": 524 }
+  ]
+}

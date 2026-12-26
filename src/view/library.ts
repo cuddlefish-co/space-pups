@@ -1,7 +1,9 @@
 import { WORLDS } from "../core/levels.ts";
-import { jobOf } from "../core/pupTypes.ts";
-import type { PartId } from "../core/parts.ts";
-import { type LevelFile, levelProblem, modernise } from "../core/levelFile.ts";
+import { pupsFor } from "../core/Round.ts";
+import { jobOf, typesAmong } from "../core/pupTypes.ts";
+import { type PartId, nowPart } from "../core/parts.ts";
+import { type LevelFile, inSpace, levelProblem, modernise, readLevel } from "../core/levelFile.ts";
+import { ITEMS } from "../core/shop.ts";
 import { bestStars, load, played, save } from "./storage.ts";
 import { devMode } from "./testing.ts";
 
@@ -29,7 +31,13 @@ export interface WorldEntries extends WorldInfo {
 
 type Draft = Omit<Entry, "draft">;
 /** One saved before the bottom of the screen changed is moved to match. Broken ones are left for the check to drop. */
-const fit = <T extends { file: LevelFile }>(saved: T): T => (levelProblem(saved.file) ? saved : { ...saved, file: modernise(saved.file) });
+const fit = <T extends { file: LevelFile }>(saved: T): T => {
+  const goals = saved.file?.goals?.map?.((goal) => (goal.part ? { ...goal, part: nowPart(goal.part) } : goal));
+  const file = goals ? { ...saved.file, goals } : saved.file;
+  // It may hide an item that has since been taken out of the game
+  if (file?.find && !ITEMS.some(({ id }) => id === file.find)) delete file.find;
+  return levelProblem(file) ? saved : { ...saved, file: modernise(file) };
+};
 const drafts = () => load<Draft[]>("drafts", []).map(fit);
 const ownWorlds = () => load<WorldInfo[]>("worlds", []);
 
@@ -51,28 +59,60 @@ export function worlds(): WorldEntries[] {
   return all;
 }
 
-/** How much of a world has to be won, as a share of its levels, before the next one opens. */
-const OPEN_AFTER = 2 / 3;
+/** How many of the stars in the worlds before it open a world, as a share of all there are. */
+const OPEN_AFTER = 1 / 2;
+/** How far the player has to be from one world opening to the next one opening, as a share of the way, before that next one shows at all. */
+const SHOW_AFTER = 1 / 3;
 
 /**
  * What still has to be won before a world opens: null if it is open. Worlds open in order,
  * and one with no levels yet is passed over. A world someone has already played stays open.
+ * Only the next one to open can be `shown`, once its stars are near enough. Those after it are a secret.
  */
-export function lockedBy(all: WorldEntries[], id: string): { world: WorldEntries; more: number } | null {
-  if (devMode()) return null;
+export const lockedBy = (all: WorldEntries[], id: string): Lock | null => (devMode() ? null : lockOf(all, id));
+
+type Lock = { more: number; shown: boolean };
+/** The same, whether or not dev mode opens everything. */
+function lockOf(all: WorldEntries[], id: string): Lock | null {
   const at = all.findIndex((w) => w.id === id);
-  const before = all.slice(0, at).reverse().find((w) => w.entries.length);
-  if (!before || all[at]!.entries.some(({ file }) => played(file.name))) return null;
-  const won = before.entries.filter(({ file }) => bestStars(file.name) > 0).length;
-  const more = Math.ceil(before.entries.length * OPEN_AFTER) - won;
-  return more > 0 ? { world: before, more } : null;
+  const before = all.slice(0, at).filter((w) => w.entries.length);
+  const last = before.at(-1);
+  if (!last || all[at]!.entries.some(({ file }) => played(file.name))) return null;
+  const opensAt = (worlds: WorldEntries[]) => Math.ceil(worlds.reduce((sum, w) => sum + w.entries.length * 3, 0) * OPEN_AFTER);
+  const stars = before.flatMap((w) => w.entries).reduce((sum, { file }) => sum + bestStars(file.name), 0);
+  const [from, to] = [opensAt(before.slice(0, -1)), opensAt(before)];
+  if (stars >= to && !lockOf(all, last.id)) return null;
+  return { more: Math.max(1, to - stars), shown: stars >= from + Math.ceil((to - from) * SHOW_AFTER) && !lockOf(all, last.id) };
 }
 
-/** The names of the worlds that can be played. */
-export const openWorlds = (): string[] => {
-  const all = worlds();
-  return all.filter((w) => w.entries.length && !lockedBy(all, w.id)).map(({ name }) => name);
-};
+/** Types of pup that the worlds before this one already have, so nobody needs to be introduced to them again. */
+export function typesBefore(all: WorldEntries[], id: string): Set<string> {
+  const before = all.slice(0, all.findIndex((w) => w.id === id));
+  return new Set(["regular", ...before.flatMap(({ entries, look }) => entries.flatMap(({ file }) => {
+    const level = readLevel(file, inSpace(look));
+    return typesAmong(pupsFor(level), level).map(({ type }) => type.id);
+  }))]);
+}
+
+/** Something to announce about a world: it shows for the first time, with this many stars still to win, or it opens. */
+export interface ZoneNews {
+  world: WorldInfo;
+  /** Which zone it is, counting from 1. */
+  number: number;
+  /** Null once it is open. */
+  more: number | null;
+}
+
+/** Remembers which worlds show and are open. Call what it returns later on for what is new since then. In dev mode too, where they all show anyway. */
+export function watchZones(): () => ZoneNews[] {
+  const now = () => {
+    const all = worlds().filter((w) => w.entries.length);
+    return all.map((world, i) => ({ world, number: i + 1, lock: lockOf(all, world.id) }));
+  };
+  const stage = (lock: Lock | null) => (!lock ? 2 : lock.shown ? 1 : 0);
+  const before = new Map(now().map(({ world, lock }) => [world.id, stage(lock)]));
+  return () => now().filter(({ world, lock }) => stage(lock) > (before.get(world.id) ?? 0)).map(({ world, number, lock }) => ({ world, number, more: lock?.more ?? null }));
+}
 
 export const entries = (): Entry[] => worlds().flatMap((w) => w.entries);
 
@@ -105,11 +145,14 @@ export const CRASH_WORLD = "desert";
 export const CREW_WORLD = "space";
 /** The world where the saucer sank, and its crew has to get back up. */
 export const DIVE_WORLD = "ocean";
+/** The world where the saucer sank into the ground while nobody was looking. */
+export const SINK_WORLD = "jungle";
 /** Stories that play the first time a world is opened, and where it is noted that they have been seen. */
 export const OPENINGS: Record<string, { scene: string; seen: string }> = {
   [CRASH_WORLD]: { scene: "StoryScene", seen: "story" },
   [CREW_WORLD]: { scene: "ShipScene", seen: "shipStory" },
   [DIVE_WORLD]: { scene: "DiveScene", seen: "diveStory" },
+  [SINK_WORLD]: { scene: "JungleScene", seen: "jungleStory" },
 };
 /** Everyone from the big ship: each lost pup in its world is one of them, found once their level is won. */
 export function shipCrew() {
@@ -117,7 +160,7 @@ export function shipCrew() {
   return { found: home.filter(({ is }) => is).length, all: home.length, /** How many with this job are back. */ back: (job: string) => home.filter((one) => one.is && one.job === job).length };
 }
 /** Pieces of the ship the player has brought back. */
-export const foundParts = () => new Set(load<PartId[]>("parts", []));
+export const foundParts = () => new Set(load<string[]>("parts", []).map(nowPart));
 /** Every piece there is to find, most of them more than once, found once their level is won. */
 export function shipParts() {
   const out = (worlds().find(({ id }) => id === CRASH_WORLD)?.entries ?? []).flatMap(({ file }) => file.goals.flatMap(({ part }) => (part ? [{ part, is: bestStars(file.name) > 0 }] : [])));

@@ -3,6 +3,9 @@ import { GIFTS, GIFT_AFTER, HINT_PRICE, OUTFITS, PERKS, type ItemId, type Outfit
 
 export const PREFIX = "space-pups:";
 
+/** Something that turns up in the shop once enough stars are won. */
+export type Unlock = { perk: (typeof PERKS)[number] } | { outfit: (typeof OUTFITS)[number] };
+
 /** Somewhere else that progress is written to as well. */
 let copy: ((key: string, value: string | null) => void) | null = null;
 export const alsoSave = (to: typeof copy) => { copy = to; };
@@ -32,7 +35,7 @@ export function save(key: string, value: unknown) {
 }
 
 /** Everything the player has won, bought, chosen for the pups or been shown. The sound setting and anything made in the level builder are not part of it. */
-const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "found", "outfits", "hints"];
+const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "jungleStory", "found", "outfits", "hints", "bestDust"];
 
 /** Back to how it was before the first launch. */
 export function resetProgress() {
@@ -66,6 +69,13 @@ export function recordStars(level: string, stars: number) {
 
 export function totalStars(): number {
   return LEVELS.reduce((sum, l) => sum + bestStars(l.name), 0);
+}
+
+/** The most stardust picked up in one go on a level, out of `all`. Three stars always meant all of it, also before this was kept. */
+export const bestDust = (level: string, all: number): number => (bestStars(level) === 3 ? all : Math.min(all, load<Record<string, number>>("bestDust", {})[level] ?? 0));
+export function recordDust(level: string, specks: number) {
+  const best = load<Record<string, number>>("bestDust", {});
+  if (specks > (best[level] ?? 0)) save("bestDust", { ...best, [level]: specks });
 }
 
 export const dust = () => load("dust", 0);
@@ -139,9 +149,10 @@ export function buyHint(level: string): boolean {
 export const met = (type: string) => load<string[]>("met", []).includes(type);
 export const meet = (types: string[]) => save("met", [...new Set([...load<string[]>("met", []), ...types])]);
 
-/** Names of what became available between two star totals. */
-export function newlyUnlocked(before: number, after: number): string[] {
-  return [...PERKS, ...OUTFITS].filter(({ stars }) => stars > before && stars <= after).map(({ name }) => name);
+/** What became available between two star totals. */
+export function newlyUnlocked(before: number, after: number): Unlock[] {
+  const fresh = ({ stars }: { stars: number }) => stars > before && stars <= after;
+  return [...PERKS.filter(fresh).map((perk) => ({ perk })), ...OUTFITS.filter(fresh).map((outfit) => ({ outfit }))];
 }
 
 /** Count running out of helmets on a level, or start again at none. */

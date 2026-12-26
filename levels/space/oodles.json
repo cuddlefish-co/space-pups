@@ -6,29 +6,31 @@
   "sides": [65, 545],
   "specials": ["baby"],
   "goals": [
-    { "x": 275, "y": 892, "crew": "noodle" },
-    { "x": 315, "y": 690 },
-    { "x": 418, "y": 582, "crew": "noodle" }
+    { "x": 387, "y": 888, "crew": "noodle" },
+    { "x": 299, "y": 698 },
+    { "x": 466, "y": 590, "crew": "noodle" }
   ],
   "surfaces": [
     { "type": "platform", "x": 335, "y": 922, "width": 56, "height": 10 },
     { "type": "platform", "x": 327, "y": 764, "width": 56, "height": 10 },
     { "type": "platform", "x": 434, "y": 652, "width": 56, "height": 10 },
-    { "type": "platform", "x": 275, "y": 922, "width": 30, "height": 10 },
-    { "type": "platform", "x": 315, "y": 720, "width": 30, "height": 10 },
-    { "type": "platform", "x": 418, "y": 612, "width": 30, "height": 10 },
+    { "type": "platform", "x": 387, "y": 918, "width": 30, "height": 10 },
+    { "type": "platform", "x": 299, "y": 728, "width": 30, "height": 10 },
+    { "type": "platform", "x": 466, "y": 620, "width": 30, "height": 10 },
     { "type": "wall", "x": 119, "y": 591, "width": 16, "height": 84, "bouncy": true },
     { "type": "wall", "x": 106, "y": 676, "width": 119, "height": 16, "bouncy": true },
     { "type": "wall", "x": 513, "y": 547, "width": 16, "height": 90, "bouncy": true },
     { "type": "wall", "x": 185, "y": 769, "width": 95, "height": 16, "bouncy": true }
   ],
   "ladder": [
-    { "x": 392, "y": 608 },
-    { "x": 392, "y": 666 },
-    { "x": 369, "y": 730 },
-    { "x": 369, "y": 778 },
-    { "x": 377, "y": 888 },
-    { "x": 377, "y": 1070 }
+    { "x": 398, "y": 608 },
+    { "x": 398, "y": 666 },
+    { "x": 363, "y": 730 },
+    { "x": 363, "y": 778 },
+    { "x": 299, "y": 888 },
+    { "x": 299, "y": 936 },
+    { "x": 372, "y": 1000 },
+    { "x": 372, "y": 1070 }
   ],
   "dust": [
     { "x": 215, "y": 981 },

@@ -1,0 +1,47 @@
+{
+  "name": "Taking Turns",
+  "hint": "One lid, two rooms. Which one has to be filled first?",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [0, 1, 0, 1, 1],
+  "goals": [
+    { "x": 240, "y": 680, "part": "battery" }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 331, "y": 660, "width": 134, "height": 10, "bouncy": true },
+    { "type": "platform", "x": 300, "y": 720, "width": 50, "height": 10 },
+    { "type": "platform", "x": 362, "y": 720, "width": 50, "height": 10 },
+    { "type": "wall", "x": 268, "y": 672, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 268, "y": 712.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 331, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 331, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 715, "width": 8, "height": 38, "bouncy": true },
+    { "type": "wall", "x": 300, "y": 740, "width": 62, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": 62, "y": 0 }] },
+    { "type": "wall", "x": 362, "y": 740, "width": 62, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": 62, "y": 0 }] },
+    { "type": "platform", "x": 140, "y": 801, "width": 60, "height": 12, "pad": { "id": 1, "by": "blue" } },
+    { "type": "platform", "x": 190, "y": 881, "width": 60, "height": 12, "pad": { "id": 2, "by": "red" } },
+    { "type": "platform", "x": 240, "y": 710, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 424, "y": 690 },
+    { "x": 424, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 174, "y": 922 },
+    { "x": 140, "y": 898 },
+    { "x": 182, "y": 729 },
+    { "x": 318, "y": 901 },
+    { "x": 326, "y": 852 },
+    { "x": 334, "y": 807 },
+    { "x": 113, "y": 850 },
+    { "x": 139, "y": 822 },
+    { "x": 129, "y": 688 },
+    { "x": 191, "y": 811 },
+    { "x": 228, "y": 783 },
+    { "x": 264, "y": 758 }
+  ]
+}

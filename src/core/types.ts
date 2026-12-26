@@ -116,13 +116,12 @@ export interface Magnet extends Vec {
  * split:  becomes two pups when it lands
  * rocket: flies in a straight line at first
  * baby:   flies much farther and hardly slows down when it bounces, but has short arms
- * mega:   links from twice as far (item only)
  * glide:  floats down and can be steered (item only)
  * noodle: drops down and gets up twice as far as others (puzzles only)
  * goo:    not a pup at all: a blob that sticks where it hits, for pups to use (puzzles only)
  * line:   not a pup either: a rope with a hook, that hangs down from the nearest end of the ledge it lands on (puzzles only)
  */
-export type Special = "long" | "heavy" | "sticky" | "split" | "rocket" | "baby" | "mega" | "glide" | "goo" | "noodle" | "line";
+export type Special = "long" | "heavy" | "sticky" | "split" | "rocket" | "baby" | "glide" | "goo" | "noodle" | "line";
 
 export interface PupKind {
   /** Index into the tentacle colours. */

@@ -1,6 +1,6 @@
 import type { PupKind, Surface, Vec } from "./types.ts";
 import type { Stage } from "./Stage.ts";
-import { FLIGHT, LAUNCH, PUP, WORLD, hangs, has, sidesOf } from "./rules.ts";
+import { FLIGHT, LAUNCH, PUP, STEADY, WORLD, hangs, has, sidesOf } from "./rules.ts";
 
 /**
  * Pup flight on a fixed 60 Hz tick. The game, the aim preview and the level
@@ -13,6 +13,8 @@ export interface Flight {
   vx: number;
   vy: number;
   ticks: number;
+  /** The highest it has been, as a `y`. */
+  top: number;
   /** Index of the icy surface the pup is sliding on, if any. */
   sliding: number | null;
   kind: PupKind;
@@ -31,8 +33,8 @@ export interface Flight {
 
 export type FlightEvent =
   | { type: "land"; surface: number }
-  /** Didn't land anywhere, so it ends up dizzy on the ground; whirled by a black hole if set. */
-  | { type: "miss"; whirled?: boolean }
+  /** Didn't land anywhere, so it ends up on the ground: dizzy, or on its feet if it never got high (`soft`). Whirled by a black hole if set. */
+  | { type: "miss"; whirled?: boolean; soft?: boolean }
   | { type: "bounce"; surface: number }
   /** Sprang off the cushions at the side of the screen. */
   | { type: "edge" }
@@ -60,20 +62,57 @@ export function pointAt(launcher: Vec, pointer: Vec): number | null {
 /**
  * Pulling the slingshot, from wherever the press began. The pup goes exactly the opposite way: pull
  * straight down and it flies straight up. `angle` is the aim to keep until there is a real pull.
- * `room` is how far the pointer can still go down before it leaves the screen. Full power always fits in that.
+ * `travel` is how far to pull for full power, and `room` how far the pointer can go from there before it leaves
+ * the screen. Full power always fits in that.
  */
-export function pullBack(angle: number, moved: Vec, room: number = LAUNCH.PULL): { angle: number; pull: number } {
+export function pullBack(angle: number, moved: Vec, travel: number = LAUNCH.PULL, room?: Room): { angle: number; pull: number } {
   const { MIN_PULL, MIN_ROOM, PULL, MIN_ANGLE, MAX_ANGLE } = LAUNCH;
   const pulled = Math.hypot(moved.x, moved.y);
   const away = upwards(Math.atan2(-moved.y, -moved.x));
   // Pushing up towards the target is not a pull. A little past level still counts as level.
   if (!pulled || away < MIN_ANGLE - 0.3 || away > MAX_ANGLE + 0.3) return { angle, pull: 0 };
   if (pulled < MIN_PULL) return { angle, pull: pulled };
-  const full = Math.max(MIN_ROOM, Math.min(PULL, room));
+  const fits = room ? Math.min(room.down / Math.max(1e-6, moved.y / pulled), (moved.x < 0 ? room.left : room.right) / Math.max(1e-6, Math.abs(moved.x) / pulled)) : Infinity;
+  const full = Math.max(MIN_ROOM, Math.min(travel, fits));
   return {
     angle: clampAngle(away),
     pull: Math.min(PULL, MIN_PULL + ((pulled - MIN_PULL) * (PULL - MIN_PULL)) / (full - MIN_PULL)),
   };
+}
+
+/** How far a pointer can go each way. */
+export interface Room {
+  left: number;
+  right: number;
+  down: number;
+}
+
+/**
+ * Follows a pointer without its shaking: a hand that is nearly still is averaged out, and one that moves fast is
+ * followed closely (a "one euro filter"). It always ends up exactly where the pointer stays.
+ */
+export class Steady {
+  at: Vec;
+  private last: Vec;
+  private speed: Vec = { x: 0, y: 0 };
+
+  constructor(at: Vec) {
+    this.at = this.last = at;
+  }
+
+  /** The pointer is at `to`, `ms` after the last time. `scale` is how many pixels of the screen one of its steps is. */
+  follow(to: Vec, ms: number, scale = 1): Vec {
+    if (ms <= 0) return this.at;
+    const s = ms / 1000;
+    const share = (hz: number) => 1 - Math.exp(-2 * Math.PI * hz * s);
+    const { last, speed, at } = this;
+    const k = share(STEADY.NOTICE);
+    this.speed = { x: speed.x + ((to.x - last.x) / s - speed.x) * k, y: speed.y + ((to.y - last.y) / s - speed.y) * k };
+    this.last = to;
+    const near = share(STEADY.CALM + STEADY.QUICK * scale * Math.hypot(this.speed.x, this.speed.y));
+    this.at = { x: at.x + (to.x - at.x) * near, y: at.y + (to.y - at.y) * near };
+    return this.at;
+  }
 }
 
 /** How fast a pull sends a pup off. It grows slowly at first and faster and faster towards full power. */
@@ -97,6 +136,7 @@ export function startFlight(launcher: Vec, { angle, speed }: Shot, kind: PupKind
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
     ticks: 0,
+    top: launcher.y,
     sliding: null,
     kind,
     leaving: null,
@@ -119,6 +159,13 @@ function springs(f: Flight, wall: NonNullable<Flight["wall"]>, speed: number): b
 }
 
 export function stepFlight(f: Flight, stage: Stage): FlightEvent {
+  const event = step(f, stage);
+  f.top = Math.min(f.top, f.y);
+  if (event?.type === "miss" && !event.whirled) event.soft = WORLD.GROUND_Y - f.top <= FLIGHT.SOFT_FALL;
+  return event;
+}
+
+function step(f: Flight, stage: Stage): FlightEvent {
   const { surfaces, level } = stage;
   const { gravity, holes = [], wormholes = [], magnets = [] } = level;
   const heavy = has(f.kind, "heavy");
@@ -176,7 +223,7 @@ export function stepFlight(f: Flight, stage: Stage): FlightEvent {
       break;
     }
     for (let s = 0; s < surfaces.length; s++) {
-      const hit = collide(f, surfaces[s]!);
+      const hit = collide(f, surfaces[s]!, surfaces);
       if (hit === "bounce") event = { type: "bounce", surface: s };
       if (hit !== "land") continue;
       if (!surfaces[s]!.ice || hangs(surfaces[s]!) || has(f.kind, "sticky") || has(f.kind, "goo")) return { type: "land", surface: s };
@@ -225,10 +272,34 @@ function attract(f: Flight, to: Vec, pull: number) {
   f.vy += (dy / d) * a;
 }
 
-function collide(f: Flight, s: Surface): "land" | "bounce" | null {
+/**
+ * How far the flat face of a wall goes on, up and down (`down`) or left and right, from its middle. Walls in line with openings
+ * too narrow for a pup between them are one flat face to it, or it would hit their corners and fly off anywhere.
+ */
+function face(s: Surface, down: boolean, walls: Surface[]): [number, number] {
+  const mid = (w: Surface) => (down ? w.y : w.x);
+  const half = (w: Surface) => (down ? (w.height ?? 20) : (w.width ?? 100)) / 2;
+  const across = (w: Surface) => (down ? w.x : w.y);
+  const thick = (w: Surface) => (down ? (w.width ?? 100) : (w.height ?? 20));
+  let [from, to] = [mid(s) - half(s), mid(s) + half(s)];
+  // One that is joined on can lead to the next
+  for (let more = true; more; ) {
+    more = false;
+    for (const w of walls) {
+      if (w.type !== "wall" || w.gone || w.open || Math.abs(across(w) - across(s)) > 0.5 || Math.abs(thick(w) - thick(s)) > 0.5) continue;
+      const [a, b] = [mid(w) - half(w), mid(w) + half(w)];
+      if (a - to >= PUP.RADIUS * 2 || from - b >= PUP.RADIUS * 2 || (a >= from && b <= to)) continue;
+      [from, to, more] = [Math.min(from, a), Math.max(to, b), true];
+    }
+  }
+  return [from, to];
+}
+
+function collide(f: Flight, s: Surface, surfaces: Surface[]): "land" | "bounce" | null {
   if (s.gone || s.open) return null;
   const r = PUP.RADIUS;
-  const clings = (has(f.kind, "sticky") || has(f.kind, "goo")) && !s.bouncy && !s.taken && !s.full;
+  const grips = has(f.kind, "sticky") || has(f.kind, "goo");
+  const clings = grips && !s.bouncy && !s.taken && !s.full;
   if (s.type === "asteroid") {
     return Math.hypot(f.x - s.x, f.y - s.y) < (s.radius ?? 40) + r ? "land" : null;
   }
@@ -251,8 +322,16 @@ function collide(f: Flight, s: Surface): "land" | "bounce" | null {
     f.vy = -Math.max(FLIGHT.BOUNCY_MIN, Math.min(FLIGHT.BOUNCY_MAX, f.vy * FLIGHT.BOUNCY_BOOST));
     return "bounce";
   }
-  const cx = Math.max(s.x - hw, Math.min(s.x + hw, f.x));
-  const cy = Math.max(s.y - hh, Math.min(s.y + hh, f.y));
+  const [offX, offY] = [Math.abs(f.x - s.x) - hw, Math.abs(f.y - s.y) - hh];
+  if (Math.max(offX, offY) >= r * 3) return null;
+  let [left, right, top, bottom] = [s.x - hw, s.x + hw, s.y - hh, s.y + hh];
+  // Past an end of it, the next one in line may carry on. Not for those who can hold on there
+  if (!grips && s.type === "wall") {
+    if (offY > 0 && offX < r) [top, bottom] = face(s, true, surfaces);
+    if (offX > 0 && offY < r) [left, right] = face(s, false, surfaces);
+  }
+  const cx = Math.max(left, Math.min(right, f.x));
+  const cy = Math.max(top, Math.min(bottom, f.y));
   const d = Math.hypot(f.x - cx, f.y - cy);
   if (d >= r) return null;
 

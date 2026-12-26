@@ -74,6 +74,25 @@ export function rays(g: G, t: number, alpha: number, y = 0) {
     }
 }
 
+/** The same light on a page that scrolls, from the surface at `y` down to where the last of it is gone, `deep` further down. */
+export function sunbeams(g: G, t: number, alpha: number, y: number, deep: number) {
+  const STEP = 24;
+  // Slices stay with the water, or they would shimmer when the page moves
+  for (let top = y + Math.max(0, Math.floor(-y / STEP)) * STEP; top < Math.min(H, y + deep); top += STEP) {
+    const light = 1 - ease((top + STEP / 2 - y) / deep);
+    for (const [x, w, lean] of [[40, 60, 120], [180, 34, 100], [300, 80, 150], [470, 46, 110]] as const)
+      for (let i = 0; i < 4; i++) {
+        const far = H + 140 + i * 40, s = sin(t * 0.7 + x) * 14;
+        const edges = (at: number): [number, number] => {
+          const u = (at - y) / (far - y);
+          return [x + s * (1 - u) + (lean * 2.4 - i * 22) * u, x + w + s * (1 - u) + (lean * 2.4 + i * 22) * u];
+        };
+        const [[a, b], [c, d]] = [edges(top), edges(top + STEP)];
+        poly(g, 0xd6fbff, [[a, top], [b, top], [d, top + STEP], [c, top + STEP]], alpha * light);
+      }
+  }
+}
+
 export function bubble(g: G, x: number, y: number, r: number, alpha = 0.7) {
   g.fillStyle(0xc8f4ff, 0.12 * alpha).fillCircle(x, y, r).lineStyle(1.3, 0xc8f4ff, alpha).strokeCircle(x, y, r).fillStyle(0xffffff, alpha).fillCircle(x - r * 0.35, y - r * 0.35, r * 0.22);
 }
