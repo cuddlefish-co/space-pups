@@ -148,9 +148,10 @@ export function drawVentana(scene: Phaser.Scene, g: G, y: number, { color, much,
   palm(g, hx + 166, hy + 6, 118, 20, light, 3);
   if (!bay) palm(g, hx + 200, hy + 2, 88, 16, light, 4);
   for (const [i, tall] of [30, 38, 26].entries()) potted(g, hx - 128 + i * 24, hy + 9, tall, light);
-  // Its sign, and its flag on the beach
-  g.fillStyle(light(0x24504c)).fillRoundedRect(hx + SIGN.x - 62, hy + SIGN.y - 17, 124, 36, 7).fillStyle(TEAL).fillRoundedRect(hx + SIGN.x - 60, hy + SIGN.y - 16, 120, 32, 6);
-  sail(g, hx + SIGN.x - 44, hy + SIGN.y, 0.58);
+  // Its sign, and its flag on the beach. In Baja the sign has only the sail on it, and no name
+  const half = bay ? 62 : 22;
+  g.fillStyle(light(0x24504c)).fillRoundedRect(hx + SIGN.x - half, hy + SIGN.y - 17, half * 2, 36, 7).fillStyle(TEAL).fillRoundedRect(hx + SIGN.x - half + 2, hy + SIGN.y - 16, half * 2 - 4, 32, 6);
+  sail(g, hx + SIGN.x + (bay ? -44 : 0), hy + SIGN.y, 0.58);
   // Red chairs in the sun
   for (const dx of [-60, -22, 98]) {
     const [cx, cy] = [hx + dx, hy + 24];
@@ -164,9 +165,9 @@ export function drawVentana(scene: Phaser.Scene, g: G, y: number, { color, much,
     g.fillStyle(light(0x2b2450)).fillRoundedRect(-5.5, -23, 11, 38, 5.5).fillStyle(KITES[i]![0]).fillRoundedRect(-4.2, -21.5, 8.4, 35, 4.2).fillStyle(KITES[i]![1]).fillRect(-4.2, -7, 8.4, 6);
     g.restore();
   }
-  kite(g, hx + 42, hy + 32, 0.62, 0.1, KITES[4]!);
-  if (!bay) kite(g, 500, y - 30, 0.8, -0.12, KITES[1]!);
-  return label(scene, hx + SIGN.x + 13, 0, "BAJA JOE'S", 14, "#ffffff", false).setDepth(-8.5).setData("y", hy + SIGN.y);
+  // In Baja it lies up the beach, away from the water
+  kite(g, hx + 42, hy + (bay ? 32 : 12), 0.62, 0.1, KITES[4]!);
+  return label(scene, hx + SIGN.x + 13, 0, bay ? "BAJA JOE'S" : "", 14, "#ffffff", false).setDepth(-8.5).setData("y", hy + SIGN.y);
 }
 
 export interface Rider {
@@ -180,6 +181,43 @@ export interface Rider {
   secs: number;
   late: number;
   baby?: boolean;
+}
+
+/** A place on a kite drawn by `kite`, from where it is in the kite's own drawing. */
+function onKite(x: number, y: number, size: number, turn: number, [a, b]: P): P {
+  return [x + (a * cos(turn) - b * sin(turn)) * size, y + (a * sin(turn) + b * cos(turn)) * size];
+}
+
+/**
+ * The four lines from the bar up to a kite. The two from the middle of the bar fly the front of the kite, and each splits in two
+ * just under it, to two places on its leading edge. The two from the ends of the bar go to its wingtips, to steer it.
+ */
+function lines(g: G, bar: P, size: number, kx: number, ky: number, kiteSize: number, turn: number) {
+  const along = (u: number): P => [bar[0] + u * 9 * size, bar[1] + u * 2 * size];
+  const on = (p: P) => onKite(kx, ky, kiteSize, turn, p);
+  /** A point on the inside of the arc of the kite, from one tip (0) to the other (1). */
+  const inside = (u: number): P => { const a = PI + u * PI, r = 18.5 + 11 * (1 - sin(u * PI)); return [cos(a) * r * 1.12, sin(a) * r + 20]; };
+  for (const side of [-1, 1]) {
+    line(g, 0.9, 0xffffff, [along(side * 0.85), on([side * 35, 19])], 0.6);
+    const ends = (side < 0 ? [0.3, 0.42] : [0.58, 0.7]).map((u) => on(inside(u)));
+    const mid: P = [(ends[0]![0] + ends[1]![0]) / 2, (ends[0]![1] + ends[1]![1]) / 2];
+    const from = along(side * 0.12);
+    const split: P = [lerp(from[0], mid[0], 0.86), lerp(from[1], mid[1], 0.86)];
+    line(g, 0.9, 0xffffff, [from, split], 0.6);
+    for (const end of ends) line(g, 0.7, 0xffffff, [split, end], 0.6);
+  }
+}
+
+/** A harness round the waist of a rider, and the loop from the middle of its bar hooked on to the front of it. */
+function harness(g: G, pose: Pose, bar: P, way: number) {
+  const { x, y, k } = headOf(pose);
+  const turn = (pose.lean ?? 0) * 0.5;
+  const at = (a: number, b: number): P => [x + (a * cos(turn) - b * sin(turn)) * k, y + (a * sin(turn) + b * cos(turn)) * k];
+  const hook = at(way * 9, 13);
+  line(g, 1.4 * k, 0x2b2450, [[bar[0], bar[1]], hook], 0.9);
+  poly(g, 0x2b2450, [at(-12, 9.5), at(12, 9.5), at(11.5, 16.5), at(-11.5, 16.5)]);
+  poly(g, 0xffa42e, [at(-11.5, 11.8), at(11.5, 11.8), at(11.2, 13.6), at(-11.2, 13.6)]);
+  g.fillStyle(0xd9dbe8).fillCircle(hook[0], hook[1], 2.2 * k).fillStyle(0x2b2450).fillCircle(hook[0], hook[1], 1 * k);
 }
 
 /** On a board behind a kite, from one side to the other and back, sometimes off the water. */
@@ -197,16 +235,17 @@ function rides(g: G, t: number, sea: number, { y, from, to, size, high, secs, la
     g.fillStyle(0xffffff, 0.75).fillEllipse(x - way * 6 * size, feet + 5 * size, 50 * size, 6 * size);
     for (let n = 0; n < 6; n++) { const f = (t * 1.7 + n / 6) % 1; g.fillStyle(0xffffff, 0.8 * (1 - f)).fillCircle(x - way * (16 + f * 34) * size, feet + 2 * size - sin(f * PI) * 15 * size, (3.4 - f * 2) * size); }
   }
-  for (const s of [-1, 1]) line(g, 1, 0xffffff, [[bar[0] + s * 6 * size, bar[1]], [kx + s * 26 * size * 0.8, ky + 14 * size]], 0.55);
+  lines(g, bar, size, kx, ky, 0.92 * size, way * 0.34);
   g.save().translateCanvas(x, feet + 1.5 * size).rotateCanvas(-way * 0.12 - (up ? way * 0.2 : 0)).scaleCanvas(size, size);
   g.fillStyle(0x2b2450).fillRoundedRect(-27, -3, 54, 7, 3.5).fillStyle(KITES[i % 8]![0]).fillRoundedRect(-25, -2.4, 50, 4.4, 2.2);
   g.restore();
   pup(g, { ...pose, hold: bar });
+  harness(g, pose, bar, way);
   line(g, 4.2 * size, 0x2b2450, [[bar[0] - 9 * size, bar[1] - 2 * size], [bar[0] + 9 * size, bar[1] + 2 * size]]);
   kite(g, kx, ky, 0.92 * size, way * 0.34, KITES[i % 8]!);
 }
 
-/** What moves there: kites far and near, flags, the hot water that comes up in the sand, and rays that jump. */
+/** What moves there: kites far and near, flags, the hot water that comes up in the sand round the bay, and rays that jump. */
 export function ventanaLives(g: G, t: number, y: number, riders: readonly Rider[], bay: boolean) {
   const back = y - 74, hx = bay ? 168 : 172, hy = back + 26;
   // A string of small flags over the bar
@@ -219,13 +258,15 @@ export function ventanaLives(g: G, t: number, y: number, riders: readonly Rider[
   poly(g, TEAL, [...Array.from({ length: 8 }, (_, i): P => [fx + 1, fy - 74 + i * 8.4]), ...Array.from({ length: 8 }, (_, i): P => { const u = 1 - i / 7; return [fx + 8 + sin(u * PI * 0.86 + 0.42) * 17 + wind(u + 0.3), fy - 74 + u * 58]; })]);
   g.fillStyle(ORANGE).fillCircle(fx + 13 + wind(0.6), fy - 52, 4.4);
   line(g, 2, 0xffffff, Array.from({ length: 6 }, (_, i): P => [fx + 6 + i * 2.8 + wind(0.8), fy - 40 + sin(i * 1.3) * 1.6]));
-  // Two of them have dug a hole to sit in where the water is hot
-  const [px, py] = bay ? [306, y - 14] : [430, y - 26];
-  blob(g, 0xb98a5c, [[px - 38, py], [px - 20, py - 9], [px + 20, py - 9], [px + 38, py], [px + 20, py + 9], [px - 20, py + 9]]);
-  for (const s of [-1, 1]) pup(g, { x: px + s * 15, feet: py + 13, size: 0.72, tone: s + 1, facing: -s * 0.5, eyes: "open", t });
-  poly(g, 0x8fdcd8, [[px - 33, py + 1], [px + 33, py + 1], [px + 20, py + 8], [px - 20, py + 8]]);
-  poly(g, 0xd9b27e, [[px - 39, py + 5], [px - 24, py + 7], [px + 24, py + 7], [px + 39, py + 5], [px + 24, py + 17], [px - 24, py + 17]]);
-  for (let i = 0; i < 5; i++) { const u = (t * 0.22 + i / 5) % 1; g.fillStyle(0xffffff, 0.26 * sin(u * PI)).fillCircle(px - 22 + i * 11 + sin(t + i) * 4, py - 6 - u * 42, 4 + u * 8); }
+  // Two of them have dug a hole to sit in where the water is hot, round the bay
+  const [px, py] = [306, y - 14];
+  if (bay) blob(g, 0xb98a5c, [[px - 38, py], [px - 20, py - 9], [px + 20, py - 9], [px + 38, py], [px + 20, py + 9], [px - 20, py + 9]]);
+  if (bay) {
+    for (const s of [-1, 1]) pup(g, { x: px + s * 15, feet: py + 13, size: 0.72, tone: s + 1, facing: -s * 0.5, eyes: "open", t });
+    poly(g, 0x8fdcd8, [[px - 33, py + 1], [px + 33, py + 1], [px + 20, py + 8], [px - 20, py + 8]]);
+    poly(g, 0xd9b27e, [[px - 39, py + 5], [px - 24, py + 7], [px + 24, py + 7], [px + 39, py + 5], [px + 24, py + 17], [px - 24, py + 17]]);
+    for (let i = 0; i < 5; i++) { const u = (t * 0.22 + i / 5) % 1; g.fillStyle(0xffffff, 0.26 * sin(u * PI)).fillCircle(px - 22 + i * 11 + sin(t + i) * 4, py - 6 - u * 42, 4 + u * 8); }
+  }
   // A ray clears the water every so often
   const leap = ((t + 3) % 9) / 1.5;
   if (leap < 1) {

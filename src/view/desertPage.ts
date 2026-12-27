@@ -16,6 +16,8 @@ const DARK = 0x1d1030, LIGHT = 0xffd9a0;
 const LAND = 46;
 /** The list of the pieces and the button under it are above here. */
 const START = 800;
+/** Where two of the crew comb the desert: the first thing on the way down from the wreck. */
+const COMBERS = START + 100;
 /** How far below the last card the sand meets the water. */
 const SHORE = 330;
 
@@ -46,17 +48,125 @@ function mesa(g: G, x: number, y: number, wide: number, tall: number, color: num
   });
 }
 
-/** Tacos all night, with one of the crew behind the counter. */
+/** A crested caracara, the eagle of Mexico, seen from below with its wings spread. `flap` goes from -1 to 1 as they beat. Faces right, and left when `way` is -1. */
+function caracara(g: G, x: number, y: number, size: number, flap: number, way: number) {
+  g.save().translateCanvas(x, y).scaleCanvas(size * way, size);
+  const [brown, cream, dark] = [0x3a2a24, 0xf2ead8, 0x1c1418];
+  const reach = 0.8 + 0.2 * flap;
+  for (const side of [-1, 1]) {
+    const at = (a: number, b: number): P => [a, b * side * reach];
+    poly(g, brown, [at(6, 2), at(7, 14), at(4, 26), at(-2, 31), at(-7, 29), at(-9, 20), at(-8, 2)]);
+    // Pale patches near the tips, and the long feathers at the end spread like fingers
+    poly(g, cream, [at(5, 17), at(4, 24), at(-3, 26), at(-4, 19)]);
+    for (const k of [0, 1, 2]) line(g, 1.6, dark, [at(-2 - k * 2.4, 29 - k * 1.5), at(-3 - k * 2.6, 34 - k * 2)]);
+  }
+  poly(g, cream, [[-8, -3], [-20, -5], [-20, 5], [-8, 3]]);
+  g.fillStyle(dark).fillRect(-20, -5, 3, 10);
+  g.fillStyle(brown).fillEllipse(-1, 0, 20, 9);
+  g.fillStyle(cream).fillEllipse(8, 0, 8, 7).fillCircle(11, 0, 4);
+  g.fillStyle(dark).fillCircle(11.5, 0, 2.2);
+  g.fillStyle(0xff7a3a).fillCircle(13.4, 0, 1.4);
+  poly(g, 0xc9d4e0, [[14.6, -1.4], [18, 0], [14.6, 1.4]]);
+  g.restore();
+}
+
+/** A crested caracara sitting up straight, with its feet at `y`. */
+function perched(g: G, x: number, y: number, size: number, way: number) {
+  g.save().translateCanvas(x, y).scaleCanvas(size * way, size);
+  const [brown, cream, dark] = [0x3a2a24, 0xf2ead8, 0x1c1418];
+  line(g, 1.6, 0xffc531, [[-2, 0], [-2, -5]]);
+  line(g, 1.6, 0xffc531, [[2, 0], [2, -5]]);
+  poly(g, cream, [[-5, -7], [-8, 1], [-4, 2], [-1, -5]]);
+  poly(g, dark, [[-8, 1], [-8.4, 3], [-4.2, 4], [-4, 2]]);
+  g.fillStyle(brown).fillEllipse(-1, -13, 12, 18);
+  g.fillStyle(cream).fillEllipse(1, -19, 9, 9);
+  for (const k of [0, 1, 2]) line(g, 0.8, brown, [[-2.5, -21 + k * 2.4], [4, -20 + k * 2.4]], 0.7);
+  g.fillStyle(cream).fillCircle(2, -25, 4);
+  g.fillStyle(dark).slice(1.5, -25.5, 4.3, PI, 0).fillPath();
+  g.fillStyle(0xff7a3a).fillCircle(4, -24.5, 1.7);
+  poly(g, 0xc9d4e0, [[5, -25.8], [8.6, -23.8], [5, -22.6]]);
+  g.restore();
+}
+
+/** Cinderblocks between two corners, laid in rows that are each half a block along from the one under them. The rows count from `top`, so a piece drawn again lines up. */
+function cinderblocks(g: G, left: number, top: number, right: number, bottom: number, from = left, to = right, below = top) {
+  const [wide, tall] = [24, 12];
+  [from, to] = [Math.max(from, left), Math.min(to, right)];
+  g.fillStyle(0x5d5a66).fillRect(from, below, to - from, bottom - below);
+  for (let row = 0, y = top; y < bottom; row++, y += tall) {
+    if (y + tall <= below) continue;
+    for (let x = left - (row % 2 ? wide / 2 : 0); x < right; x += wide) {
+      const [a, b] = [Math.max(x + 1, from), Math.min(x + wide - 1, to)];
+      if (b <= a) continue;
+      const [high, low] = [Math.max(y + 1, below), Math.min(y + tall - 1, bottom)];
+      if (low > high) g.fillStyle(mix(0x9a96a2, 0x7f7b8a, rand(row * 13 + x * 0.7))).fillRect(a, high, b - a, low - high);
+    }
+  }
+}
+
+/** Oilcloth over something, bright and covered in flowers. */
+function oilcloth(g: G, x: number, y: number, wide: number, tall: number, base = 0x2fb6c4) {
+  g.fillStyle(base).fillRect(x, y, wide, tall);
+  for (let row = 0; row * 9 < tall + 4; row++) {
+    for (let col = 0; col * 12 < wide + 6; col++) {
+      const [fx, fy] = [x + col * 12 + (row % 2) * 6 + 3, y + row * 9 + 3];
+      if (fx > x + wide - 1 || fy > y + tall - 1) continue;
+      const petals = [0xff5a7a, 0xffe27a, 0xff8a3a, 0xffffff][(row * 3 + col) % 4]!;
+      g.fillStyle(0x3f9a4a).fillEllipse(fx + 2.4, fy + 1.6, 4, 2);
+      g.fillStyle(petals).fillCircle(fx, fy, 1.9).fillStyle(0xe2445c).fillCircle(fx, fy, 0.8);
+    }
+  }
+}
+
+/** A white plastic chair, seen from the side, with its feet at `y`. `way` is the way it faces. */
+function chair(g: G, x: number, y: number, way: number, color = 0xf4f1ea) {
+  const dark = mix(color, DARK, 0.35);
+  const pt = (dx: number, dy: number): P => [x + dx * way, y + dy];
+  // Splayed legs, the seat, and a back that leans out a little
+  line(g, 2.4, dark, [pt(-8, 0), pt(-6, -13)]);
+  line(g, 2.4, dark, [pt(9, 0), pt(7, -13)]);
+  line(g, 2.6, color, [pt(-9, 0), pt(-7, -13)]);
+  line(g, 2.6, color, [pt(8, 0), pt(6, -13)]);
+  poly(g, color, [pt(-9, -15), pt(9, -15), pt(8, -12), pt(-8, -12)]);
+  poly(g, color, [pt(-9, -15), pt(-12, -31), pt(-8, -32), pt(-6, -15)]);
+  line(g, 1.2, dark, [pt(-8, -12), pt(8, -12)], 0.7);
+}
+
+/** A table with oilcloth over it, with its feet at `y`. */
+function table(g: G, x: number, y: number) {
+  line(g, 2.6, 0x8a8aa0, [[x - 12, y], [x - 10, y - 18]]);
+  line(g, 2.6, 0x8a8aa0, [[x + 12, y], [x + 10, y - 18]]);
+  poly(g, mix(0xff5a7a, DARK, 0.3), [[x - 21, y - 21], [x + 21, y - 21], [x + 23, y - 9], [x - 23, y - 9]]);
+  oilcloth(g, x - 21, y - 21, 42, 11, 0xff5a7a);
+  // Its hem
+  line(g, 1.6, 0xffe27a, [[x - 23, y - 9], [x + 23, y - 9]]);
+}
+
+/** The counter of the stand, between `from` and `to`: oilcloth on top and cinderblocks under it. It goes in front of whoever is serving. */
+function counter(g: G, x: number, y: number, from: number, to: number) {
+  cinderblocks(g, x - 74, y - 96, x + 74, y - 2, from, to, y - 30);
+  oilcloth(g, from, y - 39, to - from, 10, 0x2fb6c4);
+  g.fillStyle(0x1f7f8a).fillRect(from, y - 30, to - from, 2);
+}
+
+/** Where the floor is beside the stand, by the edge of the road. */
+const curb = (sy: number, x: number) => sy + 14 - (x + 10) * 0.0968;
+
+/** Tacos all night, with one of the crew behind the counter. A cinderblock stand, with tables and plastic chairs out front. */
 function stand(g: G, x: number, y: number) {
   glow(g, x, y - 60, 150, 0xffc56a, 0.45);
-  shade(g, x, y, 190, DARK);
-  g.fillStyle(0x2f7d78).fillRect(x - 74, y - 96, 148, 94).fillStyle(0xffe6a8).fillRect(x - 60, y - 80, 120, 40).fillStyle(0x5cc0b4).fillRect(x - 80, y - 38, 160, 9);
+  shade(g, x + 40, y, 280, DARK);
+  cinderblocks(g, x - 74, y - 96, x + 74, y - 2);
+  // The window they serve from, lit up inside
+  g.fillStyle(0x4a4450).fillRect(x - 62, y - 82, 124, 44).fillStyle(0xffe6a8).fillRect(x - 60, y - 80, 120, 40);
+  counter(g, x, y, x - 80, x + 80);
   for (let i = 0; i < 8; i++) g.fillStyle(i % 2 ? 0xfff1d6 : 0xe2445c).fillRect(x - 84 + i * 21, y - 116, 21, 22).fillCircle(x - 73.5 + i * 21, y - 94, 10.5);
-  // A taco for a sign
-  at(g, x + 44, y - 16, 1, 0, () => {
-    g.fillStyle(0x7ac04a).fillEllipse(0, -7, 40, 14).fillStyle(0xe2445c).fillCircle(-9, -10, 4).fillCircle(6, -11, 4);
-    g.fillStyle(0xf2c25a).slice(0, 3, 19, PI, 0).fillPath();
-  });
+  // Out front: a table under oilcloth, with chairs round it
+  const tx = x + 136;
+  chair(g, tx - 30, curb(y, tx - 30), 1);
+  table(g, tx, curb(y, tx) - 2);
+  chair(g, tx + 31, curb(y, tx + 31), -1, 0xe2445c);
+  chair(g, x - 96, curb(y, x - 96) - 2, 1, 0xe2445c);
 }
 
 export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels): Trek {
@@ -77,8 +187,8 @@ export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels
   for (const [x, wide, tall] of [[52, 120, 96], [204, 74, 60], [560, 150, 74]] as const) poly(above, 0x6b3040, [[x - wide / 2, LAND + 16], [x - wide * 0.4, LAND + 16 - tall], [x + wide * 0.4, LAND + 16 - tall], [x + wide / 2, LAND + 16]]);
 
   const [lake, road, hills] = [along(0.42), along(0.62), along(0.84)];
-  // They comb up to where the fog starts
-  const here = next < count ? max(START + 90, next * gap - 100) : last + 50;
+  // They comb the desert first, just below the wreck
+  const here = COMBERS;
   const way = wayThrough([[150, START], [170, along(0.2)], [140, lake], [176, road - 130], [220, road + 60], [190, hills - 180], [236, hills], [150, last + 50]]);
   const combed = (g: G, from: number, to: number) => {
     if (to <= from) return;
@@ -108,6 +218,7 @@ export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels
     combed(g, max(START - 40, y + 14), Math.min(here, y + each + 14));
     if (y < START - 40) {
       if (i > 2 && i % 2) cardon(g, 566, edge(566) + 24, 0.55, 0x4d2a33, i);
+    if (i === 5) perched(g, 566, edge(566) + 24 - 128 * 0.55, 0.75, -1);
       continue;
     }
     if (i % 2) rock(g, 20 + rand(i * 3) * 270, edge(100) + 60, 9 + rand(i) * 12, mix(color, DARK, 0.2), i);
@@ -117,7 +228,10 @@ export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels
       if (rand(i * 5 + k) < 0.3) continue;
       const x = spot + (rand(i * 7 + k) - 0.5) * 34;
       shade(g, x, edge(x) + 24, 60, DARK);
-      cardon(g, x, edge(x) + 22, 0.55 + rand(i * 3 + k) * 0.5, cactus, i * 5 + k);
+      const size = 0.55 + rand(i * 3 + k) * 0.5;
+      cardon(g, x, edge(x) + 22, size, cactus, i * 5 + k);
+      // Now and then a caracara keeps watch from the top
+      if (rand(i * 11 + k * 7) < 0.2) perched(g, x, edge(x) + 22 - 128 * size, 0.7 + size * 0.4, rand(i + k) < 0.5 ? 1 : -1);
     } else if (i % 3 === 1 && part < 0.95) cardon(g, i % 2 ? 24 : 304, edge(i % 2 ? 24 : 304) + 24, 0.6, cactus, i);
   }
 
@@ -146,18 +260,19 @@ export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels
   mesa(g3, 90, hills - 150, 210, 120, base(hills - 150));
   mesa(g3, 262, hills - 118, 120, 78, base(hills - 120));
   mesa(g3, 96, hills + 30, 250, 128, base(hills));
-  combed(g3, hills - 240, Math.min(here, hills + 60));
 
-  // Each piece that isn't found yet is in the sand next to its level
+  // A few of the pieces that aren't found yet lie half buried in the sand, small, next to their levels
   const entries = worlds().find(({ id }) => id === CRASH_WORLD)?.entries ?? [];
-  const clear = [[lake, 130], [road - 20, 150], [hills - 60, 150]] as const;
+  const clear = [[lake, 130], [road - 20, 150], [hills - 60, 150], [COMBERS, 120]] as const;
+  let shown = 0;
   entries.forEach(({ file }, i) => {
     const part = file.goals.find((goal) => goal.part)?.part, y = i * gap + 6;
     if (!part || i <= next + 1 || y < START + 40 || clear.some(([place, room]) => Math.abs(place - y) < room)) return;
-    const g = strips.add(y - 50, y + 50), x = i % 2 ? 78 + rand(i) * 40 : 208 + rand(i) * 44, sand = base(y);
-    g.fillStyle(mix(sand, DARK, 0.35)).fillEllipse(x, y + 25, 92, 26);
-    at(g, x, y, 1.3, (rand(i * 3) - 0.5) * 1.2, () => drawPart(g, part));
-    g.fillStyle(mix(sand, LIGHT, 0.12)).fillEllipse(x, y + 33, 88, 22);
+    if (shown++ % 3) return;
+    const g = strips.add(y - 40, y + 40), x = i % 2 ? 60 + rand(i) * 40 : 220 + rand(i) * 44, sand = base(y);
+    g.fillStyle(mix(sand, DARK, 0.35)).fillEllipse(x, y + 14, 50, 14);
+    at(g, x, y, 0.7, (rand(i * 3) - 0.5) * 1.2, () => drawPart(g, part));
+    g.fillStyle(mix(sand, LIGHT, 0.12)).fillEllipse(x, y + 18, 48, 12);
   });
 
   // The coast
@@ -176,7 +291,6 @@ export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels
   place(wreck, () => (crash = drawCrash(wreck, false)));
 
   const riders: Rider[] = [
-    { y: 74, from: 60, to: 470, size: 0.86, high: 306, secs: 13, late: 2 },
     { y: 128, from: 540, to: 130, size: 1.05, high: 352, secs: 11, late: 7, baby: true },
     { y: 156, from: 90, to: 520, size: 1.25, high: 420, secs: 12, late: 15 },
   ];
@@ -187,16 +301,23 @@ export function drawDesertPage(scene: Phaser.Scene, { gap, count, next }: Levels
       const y = lerp(along(0.1), along(0.58), rand(i * 3)) + sin(t * 0.7 + i) * 8;
       if (seen(y, y)) glow(g, rand(i) * 320 + sin(t * 0.5 + i * 2) * 10, y, 7, 0xffe27a, 0.75 * clamp(0.5 + sin(t * 1.7 + i * 1.3)));
     }
+    // Caracaras ride the warm air over the desert, in slow circles, now and then with a few beats of their wings
+    for (const [i, cx, cy, r, size] of [[0, 150, -300, 70, 0.8], [1, 420, 120, 90, 0.7], [2, 200, along(0.12), 110, 0.75], [3, 430, along(0.3), 80, 0.65], [4, 160, along(0.5), 120, 0.8], [5, 380, along(0.72), 100, 0.7], [6, 240, along(0.9), 90, 0.75]] as const) {
+      const a = t * (0.16 + rand(i) * 0.08) * (i % 2 ? -1 : 1) + i * 2.1, y = cy + sin(a) * r * 0.3;
+      if (!seen(y - 40, y + 40)) continue;
+      const beat = (t + i * 3) % 7 < 1.2 ? sin(t * 9) : 0.35 + sin(t * 0.8 + i) * 0.1;
+      caracara(g, cx + cos(a) * r, y, size, beat, -sin(a) * (i % 2 ? -1 : 1) > 0 ? 1 : -1);
+    }
     if (seen(sy - 150, sy + 20)) {
       pup(g, { x: sx - 24, feet: sy - 20, size: 1, tone: 1, facing: sin(t * 0.8), t, hat: drawHardHat, arms: "hail", side: 1, walk: t * 2 });
-      g.fillStyle(0x5cc0b4).fillRect(sx - 60, sy - 39, 84, 10).fillStyle(0x2f7d78).fillRect(sx - 60, sy - 29, 84, 27);
+      counter(g, sx, sy, sx - 60, sx + 24);
       for (let i = 0; i < 9; i++) {
         const [x, y] = [sx - 88 + i * 22, sy - 124 + sin((i / 8) * PI) * 12];
         glow(g, x, y, 10, 0xffe27a, 0.6 + 0.4 * sin(t * 2 + i * 1.9));
         g.fillStyle(0xfff3b0).fillCircle(x, y, 3);
       }
     }
-    if (next < count && seen(here - 70, here + 20)) {
+    if (seen(here - 70, here + 20)) {
       // At night they work by the light of a lamp on the comb
       const dark = clamp((here - along(0.08)) / 150) * clamp((along(0.8) - here) / 150);
       if (dark) glow(g, way(here), here - 20, 150, 0xffd98a, 0.32 * dark);
