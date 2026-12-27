@@ -5,16 +5,18 @@ import type { Vec } from "../core/types.ts";
 import { Cutscene } from "./Cutscene.ts";
 import { AT, TILT, combing, drawClutter, drawHardHat, drawHulk, drawRepairs, drawWires } from "../view/crash.ts";
 import { CRASH_WORLD, worlds } from "../view/library.ts";
-import { CRACKS, DOME, alongCrack, drawBottle, drawPiece, GLUE } from "../view/glass.ts";
+import { CRACKS, DOME, alongCrack, drawBottle, drawPiece } from "../view/glass.ts";
 import { useLook } from "../view/looks.ts";
 import { headOf } from "../view/diver.ts";
 import { playMusic, stopMusic } from "../view/music.ts";
 import { FITTED, drawFitted, drawPart } from "../view/parts.ts";
-import { FOOT, type Hold, MOP, type Worker, coloursAt, darkness, drawBeam, drawCrate, drawDesert, drawLamp, drawWorker, hug, inArms, lift, overhead, sunAt } from "../view/repairs.ts";
+import { FOOT, type Hold, MOP, type Worker, coloursAt, darkness, drawBeam, drawCrate, drawDesert, drawLamp, drawWorker, hug, inArms, lift, overhead } from "../view/repairs.ts";
 import { AT_WINDOW, HATCH, drawRamp, drawWholeSaucer } from "../view/saucer.ts";
 import { lookAt, onScreen } from "../view/screen.ts";
 import { sound } from "../view/sound.ts";
 import { RES, setupCamera } from "../view/theme.ts";
+import { NOON, SHORE, SKY, drawBeachLife, drawBeachSky, shades } from "../view/beach.ts";
+import { drawVentana } from "../view/ventana.ts";
 import { zoneEnd } from "../view/zoneEnd.ts";
 
 const { WIDTH, HEIGHT } = WORLD;
@@ -46,17 +48,22 @@ const LOOSE = 1.1;
 const OVER: readonly PartId[] = ["dome", "wheel", "seat", "light"];
 /** The last of the crew is the smallest. */
 const CREW = 5, LITTLE = CREW - 1;
-/** Who squeezes the glue, and who brings the third and the last piece of the dome. */
-const GLUER = 2, THIRD = 1, LAST = 0;
+/** Who squeezes the glue, and who brings the last piece of the dome. */
+const GLUER = 2, LAST = 1;
 /** The foot of the ramp, and how large they are at the top of it, at the hatch. */
 const RAMP_FOOT = { x: 160, y: 948 };
 const AT_HATCH = 0.74;
-/** One bar of the song, in milliseconds. The montage is cut to it, and ends with the cheer in bar 20. */
+/** Who stands where in the line for the ramp, from the front: the little one last. */
+const LINE = [0, 3, 2, 1, CREW - 1] as const;
+const inLine = (place: number): Vec => ({ x: RAMP_FOOT.x - 4 - place * 34, y: RAMP_FOOT.y - 2 + (place % 2) * 6 });
+/** How long the song takes to fade as they are about to go, in seconds. */
+const FADE = 3.2;
+/** One bar of the song, in milliseconds. The montage is cut to it, and the song plays on until they are about to leave. */
 const BAR = (4 * 60000) / 124;
 
 interface Piece extends Vec { scale: number; shown: boolean; /** Drawn along with whoever has it. */ by: number | null }
 
-/** How Baja Blastoff ends, without words: the crew carries every piece back and rebuilds the ship to a norteño, until it flies off into the sun. */
+/** How Baja Blastoff ends, without words: the crew carries every piece back and rebuilds the ship to a norteño. They are about to fly off in it, and stay for the beach instead. */
 export class RepairScene extends Cutscene {
   private lens = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
   private ship = { x: 0, y: 0, turn: 0, scale: 1, shake: 0, whole: false, shown: true, aboard: 0, tucked: 0, /** How far the hatch is open and the ramp is out. */ hatch: 0, ramp: 0 };
@@ -64,12 +71,8 @@ export class RepairScene extends Cutscene {
   private dome = { busy: false, on: [false, false, false, false], glue: [0, 0, 0, 0], ooze: 0, loose: { piece: 0, by: null as number | null, x: 0, y: 0 } };
   /** Where the nozzle of the bottle is, and how hard it is squeezed. */
   private bottle = { shown: false, x: 0, y: 0, squeeze: 0 };
-  /** A string of glue that won't let go, between a place on the glass and a tentacle. */
-  private string: { from: Vec; to: Vec; thick: number } | null = null;
-  /** How far each of them bends down, to fit through the hatch. */
-  private bent: number[] = [];
-  /** The hour (see `coloursAt`), how hot it is, how big the sun is, and how much it dazzles. */
-  private sky = { hour: 0, heat: 1, sun: SUN, dazzle: 0 };
+  /** The hour (see `coloursAt`), how hot it is, and how big the sun is. */
+  private sky = { hour: 0, heat: 1, sun: SUN };
   /** How deep the ship is in the sand, whether four of the crew work on it as they do behind the levels, how bright the lamps are, what stands around, and whether the loose pieces are out of the picture. */
   private camp = { dug: 1, wreckers: false, lit: 0, crates: [] as number[], combers: false, tidy: false };
   private crew: Worker[] = [];
@@ -80,8 +83,10 @@ export class RepairScene extends Cutscene {
   private hats: Array<Vec & { turn: number }> = [];
   /** How far the stripes have crossed the screen between two shots. */
   private wipe = { at: 0 };
-  /** When the song began. */
+  /** When the song began, or began again. */
   private began = 0;
+  /** Once they have stayed: when the picture cut to the beach, and Baja Joe's across the water, which is only drawn once. */
+  private beach: { at: number; coast: Phaser.GameObjects.Graphics; sign: Phaser.GameObjects.Text } | null = null;
   private back!: Phaser.GameObjects.Graphics;
   private art!: Phaser.GameObjects.Graphics;
   private veil!: Phaser.GameObjects.Graphics;
@@ -98,8 +103,8 @@ export class RepairScene extends Cutscene {
     this.ship = { ...LYING, shake: 0, whole: false, shown: true, aboard: 0, tucked: 0, hatch: 0, ramp: 0 };
     this.dome = { busy: false, on: [false, false, false, false], glue: [0, 0, 0, 0], ooze: 0, loose: { piece: 0, by: null, x: 0, y: 0 } };
     this.bottle = { shown: false, x: 0, y: 0, squeeze: 0 };
-    this.string = null;
-    this.sky = { hour: 0, heat: 1, sun: SUN, dazzle: 0 };
+    this.sky = { hour: 0, heat: 1, sun: SUN };
+    this.beach = null;
     this.camp = { dug: 1, wreckers: false, lit: 0, crates: [], combers: false, tidy: false };
     this.fitted = new Set();
     this.hats = [];
@@ -128,7 +133,6 @@ export class RepairScene extends Cutscene {
   private put(i: number, x: number, feet: number, more: Partial<Worker> = {}, work?: Vec) {
     this.crew[i] = { x, feet, size: 1, tone: i, job: "none", mop: null, walking: false, hard: false, strains: false, facing: 0, holds: () => [], ...(i === LITTLE && { baby: true }), ...more };
     this.work[i] = work;
-    this.bent[i] = 0;
   }
 
   /** A place on the dome, from its middle. */
@@ -155,6 +159,7 @@ export class RepairScene extends Cutscene {
     const [w, h] = [WIDTH / lens.zoom, HEIGHT / lens.zoom];
     const [left, top] = [Phaser.Math.Clamp(lens.x - w / 2, 0, WIDTH - w), Phaser.Math.Clamp(lens.y - h / 2, 0, HEIGHT - h)];
     this.cameras.main.setZoom(RES * lens.zoom).setScroll(left, top);
+    if (this.beach) return this.drawBeach(time);
     const c = coloursAt(sky.hour), night = darkness(sky.hour);
     document.body.style.background = `#${c.top.toString(16).padStart(6, "0")}`;
     this.cameras.main.setBackgroundColor(c.top);
@@ -203,15 +208,11 @@ export class RepairScene extends Cutscene {
       things.push({ depth: p.feet, draw: () => {
         art.fillStyle(c.dark, p.feet < 850 || camp.crates.some((x) => p.feet <= CRATE && Math.abs(p.x - x) < 5) ? 0 : 0.4).fillEllipse(p.x, p.feet + 1, 36, 8);
         const spot = this.work[i];
-        // The hatch is lower than they are
-        const bent = this.bent[i]!;
-        art.save().translateCanvas(p.x, p.feet).scaleCanvas(1 - 0.12 * bent, 1 - 0.56 * bent).translateCanvas(-p.x, -p.feet);
         const tentacles = drawWorker(art, p, spot && this.on(spot), time);
         if (this.dome.loose.by === i) this.drawLoose();
         if (i === GLUER && this.bottle.shown) this.drawGlueBottle();
         for (const [id, piece] of this.pieces) if (piece.shown && piece.by === i) this.drawPiece(id, piece);
         tentacles();
-        art.restore();
       } });
     });
     for (const [id, piece] of this.pieces) if (piece.shown && piece.by === null && !camp.tidy) things.push({ depth: piece.y + FOOT * piece.scale, draw: () => {
@@ -219,15 +220,6 @@ export class RepairScene extends Cutscene {
       this.drawPiece(id, piece);
     } });
     for (const { draw } of things.sort((a, b) => a.depth - b.depth)) draw();
-    if (this.string) {
-      const { from, to, thick } = this.string, sag = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + 9 };
-      const curve = new Phaser.Curves.QuadraticBezier(...([from, sag, to].map(({ x, y }) => new Phaser.Math.Vector2(x, y)) as [Phaser.Math.Vector2, Phaser.Math.Vector2, Phaser.Math.Vector2])).getPoints(14);
-      for (const [more, color] of [[1.4, GLUE.dark], [0, GLUE.mid]] as const) {
-        art.fillStyle(color);
-        curve.forEach(({ x, y }, i) => art.fillCircle(x, y, (thick + more) * (0.45 + 2.2 * (i / 14 - 0.5) ** 2)));
-        art.lineStyle((thick + more) * 0.9, color).strokePoints(curve);
-      }
-    }
     for (const hat of this.hats) {
       art.save().translateCanvas(hat.x, hat.y).rotateCanvas(hat.turn).scaleCanvas(0.78, 0.78).translateCanvas(0, 14);
       drawHardHat(art);
@@ -237,11 +229,6 @@ export class RepairScene extends Cutscene {
     // Night is laid over everything, thinner where there is light to work by
     veil.clear();
     if (night) veil.fillStyle(0x0c0a2a, night * (0.52 - camp.lit * 0.36)).fillRect(0, 0, WIDTH, HEIGHT);
-    // By the end the sun is in front of whatever flies into it
-    if (sky.dazzle) {
-      const sun = sunAt(sky.hour);
-      for (const [r, a] of [[1, 0.95], [1.35, 0.4], [2, 0.25], [3.2, 0.18]] as const) veil.fillStyle(0xfffbe6, a * sky.dazzle).fillCircle(sun.x, sun.y, sky.sun * r);
-    }
     glow.clear();
     if (camp.lit) for (const x of LAMPS) drawBeam(glow, x, LAMP_GROUND, camp.lit, time);
 
@@ -322,23 +309,6 @@ export class RepairScene extends Cutscene {
     await this.move(dome, { ooze: dome.on.every(Boolean) ? 1 : 0.6 }, 420, "Back.out");
     this.ship.shake = 0;
     p.strains = false;
-  }
-
-  /** Up the ramp and in through the hatch. */
-  private async board(i: number) {
-    const { ship } = this, p = this.crew[i]!, top = this.on(HATCH);
-    if (p.feet < SAND - 8) await this.hop(i, p.x - 40, SAND + 6);
-    await this.wait([0, 1500, 1400, 600, 1050][i]!);
-    await this.walk(i, RAMP_FOOT, 200);
-    Object.assign(p, { walking: true, facing: 0.7 });
-    const from = { x: p.x, feet: p.feet };
-    await this.follow(1000, (t) => {
-      Object.assign(p, { x: from.x + (top.x - from.x) * t, feet: from.feet + (top.y - from.feet) * t, size: 1 + (AT_HATCH - 1) * t });
-      this.bent[i] = Phaser.Math.Clamp((t - 0.72) / 0.22, 0, 1);
-    });
-    this.put(i, -500, SAND);
-    ship.aboard++;
-    sound.pop();
   }
 
   /** One of the crew walks somewhere. */
@@ -451,8 +421,8 @@ export class RepairScene extends Cutscene {
     this.began = this.clock + 50;
     playMusic("desertNorteno");
     await this.montage();
-    stopMusic();
-    await this.takeOff();
+    await this.almostLeave();
+    await this.stay();
     this.endControls();
     onScreen(this, () => zoneEnd(this, CRASH_WORLD));
     sound.win();
@@ -623,13 +593,13 @@ export class RepairScene extends Cutscene {
     this.fit("snacks");
     this.chorus(1.2);
 
-    // Morning, and the dome is glued back together. Half of it is in place already
+    // Morning, and the dome is glued back together. All but one piece of it is in place already
     const { dome, bottle } = this;
-    await this.shot(13, 3.5, [292, 762, 2.05, 1.1], () => {
+    await this.shot(13, 3, [292, 762, 2.05, 1.1], () => {
       camp.lit = 0;
       sky.hour = 3.1;
       this.pieces.get("dome")!.shown = false;
-      Object.assign(dome, { busy: true, on: [true, false, false, true], glue: [0, 0, 0, 1], ooze: 0.6 });
+      Object.assign(dome, { busy: true, on: [true, false, true, true], glue: [0, 0, 1, 1], ooze: 0.6 });
       busy(3, 122, CRATE, "wrench", wrench);
       busy(LITTLE, 470, CRATE, "none");
       crew[LITTLE]!.facing = -0.8;
@@ -641,58 +611,30 @@ export class RepairScene extends Cutscene {
         // Round the bottle on both sides
         return [-1, 1].map((side) => ({ side, to: { x: bottle.x - d.x * 25 + side * 5, y: bottle.y - d.y * 25 + 2 }, bend: { x: h.x + side * 24, y: h.y - 4 } }));
       };
-      this.put(THIRD, 186, HULL + 4, hard);
+      this.put(LAST, 186, HULL + 4, hard);
       Object.assign(dome.loose, { x: -88, y: -16 });
-      this.bringGlass(THIRD, 1, [{ x: -22, y: -25 }, { x: 2, y: -25 }]);
+      this.bringGlass(LAST, 1, [{ x: -22, y: -25 }, { x: 2, y: -25 }]);
     });
     this.tweens.add({ targets: sky, hour: 4, heat: 1, duration: BAR * 3, ease: "Sine.out" });
+    // Glue along both edges of the gap
     await this.squeezeAlong(0, 1250, 1);
-    // Out of the way, and the next one in
+    await this.squeezeAlong(1, 620, 1);
+    // Out of the way, and the last one in
     const aside = this.onDome({ x: 34, y: -34 });
     Object.assign(crew[GLUER]!, { walking: true });
     void this.move(bottle, aside, 520);
     void this.move(crew[GLUER]!, { x: 384 }, 520).then(() => (crew[GLUER]!.walking = false));
-    crew[THIRD]!.walking = true;
-    this.tweens.add({ targets: dome.loose, x: 0, y: -14, duration: 620, ease: "Sine.inOut" });
-    await this.move(crew[THIRD]!, { x: 268, feet: ON_TOP + 4 }, 620);
-    crew[THIRD]!.walking = false;
-    await this.stick(THIRD);
-    crew[THIRD]!.holds = () => [];
-    void this.walk(THIRD, { x: 206, y: HULL + 6 }, 130);
-    await this.squeezeAlong(2, 620, 1);
-    await this.squeezeAlong(1, 620, 1);
-
-    // The last one, from close by
-    await this.shot(16.5, 2, [306, 742, 3.3, 1.08], () => {
-      sky.hour = 4;
-      this.put(GLUER, 246, ON_TOP, { ...hard, facing: 0.8 });
-      bottle.shown = false;
-      dome.glue = [1, 1, 1, 1];
-      this.put(LAST, 420, HULL + 4, hard);
-      Object.assign(dome.loose, { x: 86, y: -16 });
-      this.bringGlass(LAST, 2, [{ x: 12, y: -24 }, { x: 24, y: -26 }]);
-    });
     crew[LAST]!.walking = true;
-    this.tweens.add({ targets: dome.loose, x: 0, y: -12, duration: 780, ease: "Sine.inOut" });
-    await this.move(crew[LAST]!, { x: 330, feet: ON_TOP + 4 }, 780);
+    this.tweens.add({ targets: dome.loose, x: 0, y: -14, duration: 620, ease: "Sine.inOut" });
+    await this.move(crew[LAST]!, { x: 268, feet: ON_TOP + 4 }, 620);
     crew[LAST]!.walking = false;
     await this.stick(LAST);
-    // It sticks to more than the glass
-    const from = this.onDome({ x: 19, y: -25 }), hand = { ...from };
-    crew[LAST]!.holds = () => [{ side: 1, to: hand, bend: { x: headOf(crew[LAST]!).x + 26, y: hand.y + 16 } }];
-    this.string = { from, to: hand, thick: 3.6 };
-    sound.stretch(0.9);
-    this.tweens.add({ targets: this.string, thick: 1.1, duration: 620 });
-    void this.move(crew[LAST]!, { x: 362 }, 620);
-    await this.move(hand, { x: from.x + 62, y: from.y + 4 }, 620, "Sine.in");
-    this.string = null;
-    sound.pop();
     crew[LAST]!.holds = () => [];
     crew[LAST]!.arms = crew[GLUER]!.arms = "up";
     this.chorus(1.2);
 
     // One last light, one last knock
-    await this.shot(18.5, 1.5, [300, 850, 1.16, 1.05], () => {
+    await this.shot(16, 1.5, [300, 850, 1.16, 1.05], () => {
       dome.busy = false;
       this.fitted.add("dome");
       busy(1, 508, CRATE, "none");
@@ -705,14 +647,14 @@ export class RepairScene extends Cutscene {
     await this.wait(150);
     await this.place(1, "light", this.spot("light"), -1, false, 650);
     this.fit("light");
-    await this.bar(19.6);
+    await this.bar(17.1);
     ship.whole = true;
     camp.combers = false;
     sound.revive();
     for (let i = 0; i < 24; i++) this.puff(this.on({ x: Math.random() * 170 - 85, y: Math.random() * 40 - 30 }), 0xfff6c8, 7, 800, 60);
     this.throwHats();
     this.chorus(1.3);
-    await this.bar(20.4);
+    await this.bar(17.9);
   }
 
   /** Every hat goes up in the air, and comes down somewhere in the sand. */
@@ -727,50 +669,92 @@ export class RepairScene extends Cutscene {
     });
   }
 
-  /** All aboard by the ramp, up on its own engine, legs in, and off into the sun. */
-  private async takeOff() {
-    const { ship, sky, camp, crew } = this;
-    void this.look(290, 880, 1.45, 1300);
+  /** The hatch opens and the ramp comes down. The song fades as the first of them sets foot on it, and they look at each other. */
+  private async almostLeave() {
+    const { ship, crew } = this;
+    void this.look(180, 890, 1.5, 1300);
     await this.wait(700);
     sound.door();
     await this.move(ship, { hatch: 1 }, 380);
     await this.move(ship, { ramp: 1 }, 480, "Quad.in");
     sound.land();
-    for (const p of crew) p.arms = undefined;
-    await Promise.all(crew.map((_, i) => this.board(i)));
-    await this.wait(250);
-    // In comes the ramp, and the hatch shuts behind them
-    await this.move(ship, { ramp: 0 }, 420, "Quad.in");
-    sound.door();
-    await this.move(ship, { hatch: 0 }, 320);
-    sound.clink();
-    void this.look(300, HEIGHT / 2, 1, 1500);
-    camp.crates = [];
+    await Promise.all(crew.map(async (p, i) => {
+      const place = LINE.indexOf(i);
+      p.arms = undefined;
+      if (p.feet < SAND - 8) await this.hop(i, p.x - 40, SAND + 6);
+      await this.wait(place * 160);
+      await this.walk(i, inLine(place), 230);
+      p.facing = 0.8;
+    }));
+    await this.wait(300);
+    // One step up, and the song goes
+    const first = crew[LINE[0]]!, top = this.on(HATCH);
+    await this.walk(LINE[0], RAMP_FOOT, 120);
+    stopMusic(FADE);
+    const from = { x: first.x, feet: first.feet }, up = 0.2;
+    Object.assign(first, { walking: true, facing: 0.7 });
+    await this.follow(900, (t) => Object.assign(first, { x: from.x + (top.x - from.x) * t * up, feet: from.feet + (top.y - from.feet) * t * up, size: 1 + (AT_HATCH - 1) * t * up }));
+    first.walking = false;
+    void this.look(104, 900, 2.3, 1800, "Sine.inOut");
+    await this.wait(FADE * 1000 - 900);
+    // It looks back down the line, and they all look at each other
+    first.facing = -0.9;
+    sound.chirp("gurgle", 4, { pitch: 1.35, volume: 0.3 });
+    await this.wait(650);
+    const [, a, b, c, little] = LINE.map((i) => crew[i]!) as [Worker, Worker, Worker, Worker, Worker];
+    Object.assign(a, { facing: -0.9 });
+    Object.assign(b, { facing: 0.9 });
     await this.wait(450);
-    ship.shake = 2.5;
-    sound.hum(70, 260, 2);
-    for (let i = 0; i < 46; i++) this.puff({ x: ship.x + (Math.random() - 0.5) * 320, y: 890 }, coloursAt(4).light, 34, 1700, 90 + Math.random() * 240);
-    await this.wait(500);
-    await this.move(ship, { y: 560 }, 1900);
-    ship.shake = 0;
-    await this.wait(250);
-    // Everything that sticks out folds away, and it looks like any other saucer
-    sound.hum(320, 180, 0.8);
-    await this.move(ship, { tucked: 1 }, 850);
-    sound.clink();
-    this.chorus(1.25);
-    await this.wait(900);
-    // Smaller and smaller, until there is only light
-    const sun = sunAt(sky.hour);
-    sound.hum(240, 1100, 2.6);
-    this.tweens.add({ targets: sky, sun: 125, duration: 2600 });
-    this.tweens.add({ targets: sky, dazzle: 1, duration: 900, delay: 1750, ease: "Quad.in" });
-    this.tweens.add({ targets: ship, turn: -0.22, duration: 1300 });
-    this.tweens.add({ targets: ship, scale: 0.05, duration: 2700, ease: "Cubic.out" });
-    await this.move(ship, { x: sun.x, y: sun.y }, 2700, "Sine.inOut");
-    ship.shown = false;
-    sound.ping();
-    await this.move(sky, { dazzle: 0, sun: SUN }, 1300);
+    Object.assign(c, { facing: -0.9 });
+    Object.assign(little, { facing: 0.9 });
+    await this.wait(450);
+    a.facing = 0.9;
+    b.facing = -0.9;
+    sound.chirp("gurgle", 7, { pitch: 1.2, volume: 0.25 });
+    await this.wait(800);
+    // The little one has an idea, and dark glasses
+    little.hat = shades(() => little.facing ?? 0);
+    little.facing = 0;
+    sound.pop();
+    for (const p of [first, a, b, c]) p.facing = -0.9;
     await this.wait(700);
+    for (const p of crew) p.tip = 0;
+    this.tweens.add({ targets: crew, tip: 0.2, duration: 150, yoyo: true, repeat: 1, ease: "Sine.inOut" });
+    sound.chirp("gurgle", 2, { pitch: 1.1, volume: 0.3 });
+    await this.wait(700);
+  }
+
+  /** The song comes back all at once, and the picture cuts to the beach at La Ventana, where they stay. */
+  private async stay() {
+    playMusic("desertNorteno", { abrupt: true });
+    this.began = this.clock;
+    this.tweens.killTweensOf(this.lens);
+    this.clearAir();
+    const coast = this.add.graphics().setDepth(1);
+    const sign = drawVentana(this, coast, SHORE, NOON, false).setDepth(1.5);
+    sign.setY(sign.getData("y") as number);
+    this.beach = { at: this.clock, coast, sign };
+    // Close on the ones in the sun, across to the ones who fish, and back for all of it
+    this.lens = { x: 172, y: 990, zoom: 2.4 };
+    sound.clink();
+    this.chorus(1.3);
+    void this.look(178, 985, 2.6, BAR * 1.5, "Linear");
+    await this.bar(1.5);
+    await this.look(470, 880, 2.1, BAR * 1.2);
+    await this.bar(4);
+    await this.look(300, 760, 1, BAR * 2);
+    await this.bar(7);
+  }
+
+  /** The beach, once they have stayed. */
+  private drawBeach(time: number) {
+    const { back, art, veil, glow, stripes } = this;
+    document.body.style.background = `#${SKY.toString(16).padStart(6, "0")}`;
+    this.cameras.main.setBackgroundColor(SKY);
+    drawBeachSky(back.clear(), time);
+    drawBeachLife(art.clear(), time / 1000, (this.clock - this.beach!.at) / 1000);
+    veil.clear();
+    glow.clear();
+    stripes.clear();
   }
 }

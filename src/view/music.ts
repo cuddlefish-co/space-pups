@@ -293,13 +293,16 @@ function silence(fade = playing ? fadeOf(playing.name) : 0) {
   playing = null;
 }
 
-/** Fade out whatever is playing and, after some quiet, start a track. Does nothing if it is already playing. */
-export function playMusic(name: TrackName) {
+/**
+ * Fade out whatever is playing and, after some quiet, start a track. Does nothing if it is already playing.
+ * An `abrupt` start comes in at once and at full volume, with no quiet before it, for a cut in a story.
+ */
+export function playMusic(name: TrackName, { abrupt = false } = {}) {
   wanted = name;
   clearTimeout(next);
   if (playing?.name === name || sound.muted) return;
-  silence();
-  const quiet = last ? last.at + (last.name === TITLE && name !== TITLE ? LONG_REST : REST) * 1000 - performance.now() : 0;
+  silence(abrupt ? 0 : undefined);
+  const quiet = abrupt || !last ? 0 : last.at + (last.name === TITLE && name !== TITLE ? LONG_REST : REST) * 1000 - performance.now();
   if (quiet > 0) {
     next = setTimeout(() => playMusic(name), quiet);
     return;
@@ -307,8 +310,8 @@ export function playMusic(name: TrackName) {
   const ctx = context();
   if (!ctx) return;
   const bus = ctx.createGain();
-  bus.gain.setValueAtTime(0, ctx.currentTime);
-  bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.4);
+  bus.gain.setValueAtTime(abrupt ? 1 : 0, ctx.currentTime);
+  if (!abrupt) bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.4);
   bus.connect(ctx.destination);
   const out = output(ctx, bus);
   const schedule = TRACKS[name](out, ctx.currentTime + 0.05);
@@ -328,11 +331,11 @@ export function playMusic(name: TrackName) {
   };
 }
 
-/** Fades out to silence, until some music is asked for again. */
-export function stopMusic() {
+/** Fades out to silence, until some music is asked for again. A story can ask for a slower fade, in seconds. */
+export function stopMusic(fade?: number) {
   wanted = null;
   clearTimeout(next);
-  silence();
+  silence(fade);
 }
 
 onMute((muted) => {
