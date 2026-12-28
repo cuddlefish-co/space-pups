@@ -1,0 +1,46 @@
+{
+  "name": "Worth the Weight",
+  "hint": "The heavy pup is as good as two.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["heavy", null, null, null],
+  "goals": [
+    { "x": 196, "y": 640, "part": "tank" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 320, "y": 870, "width": 60, "height": 10, "pad": { "id": 1, "by": "weight", "need": 3 }, "slides": [{ "pad": 1, "x": 0, "y": -190 }] },
+    { "type": "wall", "x": 320, "y": 880, "width": 60, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -190 }] },
+    { "type": "platform", "x": 256, "y": 680, "width": 44, "height": 10 },
+    { "type": "platform", "x": 384, "y": 680, "width": 44, "height": 10 },
+    { "type": "wall", "x": 320, "y": 621, "width": 196, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 226, "y": 632.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 226, "y": 676, "width": 8, "height": 48, "bouncy": true },
+    { "type": "wall", "x": 255, "y": 700, "width": 66, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 284, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 284, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 385, "y": 700, "width": 66, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 414, "y": 634.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 414, "y": 678, "width": 8, "height": 44, "bouncy": true },
+    { "type": "platform", "x": 196, "y": 670, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 442, "y": 650 },
+    { "x": 442, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 320, "y": 707 },
+    { "x": 215, "y": 919 },
+    { "x": 179, "y": 885 },
+    { "x": 145, "y": 855 },
+    { "x": 119, "y": 906 },
+    { "x": 210, "y": 846 },
+    { "x": 367, "y": 813 },
+    { "x": 252, "y": 822 },
+    { "x": 294, "y": 801 },
+    { "x": 333, "y": 784 }
+  ]
+}

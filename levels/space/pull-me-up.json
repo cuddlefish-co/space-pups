@@ -1,0 +1,55 @@
+{
+  "name": "Pull Me Up",
+  "hint": "Take turns: one goes up, then pulls the other after it.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["heavy", null, null, null],
+  "goals": [
+    { "x": 150, "y": 617 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 255, "y": 829, "width": 30, "height": 10 },
+    { "type": "platform", "x": 212, "y": 768, "width": 64, "height": 10 },
+    { "type": "platform", "x": 242, "y": 707, "width": 56, "height": 10 },
+    { "type": "platform", "x": 209, "y": 647, "width": 58, "height": 10 },
+    { "type": "wall", "x": 176, "y": 594.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 176, "y": 735.5, "width": 8, "height": 225, "bouncy": true },
+    { "type": "wall", "x": 225, "y": 578, "width": 106, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 274, "y": 624.5, "width": 8, "height": 93, "bouncy": true },
+    { "type": "wall", "x": 274, "y": 692.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 274, "y": 800, "width": 8, "height": 96, "bouncy": true },
+    { "type": "wall", "x": 274, "y": 727, "width": 8, "height": 51, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": 52 }] },
+    { "type": "wall", "x": 123, "y": 845, "width": 90, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 102, "y": 0 }] },
+    { "type": "wall", "x": 209.75, "y": 779, "width": 59.5, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 266.25, "y": 779, "width": 7.5, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 123, "y": 711, "width": 90, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 102, "y": 0 }] },
+    { "type": "wall", "x": 225, "y": 651, "width": 90, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 102, "y": 0 }] },
+    { "type": "platform", "x": 400, "y": 831, "width": 56, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 454, "y": 830, "width": 42, "height": 10 },
+    { "type": "wall", "x": 454, "y": 760, "width": 60, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 454, "y": 841, "width": 42, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 429, "y": 773.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 429, "y": 827, "width": 8, "height": 36, "bouncy": true },
+    { "type": "wall", "x": 480, "y": 800.5, "width": 8, "height": 89, "bouncy": true },
+    { "type": "platform", "x": 150, "y": 647, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 291, "y": 670 },
+    { "x": 494, "y": 700 },
+    { "x": 494, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 460, "y": 790 },
+    { "x": 477, "y": 922 },
+    { "x": 355, "y": 830 },
+    { "x": 314, "y": 816 },
+    { "x": 364, "y": 911 },
+    { "x": 385, "y": 879 },
+    { "x": 346, "y": 689 },
+    { "x": 256, "y": 916 },
+    { "x": 236, "y": 879 },
+    { "x": 197, "y": 827 }
+  ]
+}

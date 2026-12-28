@@ -1,7 +1,7 @@
 import type { LevelData, Special } from "./types.ts";
 
-/** One-time items. The first four are worn by the next pup; the rest work at once. */
-export type ItemId = "rocket" | "mega" | "goo" | "parasail" | "rewind" | "revive" | "freeze" | "bridge" | "hug";
+/** One-time items. The first three are worn by the next pup; the rest work at once. */
+export type ItemId = "rocket" | "goo" | "parasail" | "rewind" | "revive" | "freeze" | "bridge" | "hug";
 
 export interface Item {
   id: ItemId;
@@ -15,7 +15,6 @@ export interface Item {
 
 export const ITEMS: Item[] = [
   { id: "rocket", name: "Strap-on rocket", about: "The next pup starts in a straight line", price: 6, boost: "rocket" },
-  { id: "mega", name: "Mega pup", about: "The next pup links from twice as far", price: 8, boost: "mega" },
   { id: "goo", name: "Goo boots", about: "The next pup clings to what it touches", price: 5, boost: "sticky" },
   { id: "parasail", name: "Parasail", about: "Steer the next pup as it floats down", price: 6, boost: "glide" },
   { id: "rewind", name: "Rewind", about: "Take back the last launch", price: 5 },
@@ -27,10 +26,8 @@ export const ITEMS: Item[] = [
 export const item = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
 
 /** Lasting upgrades, unlocked by the total number of stars won. */
-export type PerkId = "trace" | "steer" | "lineup";
+export type PerkId = "lineup";
 export const PERKS: Array<{ id: PerkId; name: string; about: string; stars: number }> = [
-  { id: "trace", name: "Landing trace", about: "See landings after Act 1 too", stars: 10 },
-  { id: "steer", name: "Steerable helmets", about: "Nudge every pup left or right as it flies", stars: 18 },
   { id: "lineup", name: "Spare helmet", about: "One more helmet on every level", stars: 45 },
 ];
 export type OutfitId = "none" | "party" | "bow" | "vulpine" | "wool" | "db9000" | "crown" | "forge";
@@ -50,11 +47,14 @@ export const OUTFITS: Array<{ id: OutfitId; name: string; stars: number; price: 
 export const GIFT_AFTER = 3;
 export const GIFTS: ItemId[] = ["bridge", "revive", "hug", "rewind"];
 
-/** A level as it is with the player's lasting upgrades. */
-export function equip(level: LevelData, perks: { lineup: boolean; steer: boolean }): LevelData {
-  return {
-    ...level,
-    helmets: level.helmets + (perks.lineup ? 1 : 0),
-    steerable: perks.steer,
-  };
+/** Stardust for the first time a puzzle is solved, on top of what was picked up in it. */
+export const PUZZLE_DUST = 5;
+
+/** What a level's hint costs in stardust: as much as solving a puzzle brings in. */
+export const HINT_PRICE = 5;
+
+/** A level as it is with the player's lasting upgrades. They would spoil a puzzle. */
+export function equip(level: LevelData, perks: { lineup: boolean }): LevelData {
+  if (level.puzzle) return level;
+  return { ...level, helmets: level.helmets + (perks.lineup ? 1 : 0) };
 }

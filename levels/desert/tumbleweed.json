@@ -1,0 +1,52 @@
+{
+  "name": "Tumbleweed",
+  "hint": "Let the walls do the steering.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "specials": ["baby"],
+  "goals": [
+    { "x": 188, "y": 879, "part": "wheel" },
+    { "x": 243, "y": 711, "part": "dome" },
+    { "x": 476, "y": 576, "part": "tank" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 236, "y": 915, "width": 56, "height": 10 },
+    { "type": "platform", "x": 291, "y": 747, "width": 56, "height": 10 },
+    { "type": "platform", "x": 428, "y": 612, "width": 56, "height": 10 },
+    { "type": "platform", "x": 188, "y": 909, "width": 30, "height": 10 },
+    { "type": "platform", "x": 243, "y": 741, "width": 30, "height": 10 },
+    { "type": "platform", "x": 476, "y": 606, "width": 30, "height": 10 },
+    { "type": "wall", "x": 157, "y": 658, "width": 105, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 109, "y": 486, "width": 16, "height": 75, "bouncy": true },
+    { "type": "wall", "x": 401, "y": 468, "width": 106, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 99, "y": 849, "width": 117, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 250, "y": 481, "width": 70, "height": 16, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 392, "y": 568 },
+    { "x": 392, "y": 618 },
+    { "x": 331, "y": 703 },
+    { "x": 331, "y": 753 },
+    { "x": 276, "y": 871 },
+    { "x": 276, "y": 921 },
+    { "x": 210, "y": 1000 },
+    { "x": 210, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 99, "y": 731 },
+    { "x": 179, "y": 708 },
+    { "x": 103, "y": 819 },
+    { "x": 226, "y": 819 },
+    { "x": 173, "y": 780 },
+    { "x": 231, "y": 660 },
+    { "x": 335, "y": 507 },
+    { "x": 269, "y": 602 },
+    { "x": 391, "y": 540 },
+    { "x": 130, "y": 630 },
+    { "x": 182, "y": 593 },
+    { "x": 516, "y": 712 },
+    { "x": 353, "y": 576 },
+    { "x": 476, "y": 639 }
+  ]
+}

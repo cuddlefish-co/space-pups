@@ -1,0 +1,42 @@
+{
+  "name": "Hold Fast",
+  "hint": "Red pushes that ledge away, unless somebody holds it still.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [75, 525],
+  "specials": [null, "sticky", null],
+  "magnets": [],
+  "colors": [0, 1, 1],
+  "goals": [
+    { "x": 236, "y": 640 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 290, "y": 730, "width": 24, "height": 10, "rail": { "color": 0, "x": -60, "y": 0 } },
+    { "type": "platform", "x": 236, "y": 816, "width": 36, "height": 10 },
+    { "type": "platform", "x": 110, "y": 742, "width": 44, "height": 10 },
+    { "type": "platform", "x": 176, "y": 742, "width": 34, "height": 10 },
+    { "type": "wall", "x": 178, "y": 682, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 150, "y": 694.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 150, "y": 737.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 692, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 732, "width": 8, "height": 44, "bouncy": true },
+    { "type": "wall", "x": 152, "y": 754, "width": 12, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 190, "y": 754, "width": 40, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 236, "y": 670, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 156, "y": 770 },
+    { "x": 156, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 158, "y": 914 },
+    { "x": 124, "y": 892 },
+    { "x": 193, "y": 772 },
+    { "x": 384, "y": 925 },
+    { "x": 450, "y": 859 },
+    { "x": 121, "y": 594 },
+    { "x": 469, "y": 825 },
+    { "x": 262, "y": 711 }
+  ]
+}

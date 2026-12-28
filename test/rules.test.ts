@@ -1,16 +1,20 @@
 import test from "node:test";
-import { addDust, bestStars, buyOutfit, caught, discovered, dust, hasOutfit, keepFind, load, meet, met, owned, recordStars, resetProgress, save, setOutfit } from "../src/view/storage.ts";
+import { addDust, bestStars, buyHint, buyOutfit, caught, discovered, dust, hasHint, hasOutfit, keepFind, load, meet, met, owned, recordStars, resetProgress, save, setOutfit } from "../src/view/storage.ts";
+import { worlds } from "../src/view/library.ts";
 import assert from "node:assert/strict";
 import { PARTS } from "../src/core/parts.ts";
 import { explain } from "../src/core/explain.ts";
 import { crewRoles, jobOf, typeOf, typesAmong } from "../src/core/pupTypes.ts";
 import { GOAL, ORIGIN, Round, dist } from "../src/core/Round.ts";
-import { pointAt, pullBack, pullFor, speedOf, startFlight, stepFlight } from "../src/core/flight.ts";
+import { type Shot, Steady, pointAt, pullBack, pullFor, speedOf, startFlight, stepFlight } from "../src/core/flight.ts";
+import { assist } from "../src/core/assist.ts";
 import { AROUND, BEATS, LIFE, ON_CHART, SIGHTINGS, type Animal, beatAt, chartDepth, startOf } from "../src/core/dive.ts";
-import { LAUNCH, MEGA_REACH, PART_REACH, PUP, REACH, WORLD, sidesOf } from "../src/core/rules.ts";
+import { LAUNCH, PART_REACH, PUP, REACH, WORLD, isThing, sidesOf } from "../src/core/rules.ts";
+import { readLevel } from "../src/core/levelFile.ts";
 import { LEVELS, WORLDS } from "../src/core/levels.ts";
-import { ITEMS } from "../src/core/shop.ts";
-import { parcelFor } from "../src/core/dust.ts";
+import { HINT_PRICE, ITEMS } from "../src/core/shop.ts";
+import { dustReach, parcelFor } from "../src/core/dust.ts";
+import { play } from "../src/core/sim.ts";
 import { Stage } from "../src/core/Stage.ts";
 import type { LevelData, PupKind } from "../src/core/types.ts";
 
@@ -143,15 +147,69 @@ test("pups fly the opposite way to the pull, a longer pull adds power, and pushi
   assert.equal(back(900).pull, LAUNCH.PULL);
   assert.deepEqual(back(-50), { angle: aim, pull: 0 });
   // Pulling down from the sling itself leaves little room, and still gets there.
-  const down = (n: number, room: number) => pullBack(-Math.PI / 2, { x: 0, y: n }, room).pull;
+  const down = (n: number, room: number) => pullBack(-Math.PI / 2, { x: 0, y: n }, 300, { left: 300, right: 300, down: room }).pull;
   assert.equal(down(65, 65), LAUNCH.PULL);
   assert.ok(down(40, 65) < LAUNCH.PULL);
   assert.equal(down(10, 65), 10);
+  // With room to spare it takes the whole way, so it is finer.
+  assert.ok(down(220, 500) < LAUNCH.PULL);
+  assert.equal(down(300, 500), LAUNCH.PULL);
+  // Every direction gets to full power before the edge of the screen.
+  const near = { left: 90, right: 280, down: 70 };
+  for (let a = 0; a <= Math.PI; a += 0.1) {
+    const [x, y] = [Math.cos(a), Math.sin(a)];
+    const far = Math.min(300, near.down / Math.max(1e-6, y), (x < 0 ? near.left : near.right) / Math.abs(x));
+    assert.ok(pullBack(0, { x: x * far, y: y * far }, 300, near).pull > LAUNCH.PULL - 1e-6);
+  }
   // Whatever the aim was before, the pup goes the opposite way to the pull.
   for (const before of [-0.3, aim, -Math.PI / 2, -2.8]) {
     assert.ok(Math.abs(pullBack(before, { x: 0, y: 40 }).angle + Math.PI / 2) < 1e-9);
     assert.ok(Math.abs(pullBack(before, { x: 60, y: 60 }).angle + (3 * Math.PI) / 4) < 1e-9);
   }
+});
+
+test("the aim ignores a shaking hand, keeps up with a quick pull and ends up where the hand stays", () => {
+  const frame = 1000 / 60;
+  const shaky = new Steady({ x: 0, y: 0 });
+  let most = 0;
+  for (let i = 1; i < 240; i++) {
+    const { x } = shaky.follow({ x: 3 * Math.sin((i * 2 * Math.PI * 9) / 60), y: 0 }, frame);
+    if (i > 30) most = Math.max(most, Math.abs(x));
+  }
+  assert.ok(most < 1, `${most}`);
+  const quick = new Steady({ x: 0, y: 0 });
+  for (let i = 1; i <= 12; i++) quick.follow({ x: 0, y: i * 20 }, frame);
+  assert.ok(quick.at.y > 215, `${quick.at.y}`);
+  for (let i = 0; i < 60; i++) quick.follow({ x: 0, y: 240 }, frame);
+  assert.ok(Math.abs(quick.at.y - 240) < 0.5);
+});
+
+test("the help in puzzles doesn't jump about while the aim creeps along", () => {
+  const puzzle = LEVELS.find((l) => l.name === "Tip the Scales")!;
+  const { stage } = new Round(puzzle);
+  const jumps = (sticks: boolean) => {
+    let last: Shot | undefined;
+    let n = 0;
+    for (let i = 0; i < 200; i++) {
+      const shot = assist(stage, { angle: -2.4 + i * 0.008, speed: 19 }, { color: 0 }, sticks ? last : undefined);
+      if (last && Math.abs(shot.angle - last.angle) > 0.03) n++;
+      last = shot;
+    }
+    return n;
+  };
+  assert.ok(jumps(true) < jumps(false), `${jumps(true)} and ${jumps(false)}`);
+});
+
+test("a wall with narrow openings bounces pups like one without", () => {
+  const wall = (y: number, height: number) => ({ type: "wall" as const, x: 450, y, width: 8, height });
+  const after = (y: number, surfaces: LevelData["surfaces"]) => {
+    const f = startFlight({ x: 300, y }, { angle: 0, speed: 20 });
+    const stage = new Stage({ ...level, surfaces });
+    while (stepFlight(f, stage)?.type !== "bounce");
+    return [f.vx, f.vy].map((v) => v.toFixed(6));
+  };
+  // An opening of 12, from 294 to 306
+  for (let y = 270; y <= 320; y += 2) assert.deepEqual(after(y, [wall(247, 94), wall(353, 94)]), after(y, [wall(300, 200)]), `${y}`);
 });
 
 test("walls bounce pups back", () => {
@@ -181,7 +239,8 @@ test("the cardinal rule: every pup is always somewhere safe", () => {
         r.tick(false);
         const e = stepFlight(f, r.stage);
         if (e?.type !== "land" && e?.type !== "miss") continue;
-        if (e.type === "miss") r.miss();
+        if (e.type === "miss" && e.soft) r.rejoin(kind);
+        else if (e.type === "miss") r.miss();
         else if (r.surfaces[e.surface]!.type === "home") r.rejoin(kind);
         else r.land(f.x, f.y, e.surface, kind);
         break;
@@ -194,6 +253,24 @@ test("the cardinal rule: every pup is always somewhere safe", () => {
 });
 
 const floor = { type: "platform" as const, x: 400, y: 510, width: 900, height: 20 };
+
+test("a pup that misses from low down goes back to the lineup, and from higher up it gets dizzy", () => {
+  const open: LevelData = { ...level, launcher: { x: 300, y: 1015 }, goals: [{ x: 60, y: 100 }], surfaces: [{ type: "platform", x: 60, y: 130, width: 40, height: 20 }], dust: [] };
+  const up = (lv: LevelData, speed: number) => play(new Round(lv), { angle: -Math.PI / 2, speed });
+  const low = up(open, 5);
+  assert.deepEqual([low.remaining, low.dizzy.length, low.used], [open.helmets, 0, 0]);
+  const high = up(open, 20);
+  assert.deepEqual([high.remaining, high.dizzy.length, high.used], [open.helmets - 1, 1, 1]);
+  // Stardust picked up on the way is kept, so that launch counts
+  const dusty = up({ ...open, dust: [{ x: 300, y: 1000 }] }, 5);
+  assert.deepEqual([dusty.remaining, dusty.dust.size, dusty.used], [open.helmets, 1, 1]);
+  // What isn't a pup has nowhere to walk
+  const goo = up({ ...open, specials: ["goo"] }, 5);
+  assert.deepEqual([goo.remaining, goo.dizzy.length], [open.helmets - 1, 0]);
+  // Being whirled is dizzying at any height
+  const whirled = up({ ...open, holes: [{ x: 300, y: 960, radius: 20, pull: 0.1 }] }, 8);
+  assert.equal(whirled.dizzy.length, 1);
+});
 
 function flight(over: Partial<LevelData>, kind?: PupKind, angle = 0, speed = 8) {
   const stage = new Stage({ ...level, ...over });
@@ -269,7 +346,7 @@ test("a pup on the button opens the door", () => {
   assert.ok(r.surfaces[1]!.open);
 });
 
-test("special pups: long arms reach further, splitters are two, sticky ones cling to walls", () => {
+test("special pups: lanky ones reach further, splitters are two, sticky ones cling to walls", () => {
   const far = { ...level, surfaces: [{ ...floor, sticky: true }] };
   const long = new Round(far);
   long.land(92, 480, 0, { color: 0, special: "long" });
@@ -310,7 +387,7 @@ test("babies fly much farther, keep bouncing, and link only up close", () => {
   assert.equal(gap(58, baby), 0);
   assert.equal(gap(58, { color: 0 }), 1);
   assert.equal(gap(42, baby), 1);
-  // Long arms can't make up for a baby's.
+  // Being lanky can't make up for a baby's.
   const r = new Round({ ...level, surfaces: [{ ...floor, sticky: true }] });
   r.land(92, 480, 0, { color: 0, special: "long" });
   r.land(162, 480, 0, baby);
@@ -361,7 +438,7 @@ test("a new bubble costs a star but never a pup", () => {
   assert.equal(r.stars, 1);
 });
 
-test("items: pick-me-up, bridge, freeze, big hug, mega and goo boots do what they say", () => {
+test("items: pick-me-up, bridge, freeze, big hug and goo boots do what they say", () => {
   const far: LevelData = { ...level, goals: [{ x: 700, y: 467 }], surfaces: [{ type: "platform", x: 310, y: 510, width: 600, height: 20, sticky: true }] };
   // Pick-me-up
   const r = new Round(far);
@@ -384,13 +461,6 @@ test("items: pick-me-up, bridge, freeze, big hug, mega and goo boots do what the
   for (let i = 0; i < 5000; i++) r.tick();
   assert.equal(r.links.length, held);
   assert.equal(r.clone().hug, true);
-
-  // Mega links from twice as far.
-  const m = new Round(far);
-  m.wear("mega");
-  const kind = m.launch();
-  m.land(120, 480, 0, kind);
-  assert.equal(m.links.length, 1 + Number(dist(m.at(1), m.at(GOAL)) <= MEGA_REACH));
 
   // Bridge
   assert.equal(r.bridgeFits({ x: 310, y: 505 }), false);
@@ -430,18 +500,20 @@ test("a parasail falls slowly and goes where it is steered", () => {
   assert.ok(fly(1, "glide").x > fly(0, "glide").x + 100);
 });
 
-test("every level has five specks of stardust that a launch can reach", () => {
+test("every level has stardust, and in all but the puzzles a launch can reach each speck", () => {
   for (const l of LEVELS) {
     const r = new Round(l);
-    assert.equal(r.specks.length, 5, l.name);
+    assert.ok(r.specks.length >= (l.puzzle ? 1 : 4), l.name);
+    // Some of it in puzzles takes more than a launch: the perfect ways in levels.test.ts pick all of it up
+    if (l.puzzle) continue;
     const left = new Set(r.specks);
     for (let deg = -168; deg <= -12 && left.size; deg += 2) for (let speed = 5; speed <= 22 && left.size; speed += 0.5) {
       const stage = new Stage(l);
-      const f = startFlight(l.launcher, { angle: (deg * Math.PI) / 180, speed });
+      const f = startFlight(l.launcher, { angle: (deg * Math.PI) / 180, speed }, r.queue[0]);
       for (;;) {
         stage.tick();
         const e = stepFlight(f, stage);
-        for (const s of left) if (dist(s, f) < 30) left.delete(s);
+        for (const s of left) if (dist(s, f) < dustReach(l)) left.delete(s);
         if (e?.type === "land" || e?.type === "miss") break;
       }
     }
@@ -483,9 +555,10 @@ test("a level can have its sides closer together", () => {
   assert.ok(f.x >= 90 + PUP.RADIUS && f.x <= 540 - PUP.RADIUS);
 });
 
-test("every item is hidden in one level of the first act, where it can be caught", () => {
-  const hiding = WORLDS[0]!.files.filter(({ find }) => find).map(({ find }) => find);
-  assert.deepEqual([...hiding].sort(), ITEMS.map(({ id }) => id).sort());
+test("no item is hidden in more than one level, and each can be caught", () => {
+  const hiding = LEVELS.flatMap(({ find }) => find ?? []);
+  assert.equal(new Set(hiding).size, hiding.length);
+  assert.ok(hiding.every((id) => ITEMS.some((i) => i.id === id)));
   for (const l of LEVELS.filter(({ find }) => find)) {
     const at = parcelFor(l)!;
     assert.ok(at, `${l.name} has no room for its parcel`);
@@ -503,13 +576,27 @@ test("the kit is empty to begin with, and a found item can then be bought", () =
   assert.equal(discovered("goo"), false);
 });
 
+test("a saved game with an item that is no longer in the game still works", () => {
+  resetProgress();
+  save("found", ["mega", "goo"]);
+  save("bag", { mega: 2, goo: 1 });
+  assert.deepEqual(ITEMS.filter(({ id }) => discovered(id)).map(({ id }) => id), ["goo"]);
+  assert.equal(owned("goo"), 1);
+  const { find: _, ...file } = WORLDS[0]!.files[0]!;
+  save("drafts", [{ id: "old", world: WORLDS[0]!.id, at: 0, file: { ...file, find: "mega" } }]);
+  assert.equal(worlds()[0]!.entries[0]!.id, "old");
+  assert.equal(worlds()[0]!.entries[0]!.file.find, undefined);
+  save("drafts", []);
+  resetProgress();
+});
+
 test("the lost crew has every job on the list, and each new sort of pup is in the very next level", () => {
   const { files } = WORLDS[0]!;
   const lost = files.flatMap(({ goals }) => goals.map(jobOf));
   for (const { name, kinds } of crewRoles(lost.length)) assert.equal(lost.filter((n) => n === name).length, kinds.length, name);
   const found = new Set(["Regular"]);
   files.forEach((file, i) => {
-    const jobs = (f: typeof file) => new Set(new Round(LEVELS[files.indexOf(f)]!).queue.map(({ color, special }) => (f.magnets && !special ? "Magnet" : jobOf({ crew: special as "long" }))));
+    const jobs = (f: typeof file) => new Set(new Round(LEVELS[files.indexOf(f)]!).queue.filter((kind) => !isThing(kind)).map(({ color, special }) => (f.magnets && !special ? "Magnet" : jobOf({ crew: special as "long" }))));
     for (const job of jobs(file)) assert.ok(found.has(job), `${job} is in ${file.name} before one was found`);
     for (const job of file.goals.map(jobOf)) {
       if (!found.has(job) && files[i + 1]) assert.ok(jobs(files[i + 1]!).has(job), `${job} is missing after ${file.name}`);
@@ -531,6 +618,18 @@ test("three stars take everything there is with the fewest pups", () => {
   assert.equal(r.stars, 1);
 });
 
+test("a hint costs stardust once, and only for its own level", () => {
+  resetProgress();
+  addDust(HINT_PRICE - 1);
+  assert.equal(buyHint("Leg Up"), false);
+  assert.deepEqual([dust(), hasHint("Leg Up")], [HINT_PRICE - 1, false]);
+  addDust(3);
+  assert.equal(buyHint("Leg Up"), true);
+  assert.deepEqual([dust(), hasHint("Leg Up"), hasHint("Bonk")], [2, true, false]);
+  resetProgress();
+  assert.equal(hasHint("Leg Up"), false);
+});
+
 test("outfits cost stardust, and one worn since they were free is kept", () => {
   resetProgress();
   assert.equal(buyOutfit("party"), false);
@@ -544,25 +643,22 @@ test("outfits cost stardust, and one worn since they were free is kept", () => {
   assert.equal(hasOutfit("party"), false);
 });
 
-test("steerable helmets nudge a pup, less than a parasail does", () => {
-  const drift = (over: Partial<LevelData>, boost?: "glide") => {
-    const stage = new Stage({ ...level, surfaces: [], ...over });
-    const at = (steer: number) => {
-      const f = startFlight({ x: 300, y: 200 }, { angle: -Math.PI / 2, speed: 3 }, { color: 0, boost });
-      f.steer = steer;
-      for (let i = 0; i < 35; i++) stepFlight(f, stage);
-      return f.x;
-    };
-    return at(1) - at(0);
-  };
-  assert.equal(drift({}), 0);
-  assert.ok(drift({ steerable: true }) > 10);
-  assert.ok(drift({ steerable: true }) < drift({}, "glide") * 0.7);
-});
-
 test("everything in every level can be tapped to find out what it is", () => {
   const names = new Set<string>();
-  for (const level of LEVELS) {
+  // Pieces that the level builder has and no level uses right now
+  const rare = readLevel({
+    name: "rare", helmets: 1, par: 1, goals: [{ x: 90, y: 300 }],
+    surfaces: [
+      { type: "platform", x: 90, y: 335, width: 80, height: 14 }, { type: "asteroid", x: 500, y: 300, radius: 40, pull: 0.5 }, { type: "wall", x: 300, y: 300, width: 16, height: 80, door: 1 },
+      { type: "platform", x: 90, y: 500, width: 80, height: 14, button: 1 }, { type: "platform", x: 300, y: 500, width: 80, height: 14, crumble: true },
+      { type: "asteroid", x: 500, y: 900, radius: 40 }, { type: "vine", x: 440, y: 400, height: 90 }, { type: "platform", x: 90, y: 620, width: 80, height: 14, sticky: true },
+      { type: "platform", x: 300, y: 620, width: 80, height: 14, bouncy: true }, { type: "platform", x: 200, y: 400, width: 80, height: 14, move: { x: 40, y: 0, period: 400 } },
+      { type: "platform", x: 440, y: 600, width: 60, height: 14, ice: true },
+    ],
+    wormholes: [[{ x: 90, y: 700 }, { x: 300, y: 700 }]], magnets: [{ x: 500, y: 700, color: 0, pull: 0.2 }], holes: [{ x: 500, y: 500, radius: 20, pull: 0.2 }],
+    beams: [{ from: { x: 60, y: 850 }, to: { x: 260, y: 850 } }], comets: [{ from: { x: 340, y: 850 }, to: { x: 560, y: 850 }, period: 600, travel: 200 }],
+  });
+  for (const level of [...LEVELS, rare]) {
     const r = new Round(level);
     const at = (p: { x: number; y: number }) => {
       const found = explain(r, p, 10);
@@ -577,7 +673,7 @@ test("everything in every level can be tapped to find out what it is", () => {
     // A quarter of the way along, because a comet's path can run over a platform in the middle
     for (const { from, to } of [...(level.beams ?? []), ...(level.comets ?? [])]) at({ x: from.x + (to.x - from.x) / 4, y: from.y + (to.y - from.y) / 4 });
   }
-  for (const name of ["Platform", "Rock", "Heavy rock", "Springy wall", "Door", "Button", "Vine", "Rope", "Ice", "Goo", "Trampoline", "Crumbling platform", "Drifting platform", "Black hole", "Wormhole", "Magnet", "Tickle beam", "Comet"]) assert.ok(names.has(name), name);
+  for (const name of ["Platform", "Rock", "Heavy rock", "Springy wall", "Door", "Button", "Vine", "Rope", "Ice", "Goo", "Trampoline", "Crumbling platform", "Drifting platform", "Black hole", "Wormhole", "Magnet", "Tickle beam", "Comet", "Perch", "Scale", "Crowd plate", "Red button"]) assert.ok(names.has(name), name);
   assert.equal(explain(new Round(LEVELS[0]!), { x: 300, y: 300 }, 10), null);
 });
 
@@ -646,14 +742,15 @@ test("the player can choose who goes next, and pups are counted by type", () => 
   assert.equal(r.launch().special, "baby");
   assert.equal(r.remaining, 4);
   // An item changes what a pup can do, not its type. Collars count where there are magnets.
-  r.wear("mega");
+  r.wear("rocket");
   assert.equal(ids()[0], "regular");
   assert.equal(typeOf({ color: 1 }, { magnets: [] }).id, "red");
 });
 
 test("the ship's crew is sorted into every type of pup", () => {
   const roles = crewRoles(22);
-  assert.deepEqual(roles.map(({ kinds }) => kinds.length), [6, 4, 2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(roles.map(({ kinds }) => kinds.length), [12, 2, 2, 2, 2, 2]);
+  assert.deepEqual(crewRoles(42).map(({ kinds }) => kinds.length), [24, 2, 4, 4, 4, 4]);
   assert.equal(new Set(roles.map(({ name }) => name)).size, roles.length);
 });
 

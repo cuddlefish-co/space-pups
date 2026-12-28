@@ -4,11 +4,12 @@ import { PUP, WORLD } from "../core/rules.ts";
 import { Cutscene } from "./Cutscene.ts";
 import { PUP_SIZE, PupView, STAND } from "../view/PupView.ts";
 import { drawHulk } from "../view/crash.ts";
-import { CRASH_WORLD, worlds } from "../view/library.ts";
+import { DOME, PIECES, drawPiece } from "../view/glass.ts";
+import { CRASH_WORLD, shipParts, worlds } from "../view/library.ts";
 import { drawBackdrop, useLook } from "../view/looks.ts";
-import { drawFitted, drawPart } from "../view/parts.ts";
+import { drawFitted, drawPart, partName } from "../view/parts.ts";
 import { drawGlobe, drawHeat, drawLookBack } from "../view/reentry.ts";
-import { AT_WINDOW, drawWholeSaucer } from "../view/saucer.ts";
+import { AT_WINDOW, drawAboard, drawWholeSaucer } from "../view/saucer.ts";
 import { lookAt } from "../view/screen.ts";
 import { sound } from "../view/sound.ts";
 import { load, save } from "../view/storage.ts";
@@ -24,17 +25,29 @@ const FLOOR = SAND - STAND * CREW_SIZE;
 /** Where each of the crew ends up. The last is the smallest. */
 const SPOTS = [178, 239, 300, 361, 422] as const;
 const TINY = SPOTS.length - 1;
+/** Where in the dome each of them comes out. */
+const THROWN = [-44, -20, 0, 22, 34] as const;
+/** The middle of a piece of the dome. */
+const middleOf = (i: number) => {
+  const all = PIECES[i]!;
+  return { x: all.reduce((n, p) => n + p.x, 0) / all.length, y: all.reduce((n, p) => n + p.y, 0) / all.length };
+};
 /** Who lands head first. */
 const HEAD_FIRST = [1, 3];
 /** The crew from the ship's side: where each stands, how it takes the news, and how large all of them are from there. */
 const CLOSE = 2.7;
-const FACES: ReadonlyArray<{ x: number; y: number; how: "grimace" | "hide" | "sad" }> = [
-  { x: 490, y: 905, how: "grimace" }, { x: 398, y: 765, how: "sad" }, { x: 300, y: 915, how: "hide" }, { x: 202, y: 765, how: "grimace" }, { x: 112, y: 905, how: "sad" },
+const FACES: ReadonlyArray<{ x: number; y: number; how: "teeth" | "hide" | "sad" }> = [
+  { x: 490, y: 905, how: "teeth" }, { x: 398, y: 765, how: "sad" }, { x: 300, y: 915, how: "hide" }, { x: 202, y: 765, how: "teeth" }, { x: 112, y: 905, how: "sad" },
 ];
+
+/** A bit of the dome on its way through the air: one of its four pieces, or a splinter as wide as `size`. */
+interface Shard { x: number; y: number; vx: number; vy: number; turn: number; spin: number; piece: number | null; size: number; /** Where it comes down, and whether it has. */ floor: number; down: boolean }
 
 /** The start of the story, told without words: how the ship came down in Baja. RepairScene has the end. */
 export class StoryScene extends Cutscene {
-  private ship = { x: 0, y: 0, scale: 1, turn: 0, shake: 0, smoke: 0, broken: false, shown: true, heat: 0, way: 0 };
+  private ship = { x: 0, y: 0, scale: 1, turn: 0, shake: 0, smoke: 0, broken: false, shown: true, heat: 0, way: 0, /** How far its dome has cracked. */ cracks: 0 };
+  private shards: Shard[] = [];
+  private glass!: Phaser.GameObjects.Graphics;
   /** Earth from above while the ship is still in space: its middle, its size, and how much of the view is glare. */
   private space = { on: false, x: 0, y: 0, r: 0, glare: 0 };
   /** How much closer than usual the camera is, with the ground always at the bottom. */
@@ -53,7 +66,8 @@ export class StoryScene extends Cutscene {
 
   init() {
     this.begin();
-    this.ship = { x: -260, y: 300, scale: 1.25, turn: 0, shake: 0, smoke: 0, broken: false, shown: true, heat: 0, way: 0 };
+    this.ship = { x: -260, y: 300, scale: 1.25, turn: 0, shake: 0, smoke: 0, broken: false, shown: true, heat: 0, way: 0, cracks: 0 };
+    this.shards = [];
     this.lens = { zoom: 1 };
     this.space = { on: false, x: 330, y: 660, r: 150, glare: 0 };
     this.fitted = new Set(PART_IDS);
@@ -69,13 +83,14 @@ export class StoryScene extends Cutscene {
     this.globe = this.add.graphics().setDepth(1);
     this.glare = this.add.graphics().setDepth(20);
     this.art = this.add.graphics().setDepth(2);
+    this.glass = this.add.graphics().setDepth(9);
     this.stage();
     this.first = !load("story", false);
     save("story", true);
     void this.crash();
   }
 
-  protected draw(time: number) {
+  protected draw(time: number, seconds: number) {
     const { x, y, scale, turn, shake, smoke, broken, shown, heat, way } = this.ship;
     const { zoom } = this.lens;
     this.cameras.main.setZoom(RES * zoom).setScroll((WIDTH - WIDTH / zoom) / 2, HEIGHT - HEIGHT / zoom);
@@ -85,7 +100,7 @@ export class StoryScene extends Cutscene {
       this.art.save().translateCanvas(x + Math.sin(time / 23) * shake, y + Math.cos(time / 19) * shake).scaleCanvas(scale, scale);
       drawHeat(this.art, time, way, heat);
       this.art.rotateCanvas(turn);
-      if (broken) drawHulk(this.art, (id) => this.fitted.has(id));
+      if (broken) drawHulk(this.art, (id) => this.fitted.has(id), { cracks: this.ship.cracks, inside: () => drawAboard(this.art, time, AT_WINDOW) });
       else {
         drawFitted(this.art, (id) => this.fitted.has(id));
         drawWholeSaucer(this.art, time, AT_WINDOW);
@@ -94,7 +109,31 @@ export class StoryScene extends Cutscene {
       // Dug into the sand on the side that hit first
       if (broken) this.art.fillStyle(0x7d4238).fillEllipse(x + 95, y + 74, 300, 62).fillStyle(0x6e3630).fillEllipse(x + 20, y + 88, 460, 64);
     }
+    this.drawShards(seconds);
     if (smoke && Math.random() < smoke) this.puff({ x: x + (broken ? 120 : -70) * scale * 0.6 + (Math.random() - 0.5) * 30, y: y + (broken ? -10 : 14) }, 0xcbb3c4, 24, 1500, 40);
+  }
+
+  /** Splinters stay in the sand where they come down. The four pieces fly on over the dunes. */
+  private drawShards(seconds: number) {
+    const g = this.glass.clear();
+    this.shards = this.shards.filter(({ x }) => x > -120 && x < WIDTH + 120);
+    for (const s of this.shards) {
+      if (!s.down) {
+        s.vy += 900 * seconds;
+        s.x += s.vx * seconds;
+        s.y += s.vy * seconds;
+        s.turn += s.spin * seconds;
+        if (s.piece === null && s.y > s.floor) Object.assign(s, { y: s.floor, down: true });
+      }
+      g.save().translateCanvas(s.x, s.y).rotateCanvas(s.turn);
+      if (s.piece === null) g.fillStyle(0xd8fffb, 0.85).fillTriangle(-s.size, s.size * 0.4, s.size * 0.8, s.size * 0.5, s.size * 0.1, -s.size * 0.7);
+      else {
+        const { x, y } = middleOf(s.piece);
+        g.scaleCanvas(s.size, s.size).translateCanvas(-x, -y);
+        drawPiece(g, s.piece);
+      }
+      g.restore();
+    }
   }
 
   /** Stars with Earth among them, and the glare of the fall over everything. */
@@ -139,7 +178,7 @@ export class StoryScene extends Cutscene {
     this.time.delayedCall(700, () => this.chorus(1.2));
     this.time.delayedCall(1150, () => {
       sound.pop();
-      this.lose("antenna", -380, -120);
+      this.lose("snacks", -380, -120);
     });
     await this.move(ship, { x: 235, y: 330 }, 2100, "Sine.out");
 
@@ -167,7 +206,8 @@ export class StoryScene extends Cutscene {
     // Out of the evening sky over the desert, shedding the rest on the way
     Object.assign(ship, { x: 60, y: -90, scale: 1.1, turn: 0, shake: 5, smoke: 0.5, heat: 0.9, way: 1.25 });
     this.tweens.add({ targets: space, glare: 0, duration: 420 });
-    const rest = PART_IDS.filter((id) => this.fitted.has(id));
+    // All but the dome, which holds until it hits the ground
+    const rest = PART_IDS.filter((id) => this.fitted.has(id) && id !== "dome");
     rest.forEach((id, i) => this.time.delayedCall(160 + i * 170, () => this.lose(id, (i % 2 ? -1 : 1) * (380 + i * 25), 120 - i * 50)));
     sound.hum(620, 90, 1.9);
     this.tweens.add({ targets: ship, x: REST.x, duration: 1900, ease: "Sine.inOut" });
@@ -177,13 +217,29 @@ export class StoryScene extends Cutscene {
     sound.thud();
     this.cameras.main.shake(480, 0.012);
     Object.assign(ship, { broken: true, turn: REST.tilt, shake: 0, smoke: 0.12, heat: 0 });
-    this.fitted.clear();
-    for (let i = 0; i < 80; i++) this.puff({ x: REST.x + (Math.random() - 0.5) * 380, y: REST.y + 50 }, i % 3 ? 0xd9a06a : 0xecc07c, 46, 1500 + Math.random() * 1100, 120 + Math.random() * 320);
+    this.fitted = new Set(["dome"]);
+    // Most of the sand goes off to the sides, so that the dome can be seen
+    for (let i = 0; i < 80; i++) {
+      const side = i % 2 ? 1 : -1;
+      this.puff({ x: REST.x + side * (120 + Math.random() * 110), y: REST.y + 60 }, i % 3 ? 0xd9a06a : 0xecc07c, 40, 1300 + Math.random() * 900, 80 + Math.random() * 200, side * 150);
+    }
+    void this.move(this.lens, { zoom: 1.55 }, 420, "Cubic.out");
 
-    // Everyone is thrown out into the soft sand, some of them head first
-    SPOTS.forEach((x, i) => this.time.delayedCall(260 + i * 170, () => this.bounceOut(x, i)));
-    await this.wait(1100);
-    await this.move(this.lens, { zoom: 1.7 }, 1500, "Cubic.inOut");
+    // The glass takes it for a moment, and then no longer
+    await this.wait(260);
+    sound.crackle(4);
+    await this.move(ship, { cracks: 0.45 }, 200, "Quad.out");
+    await this.wait(230);
+    sound.crackle(9);
+    ship.shake = 2;
+    await this.move(ship, { cracks: 1 }, 380, "Quad.in");
+    await this.wait(120);
+    this.shatter();
+
+    // Everyone is thrown out through it into the soft sand, some of them head first
+    SPOTS.forEach((x, i) => this.time.delayedCall(i * 55, () => this.bounceOut(x, i)));
+    await this.wait(1500);
+    await this.move(this.lens, { zoom: 1.7 }, 900, "Cubic.inOut");
     await this.wait(1200);
 
     // One by one they get up, and turn to the ship
@@ -201,23 +257,42 @@ export class StoryScene extends Cutscene {
     this.mission();
   }
 
+  /** The dome bursts, and there is glass everywhere. */
+  private shatter() {
+    const { x, y, turn, scale } = this.ship;
+    sound.shatter();
+    this.cameras.main.shake(260, 0.008);
+    Object.assign(this.ship, { shake: 0, cracks: 0 });
+    this.fitted.clear();
+    /** From the middle of the dome to where that is now. */
+    const at = (p: { x: number; y: number }) => {
+      const [u, v] = [(p.x + DOME.x) * scale, (p.y + DOME.y) * scale];
+      return { x: x + u * Math.cos(turn) - v * Math.sin(turn), y: y + u * Math.sin(turn) + v * Math.cos(turn) };
+    };
+    PIECES.forEach((_, i) => this.shards.push({ ...at(middleOf(i)), vx: [-430, -270, 290, 450][i]!, vy: [-430, -640, -660, -450][i]!, turn, spin: [-5, -7, 8, 6][i]!, piece: i, size: scale, floor: 0, down: false }));
+    for (let i = 0; i < 44; i++) {
+      const a = Math.PI * (1 + Math.random()), r = DOME.r * (0.5 + Math.random() * 0.5), fast = 130 + Math.random() * 430;
+      this.shards.push({ ...at({ x: Math.cos(a) * r, y: Math.sin(a) * r }), vx: Math.cos(a) * fast, vy: Math.sin(a) * fast - 90, turn: a, spin: (Math.random() - 0.5) * 24, piece: null, size: 3 + Math.random() * 6, floor: SAND - 6 + Math.random() * 90, down: false });
+    }
+  }
+
   private bounceOut(x: number, i: number) {
     const pup = new PupView(this, { color: i, ...(i === TINY && { specials: ["baby" as const] }) }, CREW_SIZE, false, "none");
     pup.voice = i * 5 + 2;
     this.crew[i] = pup;
     const under = HEAD_FIRST.includes(i);
     sound.boing();
-    const from = { x: REST.x, y: REST.y - 40 };
+    const from = { x: REST.x + THROWN[i]!, y: REST.y - 50 };
     const to = under ? SAND - 5 : FLOOR;
     pup.setDizzy(!under);
     this.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: 900,
+      duration: 1050 + (i % 3) * 90,
       onUpdate: (tween) => {
         const t = tween.getValue() ?? 1;
         pup.tilt(t * Math.PI * (under ? 3 : 2) * (x < REST.x ? -1 : 1));
-        pup.moveTo(from.x + (x - from.x) * t, from.y + (to - from.y) * t - Math.sin(t * Math.PI) * 210);
+        pup.moveTo(from.x + (x - from.x) * t, from.y + (to - from.y) * t - Math.sin(t * Math.PI) * (250 + (i % 3) * 45));
       },
       onComplete: () => {
         sound.flop();
@@ -270,6 +345,7 @@ export class StoryScene extends Cutscene {
     this.lens.zoom = 1;
     this.ship.shown = false;
     this.ship.smoke = 0;
+    this.shards = [];
     this.clearAir();
     drawLookBack(this.add.graphics().setDepth(1), this.add.graphics().setDepth(7));
     this.crew = FACES.map(({ x, y, how }, i) => {
@@ -299,15 +375,16 @@ export class StoryScene extends Cutscene {
   private mission() {
     this.endControls();
     const [cx, cy] = [WIDTH / 2, 370];
+    const { all, of } = shipParts();
     const g = this.add.graphics();
     g.fillStyle(0x17103a, 0.94).fillRoundedRect(-250, -190, 500, 380, 22);
     g.lineStyle(3.5, 0xecc07c).strokeRoundedRect(-250, -190, 500, 380, 22);
-    const box = this.add.container(cx, cy, [g, label(this, 0, -150, `Find the ${PART_IDS.length} ship parts`, 34, "#ffe27a")]).setDepth(35);
+    const box = this.add.container(cx, cy, [g, label(this, 0, -150, `Find the ${all} ship parts`, 34, "#ffe27a")]).setDepth(35);
     PART_IDS.forEach((id, i) => {
       const at = { x: ((i % 5) - 2) * 92, y: i < 5 ? -76 : 18 };
       const icon = this.add.graphics(at);
       drawPart(icon, id);
-      box.add([icon, label(this, at.x, at.y + 34, PARTS[id].name, 12, "#ffe6cc", false)]);
+      box.add([icon, partName(this, at.x, at.y + 25, of(id).all > 1 ? `${of(id).all}\u00a0x ${PARTS[id].name}` : PARTS[id].name, 86, "#ffe6cc")]);
       this.tweens.add({ targets: icon, scale: { from: 0, to: 1 }, duration: 260, delay: 150 + i * 70, ease: "Back.out" });
     });
     box.add(button(this, 0, 130, 210, 58, this.first ? "Let's go!" : "Done", () => this.leave(), true));

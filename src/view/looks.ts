@@ -1,7 +1,13 @@
 import Phaser from "phaser";
 import { WORLD } from "../core/rules.ts";
 import { drawCrash } from "./crash.ts";
+import { type Place, drawClimb, drawDepth, waterOf } from "./climb.ts";
+import { drawRopedCard } from "./roped.ts";
+import { drawFishing, drawFishingCard } from "./fishing.ts";
 import { COVER, COVERS, drawGrudge, drawMoonFloor, drawMoonGround, drawSmoulder } from "./stranded.ts";
+import { drawMoonwalk } from "./moonwalk.ts";
+import { drawDesertPage } from "./desertPage.ts";
+import type { Levels, Trek } from "./trek.ts";
 import { RES, COLORS } from "./theme.ts";
 import type { TrackName } from "./music.ts";
 import type { SlingId } from "./slings.ts";
@@ -35,7 +41,16 @@ export interface Look {
   /** How far what is behind its levels fades into the sky, from 0 to 1. */
   haze?: number;
   /** What is behind its levels, where the sky is nearly empty so nothing can be taken for part of the level. */
-  behind?(g: G, rng: Phaser.Math.RandomDataGenerator): ((live: G, time: number) => void) | void;
+  behind?(g: G, rng: Phaser.Math.RandomDataGenerator, place: Place): ((live: G, time: number) => void) | void;
+  /** The sky of a level, if it isn't the same for all of them. */
+  skyOf?(place: Place): [number, number];
+  /**
+   * For a world whose levels go up its page, with the first one at the bottom: draws a page as `tall` as from the last level's card
+   * down to the first, instead of `scene`. `next` is the level to win next, out of `count`. Call what it returns when the page moves: see `drawClimb`.
+   */
+  climb?(scene: Phaser.Scene, tall: number, count: number, next: number): (top: number) => [number, number];
+  /** For a world whose levels go down its page, with the first one at the top: draws a page that scrolls with them, instead of `scene`. */
+  trek?(scene: Phaser.Scene, levels: Levels): Trek;
   /**
    * Draws the scenery of the world's page. Returns something to run every frame, if it moves.
    * Without `wreck` the crashed ship is left out.
@@ -101,6 +116,8 @@ const ALL = {
       stars(g, rng, 150);
       return drawSmoulder(g);
     },
+    trek: drawMoonwalk,
+    // This and the one of the desert only show in the gallery and the builder, and the desert's on its card
     scene: (g, rng) => {
       stars(g, rng, 150);
       drawMoonGround(g);
@@ -111,6 +128,7 @@ const ALL = {
   jungle: {
     name: "Jungle",
     card: 930,
+    cover: (g) => drawFishingCard(g),
     sky: [0x12352c, 0x071a17],
     colors: {
       SPACE: 0x0b241f, PLATFORM: 0x6b4a30, PLATFORM_TOP: 0x74b84a, ASTEROID: 0x6d7364, ASTEROID_DARK: 0x535949,
@@ -121,34 +139,20 @@ const ALL = {
     box: "bundle",
     theme: "jungleSwamp",
     music: "jungle",
-    scene: (g, rng) => {
-      // Trunks far away, then leaves reaching in from both sides
-      for (const [x, w, color] of [[70, 60, 0x0f2f27], [250, 34, 0x0f2d26], [390, 46, 0x0f2f27], [540, 72, 0x0d2a23]] as const) {
-        g.fillStyle(color).fillRect(x - w / 2, 0, w, HEIGHT);
-        for (let i = 0; i < 3; i++) g.fillTriangle(x - w / 2, HEIGHT, x - w / 2 - 34, HEIGHT, x - w / 2, HEIGHT - 170).fillTriangle(x + w / 2, HEIGHT, x + w / 2 + 34, HEIGHT, x + w / 2, HEIGHT - 170);
-      }
-      for (let i = 0; i < 26; i++) {
-        const right = i % 2 === 1;
-        const y = 40 + i * 38 + rng.between(-14, 14);
-        const angle = (right ? Math.PI : 0) + rng.realInRange(-0.7, 0.7);
-        leaf(g, rng.pick([0x14463a, 0x17503a, 0x113d33]), right ? WIDTH + 14 : -14, y, rng.between(80, 150), rng.between(13, 24), angle);
-      }
-      g.lineStyle(3, 0x1d5a3c);
-      for (const [x, long] of [[130, 230], [205, 120], [460, 180], [505, 310]] as const) {
-        g.beginPath().moveTo(x, 0);
-        for (let y = 0; y <= long; y += 8) g.lineTo(x + Math.sin(y / 34 + x) * 7, y);
-        g.strokePath();
-        for (let y = 30; y < long; y += 30) leaf(g, 0x1d5a3c, x + Math.sin(y / 34 + x) * 7, y, 17, 5, y % 60 ? 0.5 : Math.PI - 0.5);
-      }
-      const flies = Array.from({ length: 16 }, () => ({ x: rng.between(30, WIDTH - 30), y: rng.between(180, 1000), s: rng.realInRange(0, 9) }));
+    // The clearing again, high enough for the one who fishes to be seen over the sling
+    haze: 0.84,
+    behind: (g) => {
+      const up = -112;
+      g.save().translateCanvas(0, up);
+      const fishing = drawFishing(g, false);
+      g.restore();
       return (live, time) => {
-        for (const f of flies) {
-          const glow = Math.max(0, Math.sin(time / 900 + f.s * 3));
-          const [x, y] = [f.x + Math.sin(time / 1700 + f.s) * 26, f.y + Math.cos(time / 2100 + f.s * 2) * 20];
-          live.fillStyle(0xe6ff8a, glow * 0.16).fillCircle(x, y, 8).fillStyle(0xf4ffc0, glow * 0.9).fillCircle(x, y, 1.9);
-        }
+        live.save().translateCanvas(0, up);
+        fishing(live, time);
+        live.restore();
       };
     },
+    scene: (g) => drawFishing(g),
   },
   desert: {
     name: "Desert",
@@ -180,6 +184,7 @@ const ALL = {
         live.restore();
       };
     },
+    trek: drawDesertPage,
     scene: (g, rng, wreck) => {
       stars(g, rng, 80, 520);
       g.fillStyle(0xffd9a0, 0.1).fillCircle(455, 330, 96).fillStyle(0xffe3b8, 0.75).fillCircle(455, 330, 62);
@@ -222,6 +227,13 @@ const ALL = {
     box: "chest",
     theme: "oceanTide",
     music: "ocean",
+    // Every level is as deep as it is on the page, from the trench up to the shelf
+    haze: 0.5,
+    skyOf: waterOf,
+    behind: (g, _rng, place) => drawDepth(g, place),
+    climb: drawClimb,
+    cover: drawRopedCard,
+    // Its page is the climb, so this only shows in the gallery
     scene: (g, rng) => {
       // Light from above
       for (const [x, w, lean] of [[90, 60, 90], [230, 40, 70], [370, 80, 120], [520, 46, 60]] as const) {
@@ -294,12 +306,31 @@ export function useLook(id = "space") {
   Object.assign(COLORS, usual, current.colors);
 }
 
+/** Draws something with the look of another world, and goes back to the one there was. */
+export function withLook<T>(id: string, make: () => T): T {
+  const was = current;
+  useLook(id);
+  try {
+    return make();
+  } finally {
+    current = was;
+    Object.assign(COLORS, usual, was.colors);
+  }
+}
+
+/** The one colour that stands for a world nobody has been to yet: the lighter one of its sky. */
+export function plainColor(): number {
+  const light = (c: number) => Phaser.Display.Color.ValueToColor(c).v;
+  const [a, b] = current.sky;
+  return light(a) >= light(b) ? a : b;
+}
+
 /** How far the things behind a level fade into the sky. */
 const HAZE = 0.62;
 
 /** The sky, from its top colour to its bottom one. */
-function drawSky(g: G, alpha = 1) {
-  const [a, b] = current.sky.map((c) => Phaser.Display.Color.ValueToColor(c)) as [Phaser.Display.Color, Phaser.Display.Color];
+function drawSky(g: G, alpha = 1, sky = current.sky) {
+  const [a, b] = sky.map((c) => Phaser.Display.Color.ValueToColor(c)) as [Phaser.Display.Color, Phaser.Display.Color];
   const bands = 60;
   // Whole pixels, so see-through bands never overlap.
   const edge = (i: number) => Math.round((i * HEIGHT) / bands);
@@ -328,23 +359,27 @@ export function drawCard(scene: Phaser.Scene, x: number, y: number, width: numbe
   return picture;
 }
 
-/** What is behind everything else: the scenery of a world's page, the emptier sky of its `level`s, or `plain` stars for pages that belong to no world. */
-export function drawBackdrop(scene: Phaser.Scene, { moving = true, level = false, plain = false, wreck = true, view = { left: 0, top: 0, zoom: 1 } } = {}) {
-  const { sky: [top, bottom] } = current;
+/** Screens taller or wider than the game carry on in the same colours, or in another one `above` it. */
+export function matchPage(scene: Phaser.Scene, [top, bottom]: [number, number], above = top) {
   const css = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
-  // Screens taller or wider than the game carry on in the same colours.
   // Beside the game it matches, and above it on a tall phone the sky goes on.
-  document.body.style.background = `linear-gradient(${css(top)}, ${css(bottom)}) bottom / 100% min(100vh, ${(100 * HEIGHT) / WIDTH}vw) no-repeat ${css(top)}`;
-  scene.cameras.main.setBackgroundColor(top);
+  document.body.style.background = `linear-gradient(${css(top)}, ${css(bottom)}) bottom / 100% min(100vh, ${(100 * HEIGHT) / WIDTH}vw) no-repeat ${css(above)}`;
+  scene.cameras.main.setBackgroundColor(above);
+}
+
+/** What is behind everything else: the scenery of a world's page, the emptier sky of its `level`s (`place` says which one), or `plain` stars for pages that belong to no world. */
+export function drawBackdrop(scene: Phaser.Scene, { moving = true, level = false, plain = false, wreck = true, view = { left: 0, top: 0, zoom: 1 }, place = { at: 0, count: 1 } } = {}) {
+  const sky = (level && current.skyOf?.(place)) || current.sky;
+  matchPage(scene, sky);
   // It stays the same size however closely a level is looked at
   const layer = (depth: number) => scene.add.graphics({ x: view.left, y: view.top }).setScale(1 / view.zoom).setDepth(depth);
   const g = layer(-10);
-  drawSky(g);
+  drawSky(g, 1, sky);
   const rng = new Phaser.Math.RandomDataGenerator(["space-pups"]);
   if (plain) return stars(g, rng, 150);
-  const move = level ? current.behind?.(g, rng) : current.scene(g, rng, wreck);
+  const move = level ? current.behind?.(g, rng, place) : current.scene(g, rng, wreck);
   if (!move) return;
-  if (level) drawSky(layer(-8), current.haze ?? HAZE);
+  if (level) drawSky(layer(-8), current.haze ?? HAZE, sky);
   const live = layer(-9);
   const draw = (time: number) => {
     live.clear();

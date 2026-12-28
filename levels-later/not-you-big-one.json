@@ -1,0 +1,37 @@
+{
+  "name": "Not You, Big One",
+  "hint": "Send each pup where it can be of use.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [120, 480],
+  "specials": ["heavy", null],
+  "goals": [
+    { "x": 203, "y": 665, "crew": "long" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 203, "y": 695, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 410, "y": 877, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 420, "y": 820, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 398, "y": 768, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 290, "y": 700, "width": 72, "height": 10 },
+    { "type": "platform", "x": 240, "y": 740, "width": 30, "height": 10 },
+    { "type": "platform", "x": 354, "y": 732, "width": 40, "height": 10 },
+    { "type": "wall", "x": 228, "y": 645.5, "width": 8, "height": 31, "bouncy": true },
+    { "type": "wall", "x": 228, "y": 690.5, "width": 8, "height": 35, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 652.5, "width": 8, "height": 45, "bouncy": true },
+    { "type": "wall", "x": 330, "y": 700.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 279, "y": 630, "width": 110, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 294.5, "y": 704, "width": 79, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 387, "y": 985, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 399, "y": 931, "width": 30, "height": 10, "taken": true }
+  ],
+  "sleepers": [
+    { "x": 387, "y": 955 },
+    { "x": 399, "y": 901 },
+    { "x": 410, "y": 847 },
+    { "x": 420, "y": 790 },
+    { "x": 398, "y": 738 },
+    { "x": 284, "y": 670 }
+  ]
+}

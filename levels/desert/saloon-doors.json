@@ -1,0 +1,50 @@
+{
+  "name": "Saloon Doors",
+  "hint": "One door opens and the other one shuts.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 2,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [1, 0, 0],
+  "goals": [
+    { "x": 188, "y": 682, "part": "fin" }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 229.5, "y": 661, "width": 29, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 332.5, "y": 661, "width": 153, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 250, "y": 720, "width": 46, "height": 10 },
+    { "type": "platform", "x": 312, "y": 720, "width": 46, "height": 10 },
+    { "type": "platform", "x": 374, "y": 720, "width": 46, "height": 10 },
+    { "type": "wall", "x": 250, "y": 738, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 312, "y": 738, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 219, "y": 672.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 219, "y": 717, "width": 8, "height": 50, "bouncy": true },
+    { "type": "wall", "x": 405, "y": 699.5, "width": 8, "height": 69, "bouncy": true },
+    { "type": "wall", "x": 281, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 281, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 343, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 343, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 343, "y": 690, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": 32 }] },
+    { "type": "wall", "x": 281, "y": 722, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": -32 }] },
+    { "type": "platform", "x": 140, "y": 831, "width": 60, "height": 12, "pad": { "id": 1, "by": "red" } },
+    { "type": "platform", "x": 192, "y": 890, "width": 50, "height": 10 },
+    { "type": "platform", "x": 188, "y": 712, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 250, "y": 632 },
+    { "x": 434, "y": 632 },
+    { "x": 434, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 186, "y": 800 },
+    { "x": 209, "y": 922 },
+    { "x": 145, "y": 864 },
+    { "x": 183, "y": 739 },
+    { "x": 112, "y": 748 },
+    { "x": 415, "y": 919 },
+    { "x": 456, "y": 887 },
+    { "x": 484, "y": 840 },
+    { "x": 454, "y": 807 }
+  ]
+}

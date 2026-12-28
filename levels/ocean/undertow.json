@@ -1,0 +1,42 @@
+{
+  "name": "Undertow",
+  "hint": "Get on that ledge before anybody gives it a push.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [0, 1],
+  "goals": [
+    { "x": 328, "y": 632 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 212, "y": 720, "width": 44, "height": 10, "rail": { "color": 0, "x": 58, "y": 0 } },
+    { "type": "platform", "x": 194, "y": 798, "width": 40, "height": 10 },
+    { "type": "wall", "x": 280, "y": 660, "width": 84, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 349, "y": 660, "width": 30, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 242, "y": 671, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 242, "y": 716.5, "width": 8, "height": 32, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 672.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 715.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "platform", "x": 328, "y": 720, "width": 44, "height": 10 },
+    { "type": "wall", "x": 301, "y": 736, "width": 126, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 360, "y": 674, "width": 8, "height": 20, "bouncy": true },
+    { "type": "wall", "x": 360, "y": 714, "width": 8, "height": 36, "bouncy": true },
+    { "type": "platform", "x": 328, "y": 662, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 390, "y": 690 },
+    { "x": 390, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 177, "y": 918 },
+    { "x": 144, "y": 893 },
+    { "x": 114, "y": 846 },
+    { "x": 172, "y": 659 },
+    { "x": 384, "y": 915 },
+    { "x": 411, "y": 885 },
+    { "x": 483, "y": 763 },
+    { "x": 144, "y": 594 }
+  ]
+}

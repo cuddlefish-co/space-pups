@@ -1,0 +1,45 @@
+{
+  "name": "Follow the Leader",
+  "hint": "Lift the one who pulls the lift.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["heavy", null, null, null],
+  "magnets": [],
+  "colors": [0, 0, 1, 0],
+  "goals": [
+    { "x": 414, "y": 622 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 350, "y": 870, "width": 46, "height": 10, "rail": { "color": 0, "x": 0, "y": -180 } },
+    { "type": "wall", "x": 350, "y": 880, "width": 46, "height": 8, "bouncy": true, "rail": { "color": 0, "x": 0, "y": -180 } },
+    { "type": "platform", "x": 262, "y": 840, "width": 46, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -100 }] },
+    { "type": "platform", "x": 150, "y": 831, "width": 56, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 414, "y": 710, "width": 44, "height": 10 },
+    { "type": "wall", "x": 362, "y": 651, "width": 92, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 432, "y": 651, "width": 24, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 320, "y": 727.5, "width": 8, "height": 145, "bouncy": true },
+    { "type": "wall", "x": 382, "y": 663, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 382, "y": 709.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 411, "y": 730, "width": 66, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 440, "y": 664.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 440, "y": 708, "width": 8, "height": 44, "bouncy": true },
+    { "type": "platform", "x": 414, "y": 652, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 470, "y": 680 },
+    { "x": 470, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 428, "y": 922 },
+    { "x": 473, "y": 891 },
+    { "x": 374, "y": 762 },
+    { "x": 190, "y": 897 },
+    { "x": 406, "y": 578 },
+    { "x": 330, "y": 628 },
+    { "x": 146, "y": 906 },
+    { "x": 119, "y": 860 },
+    { "x": 129, "y": 757 }
+  ]
+}

@@ -184,12 +184,45 @@ export const sound = {
   },
   /** Water going by outside a hull. The deeper it is, the lower. */
   deep: (length: number, from: number, to: number) => rush(length, from, to, 0.35, 0.3),
+  /** A bucket of it goes over the side. */
+  slosh: (volume = 0.16) => rush(0.45, 2400, 320, 0.15, volume),
+  /** An engine that turns over a few times, slower each time, and dies. */
+  crank: (turns: number) => {
+    for (let i = 0; i < turns; i++) {
+      const slow = i / turns, at = i * 0.13 + slow * slow * 0.35;
+      tone(96 - slow * 34, 58 - slow * 18, 0.12, at, "sawtooth", 0.11);
+      tone(210 - slow * 70, 120, 0.07, at + 0.02, "square", 0.03);
+    }
+  },
+  /** A gull. The loud one is much too close. */
+  gull: (loud = false) => {
+    const volume = loud ? 0.2 : 0.045, calls = loud ? [[0, 1.25, 1]] : [[0, 0.2, 0.95], [0.27, 0.2, 0.9]];
+    for (const [at, long, pitch] of calls) {
+      for (const [ratio, type, share] of [[1, "sawtooth", 0.5], [1.5, "triangle", 0.6], [2.01, "sine", 0.35]] as const) {
+        tone(820 * pitch! * ratio, 1480 * pitch! * ratio, 0.16, at, type, volume * share);
+        tone(1480 * pitch! * ratio, 880 * pitch! * ratio, long!, at! + 0.13, type, volume * share);
+      }
+    }
+    if (loud) rush(1.2, 5200, 1800, 0.12, 0.08);
+  },
   bubbles: (n: number) => {
     for (let i = 0; i < n; i++) {
       const low = 260 + Math.random() * 380;
       tone(low, low * 1.9, 0.07 + Math.random() * 0.06, i * 0.09 + Math.random() * 0.06, "sine", 0.05);
     }
   },
+  /** Insects in the trees, for about this many seconds. */
+  crickets: (length: number) => {
+    for (let s = 0; s < length; s += 0.62 + Math.random() * 0.3) for (let i = 0; i < 4; i++) tone(4300 + (i % 2) * 160, 4250, 0.035, s + i * 0.055, "sine", 0.014);
+  },
+  /** A toucan says something, twice. */
+  croak: (near = 1) => {
+    for (const at of [0, 0.28]) for (let i = 0; i < 3; i++) tone(640 - i * 40, 470 - i * 40, 0.06, at + i * 0.05, "sawtooth", 0.045 * near);
+  },
+  /** One beat of a bird's wings. */
+  flap: (near = 1) => rush(0.2, 900, 200, 0.3, 0.16 * near),
+  /** One thick bubble comes up out of something soft. */
+  bloop: (low = 1) => tone(90 * low, 260 * low, 0.2, 0, "sine", 0.2),
   /** Metal that is not quite in balance. */
   creak: (low = 1) => {
     tone(128 * low, 96 * low, 0.5, 0, "sawtooth", 0.05);
@@ -197,6 +230,21 @@ export const sound = {
   },
   /** The hull hits rock. */
   clang: (low = 1) => [196, 311, 523, 741].forEach((f, i) => tone(f * low, f * low * 0.97, 0.9 - i * 0.15, 0, i ? "sine" : "triangle", 0.12 - i * 0.02)),
+  /** Glass gives way a little more. */
+  crackle: (n: number) => {
+    for (let i = 0; i < n; i++) {
+      const high = 2600 + Math.random() * 2600;
+      tone(high, high * 0.7, 0.04 + Math.random() * 0.04, i * 0.05 + Math.random() * 0.03, "square", 0.035);
+    }
+  },
+  /** All of the glass at once, and the bits of it that come down afterwards. */
+  shatter: () => {
+    rush(0.7, 9000, 2600, 0.03, 0.4);
+    for (let i = 0; i < 22; i++) {
+      const high = 2100 + Math.random() * 3800;
+      tone(high, high * 0.98, 0.12 + Math.random() * 0.3, Math.random() ** 1.6 * 0.9, "sine", 0.06);
+    }
+  },
   /** One small tap on the hull. */
   tink: () => [2350, 3520].forEach((f) => tone(f, f * 0.985, 0.5, 0, "sine", 0.12)),
   /** A very large animal, far away and then not so far. */
@@ -253,6 +301,11 @@ export const sound = {
   freeze: () => [2100, 1700, 1300, 900].forEach((f, i) => tone(f, f * 0.95, 0.3, i * 0.07, "sine", 0.07)),
   hug: () => [330, 415, 494].forEach((f, i) => tone(f, f * 1.12, 0.5, i * 0.05, "sine", 0.1)),
   rewind: () => tone(900, 220, 0.4, 0, "triangle", 0.14),
+  /** Someone lands on something soft that gives way. */
+  cushion: (heavy: boolean) => {
+    rush(0.4, 1500, 180, 0.08, heavy ? 0.34 : 0.2);
+    tone(heavy ? 120 : 190, heavy ? 48 : 90, 0.32, 0, "sine", heavy ? 0.4 : 0.24);
+  },
   flop: () => {
     tone(210, 95, 0.14, 0, "sine", 0.2);
     [0, 1, 2].forEach((i) => tone(620 - i * 60, 760 - i * 60, 0.14, 0.14 + i * 0.13, "sine", 0.06));

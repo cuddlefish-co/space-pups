@@ -4,8 +4,11 @@ import { sidesOf, under } from "./rules.ts";
 import { startFlight, stepFlight } from "./flight.ts";
 
 const SPECKS = 5;
-/** How close a flying pup must pass to pick a speck up. */
+/** How close a baby must pass to pick a speck up. */
 export const DUST_REACH = 30;
+/** The same for everybody else, since stardust shows them the way and it has to be clear which way picks it up. */
+export const PUZZLE_REACH = 20;
+export const dustReach = ({ specials }: Pick<LevelData, "specials">) => (specials?.includes("baby") ? DUST_REACH : PUZZLE_REACH);
 const known = new WeakMap<LevelData, { specks: Vec[]; parcel: Vec | null }>();
 
 /**
@@ -20,7 +23,8 @@ export const parcelFor = (level: LevelData): Vec | null => places(level).parcel;
 function places(level: LevelData): { specks: Vec[]; parcel: Vec | null } {
   const before = known.get(level);
   if (before) return before;
-  if (level.puzzle) return { specks: [], parcel: null };
+  // In puzzles each speck has a place of its own: see tools/stardust.ts
+  if (level.puzzle) return { specks: level.dust ?? [], parcel: null };
 
   const paths: Array<{ end: number; path: Vec[] }> = [];
   for (let deg = -165; deg <= -15; deg += 5) {
@@ -64,7 +68,7 @@ function places(level: LevelData): { specks: Vec[]; parcel: Vec | null } {
   }
   const half = paths.slice(Math.floor(paths.length * 0.4), Math.floor(paths.length * 0.75)).flatMap(({ path }) => path.slice(Math.floor(path.length * 0.4), Math.floor(path.length * 0.9)));
   const free = half.filter((p) => fits(p, 45));
-  const all = { specks, parcel: level.find ? free[Math.floor(free.length / 2)] ?? null : null };
+  const all = { specks: level.dust ?? specks, parcel: level.find ? level.parcel ?? free[Math.floor(free.length / 2)] ?? null : null };
   known.set(level, all);
   return all;
 }

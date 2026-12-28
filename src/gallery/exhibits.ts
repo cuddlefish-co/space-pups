@@ -1,3 +1,4 @@
+import { sideOf } from "../core/arms.ts";
 import Phaser from "phaser";
 import { readLevel } from "../core/levelFile.ts";
 import { PART_IDS, PARTS } from "../core/parts.ts";
@@ -26,10 +27,13 @@ import { TRACKS, type TrackName, playMusic } from "../view/music.ts";
 import { COVERS } from "../view/stranded.ts";
 import { drawCat, drawPlanet } from "../view/nyan.ts";
 import { drawPart } from "../view/parts.ts";
-import { MOODS, type Mood, PUP_SIZE, PupView, STAND } from "../view/PupView.ts";
+import { BODIES, type BodyId, drawBody } from "../view/bodies.ts";
+import { Catchers } from "../view/Catchers.ts";
+import { MOODS, type Mood, PUP_SIZE, PupView, drawHead, standOf } from "../view/PupView.ts";
 import { drawWholeSaucer } from "../view/saucer.ts";
 import { Scenery } from "../view/scenery.ts";
 import { SLINGS } from "../view/slings.ts";
+import { mechanics } from "./mechanics.ts";
 import { ANIMALS } from "../view/seaLife.ts";
 import { sound } from "../view/sound.ts";
 import { LOGOS, LOGO_IDS, drawLogo } from "../view/logo.ts";
@@ -80,13 +84,13 @@ function stand(scene: Scene, x: number, floor: number, { kind = { color: 0 } as 
   const pup = new PupView(scene, kind, size, collared, wearing);
   pup.stand(ground(x, floor));
   const tall = size * (kind.special === "baby" ? 0.74 : 1);
-  pup.moveTo(x, floor - Math.max(PUP.RADIUS + PUP.LIFT, STAND * tall));
+  pup.moveTo(x, floor - Math.max(PUP.RADIUS + PUP.LIFT, standOf(kind) * tall));
   return pup;
 }
 
 /** TypeScript complains here when there is a new kind of pup without a name. */
 const SPECIALS: Record<Special, string> = {
-  long: "Long arms", heavy: "Heavy", sticky: "Sticky", split: "Splitter", rocket: "Rocket", baby: "Baby", mega: "Mega (item)", glide: "Parasail (item)",
+  long: "Lanky", heavy: "Heavy", sticky: "Sticky", split: "Splitter", noodle: "Noodle", rocket: "Rocket", baby: "Baby", glide: "Parasail (item)", goo: "Goo (puzzles)", line: "Rope (puzzles)",
 };
 
 const pups = (): Exhibit[] => [
@@ -95,15 +99,14 @@ const pups = (): Exhibit[] => [
     show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color } }),
   })),
   ...(Object.keys(SPECIALS) as Special[]).map((special): Exhibit => ({
-    name: SPECIALS[special], use: special === "mega" || special === "glide" ? `Comes from an item: boost: "${special}"` : `In a level: "specials": [null, "${special}"]`,
-    show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color: 0, special }, size: special === "mega" ? 1.35 : 1 }),
+    name: SPECIALS[special], use: special === "glide" ? `Comes from an item: boost: "${special}"` : `In a level: "specials": [null, "${special}"]`,
+    show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color: 0, special } }),
   })),
   ...COLORS.MAGNETS.map((_, color): Exhibit => ({
     name: `${color ? "Red" : "Blue"} magnet pup`, use: `In a level with "magnets": "colors": [${color}]`,
     show: (scene, c) => void stand(scene, c.x, c.floor, { kind: { color }, collared: true }),
   })),
   { name: "Helmet", use: "pup.setHelmet(true)", show: (scene, c) => stand(scene, c.x, c.floor).setHelmet(true) },
-  { name: "Steerable helmet", use: "pup.setHelmet(true, true)", show: (scene, c) => stand(scene, c.x, c.floor).setHelmet(true, true) },
   ...OUTFITS.filter(({ id }) => id !== "none").map(({ id, name }): Exhibit => ({
     name, use: `new PupView(scene, kind, PUP_SIZE, false, "${id}")`,
     show: (scene, c) => void stand(scene, c.x, c.floor, { wearing: id }),
@@ -123,7 +126,7 @@ const pups = (): Exhibit[] => [
 
 /** TypeScript complains here too when there is a new mood without a name. */
 const MOOD_NAMES: Record<Mood, string> = {
-  wave: "Wave", hide: "Can't look", cheer: "Short dance", party: "Dance (peepo)", jump: "Old celebration",
+  wave: "Wave", hide: "Can't look", cheer: "Short cheer", party: "Cheer", dance: "Dance (peepo)", jump: "Old celebration",
 };
 
 /** A pup that does one thing, over and over. */
@@ -187,6 +190,20 @@ const animations = (): Exhibit[] => [
   // How pups take something badly: see reactions.ts for what each one is for
   ...(Object.keys(REACTIONS) as ReactionId[]).map((id) => acting(`Reaction: ${REACTIONS[id].name}`, `REACTIONS.${id}.start(pup, { delay, stay })\n${REACTIONS[id].when}`, 2800, (pup) => REACTIONS[id].start(pup))),
   ...(Object.keys(MOODS) as Mood[]).map((mood) => acting(MOOD_NAMES[mood], `pup.feel("${mood}")`, MOODS[mood].duration + 900, (pup) => pup.feel(mood))),
+  {
+    name: "Catch", use: "new Catchers(scene, crew)\ncrew.goTo(x, ready)\ncrew.catch(pup, off)\ncrew.disband(done)\nFor whoever has to jump down from high up once a level is won",
+    show(scene, c) {
+      const crew = new Catchers(scene, [-45, -28, 28, 45].map((dx) => stand(scene, c.x + dx, c.floor, { size: PUP_SIZE })), c.floor);
+      const pup = stand(scene, c.x, c.floor - 40, { size: PUP_SIZE, kind: { color: 0, special: "heavy" } });
+      let ready = false;
+      crew.goTo(c.x, () => (ready = true));
+      return { every: 2600, play: () => {
+        if (!ready) return;
+        pup.moveTo(c.x, c.floor - 85);
+        pup.jumpTo(crew.top, { slump: false, up: 6 }, () => crew.catch(pup, () => {}));
+      } };
+    },
+  },
   acting("Old line cheer", "pup.bounce()", 2200, (pup) => pup.bounce()),
   {
     name: "High five", use: "left.highFive(1, gap, 0)\nright.highFive(-1, gap, 0)",
@@ -202,9 +219,49 @@ const animations = (): Exhibit[] => [
       const g = scene.add.graphics().setDepth(5);
       const [a, b] = [-1, 1].map((s) => stand(scene, c.x + s * 26, c.floor - (s > 0 ? 30 : 0), { size: PUP_SIZE })) as [PupView, PupView];
       scene.add.graphics().fillStyle(COLORS.PLATFORM_TOP).fillRect(c.x + 10, c.floor - 30, 32, 3);
-      const end = (v: PupView) => ({ under: v.under, color: v.color, thick: 3.4 });
+      [a, b].forEach((pup, i) => pup.hold(1, i));
+      const end = (v: PupView) => ({ at: { x: v.x, y: v.y }, under: v.under, girth: v.girth, color: v.color, thick: 3.4 });
       let from = scene.time.now;
       return { every: 3400, play: () => (from = scene.time.now), update: (time) => drawLink(g.clear(), end(a), end(b), { meet: 0.5, age: scene.time.now - from, time, beat: 0 }) };
+    },
+  },
+  {
+    name: "Both links on one side", use: "pup.hold(2, 0, sideOf(pup, others))",
+    show(scene, c) {
+      const g = scene.add.graphics().setDepth(5);
+      const [pup, low, high] = [stand(scene, c.x - 24, c.floor, { size: PUP_SIZE }), stand(scene, c.x + 24, c.floor, { size: PUP_SIZE }), stand(scene, c.x + 18, c.floor - 46, { size: PUP_SIZE })];
+      scene.add.graphics().fillStyle(COLORS.PLATFORM_TOP).fillRect(c.x + 2, c.floor - 46, 32, 3);
+      const others = [low, high];
+      for (const other of others) other.hold(1, 1);
+      const end = (v: PupView) => ({ at: { x: v.x, y: v.y }, under: v.under, girth: v.girth, color: v.color, thick: 3.4 });
+      let from = scene.time.now;
+      return {
+        every: 3400,
+        play: () => (from = scene.time.now),
+        update(time) {
+          const age = scene.time.now - from;
+          g.clear();
+          others.forEach((other, i) => drawLink(g, end(pup), end(other), { meet: 0.5, age: age - i * 700, time, beat: i * 900 }));
+          pup.hold(age > 700 ? 2 : 1, 0, age > 700 ? sideOf(pup, others, pup.side) : 0);
+        },
+      };
+    },
+  },
+  {
+    name: "Cheer while linked", use: "pup.hold(2, 1)\npup.feel(\"party\")",
+    show(scene, c) {
+      const g = scene.add.graphics().setDepth(5);
+      const pups = [-1, 0, 1].map((s) => stand(scene, c.x + s * 42, c.floor, { size: PUP_SIZE }));
+      pups.forEach((pup, i) => pup.hold(i === 1 ? 2 : 1, i ? 1 : 0));
+      const end = (v: PupView) => ({ at: { x: v.x, y: v.y }, under: v.under, girth: v.girth, color: v.color, thick: 3.4 });
+      return {
+        every: 3400,
+        play: () => pups.forEach((pup, i) => pup.feel("party", i * 90)),
+        update: (time) => {
+          g.clear();
+          for (const i of [0, 1]) drawLink(g, end(pups[i]!), end(pups[i + 1]!), { meet: 0.5, age: 1e5, time, beat: i * 900 });
+        },
+      };
     },
   },
   acting("Walk", "pup.walkTo(to, surface)", 1400, (pup, c) => void pup.walkTo({ x: pup.x > c.x ? c.x - 38 : c.x + 38, y: pup.y }, ground(c.x, c.floor))),
@@ -274,7 +331,11 @@ const animations = (): Exhibit[] => [
       return { every: 3200, play: () => { pup.stagger(c.x + side * 30); side = -side; } };
     },
   },
-  // It falls to the ground of the game, so this one stays in the bottom row.
+  // These fall to the ground of the game, so they stay in the bottom row.
+  once("Fall and land on its feet", "pup.touchDown(done)\nlineup.comeBack(pup, done) also walks it back", (pup, c) => {
+    pup.moveTo(c.x, c.y - 40);
+    pup.touchDown(() => pup.chirp());
+  }),
   once("Fall and get dizzy", "pup.tumble(to)", (pup, c) => {
     pup.moveTo(c.x - 45, c.y - 40);
     pup.tumble({ x: c.x + 35, y: WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT });
@@ -374,11 +435,11 @@ const ship = (): Exhibit[] => [
 ];
 
 const extras = (): Exhibit[] => [
-  ...(Object.keys(BOXES) as BoxId[]).map((id) => picture(BOXES[id].name, `drawBox(g, "${id}")\nFor an act: box: "${id}" in its look (src/view/looks.ts)`, (g) => drawBox(g, id), { scale: 1.5 })),
+  ...(Object.keys(BOXES) as BoxId[]).map((id) => picture(BOXES[id].name, `drawBox(g, "${id}")\nFor a zone: box: "${id}" in its look (src/view/looks.ts)`, (g) => drawBox(g, id), { scale: 1.5 })),
   ...ITEMS.map(({ id, name }) => picture(name, `ICONS.${id}(g)`, (g) => ICONS[id](g), { scale: 1.6 })),
   picture("Star", "starShape(g, x, y, r)", (g) => starShape(g.fillStyle(COLORS.STAR), 0, 0, 30)),
   picture("Stardust", "drawSpeck(g, x, y, r)", (g) => drawSpeck(g, 0, 0, 26)),
-  picture("Empty helmet", "drawHelmet(g, x, y, r, false, true)", (g) => drawHelmet(g, 0, 0, 32, false, true)),
+  picture("Empty helmet", "drawHelmet(g, x, y, r, true)", (g) => drawHelmet(g, 0, 0, 32, true)),
   picture("Goo edge", "goop(g, { x, y, length, color, longest, seed })", (g, time) => goop(g, { x: -70, y: -20, length: 140, color: COLORS.SLIME, longest: 40, seed: 5, time }), { moving: true }),
   picture("Slime drop", "drop(g, x, y, r, color)", (g) => drop(g, 0, 0, 12, COLORS.SLIME)),
   { name: "Button", use: "button(scene, x, y, w, h, text, onClick)", show: (scene, c) => void button(scene, c.x, c.y - 8, 130, 48, "Button", () => {}).setDepth(5) },
@@ -481,7 +542,7 @@ function launcher(scene: Scene) {
 /** How large each animal shows here. TypeScript complains here when there is a new one. */
 const SEA: Record<Animal, [scale: number, x?: number, y?: number]> = {
   sardine: [0.26], turtle: [0.9], seal: [0.65, 45], manta: [0.75], swordfish: [0.65], squid: [0.7], lanternfish: [0.75, 0, -25],
-  whale: [0.18, 80], siphonophore: [0.35, 180], gulper: [0.45, 110], atolla: [0.7, 0, -50], dumbo: [1], tripod: [0.7, 0, 36], seaPig: [1.3, 0, 20], shrimp: [1.6, -15],
+  whale: [0.12, 239], siphonophore: [0.35, 180], gulper: [0.45, 110], atolla: [0.7, 0, -50], dumbo: [1], tripod: [0.7, 0, 36], seaPig: [1.3, 0, 20], shrimp: [1.6, -15],
   comb: [0.65, 0, -40], crossota: [1, 0, -15], jelly: [0.9, 0, -20], snailfish: [0.95, 18], amphipod: [2.6],
 };
 const seaLife = (): Exhibit[] => (Object.keys(SEA) as Animal[]).map((id) => {
@@ -494,13 +555,33 @@ const seaLife = (): Exhibit[] => (Object.keys(SEA) as Animal[]).map((id) => {
 const faces = (): Exhibit[] => (Object.keys(FAMILIES) as Family[]).flatMap((family) => FACES.filter((f) => f.family === family).map(({ name, means, seen, use, draw }) =>
   picture(name, `${FAMILIES[family]}: ${means}\n${seen}\n${use}`, (g, time) => draw(g, time / 1000), { scale: 1.6, moving: true })));
 
+/** Every shape, standing and with nothing under it. */
+const IN_GAME: Partial<Record<BodyId, string>> = { wader: "Regular, magnet, baby and item pups", twin: "Splitter", skirt: "Lanky", slouch: "Heavy", meltdown: "Sticky", noodle: "Noodle" };
+const bodies = (): Exhibit[] => (Object.keys(BODIES) as BodyId[]).map((id) => {
+  const { name, stand, wide = 1 } = BODIES[id];
+  return picture(name, `${IN_GAME[id] ?? "Not in the game yet"}\nbodyOf(kind) in src/view/bodies.ts picks "${id}"`, (g) => {
+    g.fillStyle(0x9a9acb).fillRoundedRect(-52, 36, 104, 4, 2);
+    const middle = { x: 0, y: 36 - stand };
+    drawBody(g, id, { busy: { held: 0, left: 0, face: 0, up: 0, sway: 0, side: 0, front: false, out: 0 }, middle, size: 1, dx: 0, dy: 1, ground: stand, skin: COLORS.GLORP, tips: COLORS.PUPS[0]!, rim: COLORS.GLORP_DARK, light: COLORS.GLORP_LIGHT });
+    g.save().translateCanvas(middle.x, middle.y);
+    for (const x of id === "twin" ? [-7.6, 7.6] : [0]) {
+      g.save().translateCanvas(x, id === "twin" ? 1.6 : 0).scaleCanvas(id === "twin" ? 0.55 : 0.78 * wide, id === "twin" ? 0.55 : 0.78);
+      drawHead(g, null, false, "open", 0, COLORS.GLORP, { deep: id === "noodle" });
+      g.restore();
+    }
+    g.restore();
+  }, { scale: 1.5 });
+});
+
 const none = () => [];
 
 export const PAGES: Page[] = [
   { id: "pups", name: "Pups", about: "Every kind of pup, and what they can wear.", columns: 4, exhibits: pups },
+  { id: "bodies", name: "Bodies", about: "Every shape a pup can have. The last four are not in the game yet.", columns: 3, exhibits: bodies },
   { id: "faces", name: "Faces", about: "Every face a pup can make, with what it means and where it is seen.", columns: 4, exhibits: faces },
   { id: "animations", name: "Animations", about: "These repeat by themselves. The last two make sounds, so tap them.", columns: 4, exhibits: animations },
   { id: "pieces", name: "Level pieces", about: "Everything the level builder can add. Tap springy ones and vines to shake them. The big circles are how far heavy rocks, black holes and magnets pull.", columns: 3, exhibits: pieces },
+  { id: "puzzles", name: "Puzzles", about: "Everything the puzzles are made of, played by the real rules. These repeat by themselves; tap one to start it over.", columns: 3, exhibits: mechanics },
   { id: "scenery", name: "Scenery", about: "The world's page in the game. Pick another look to see the rest.", columns: 1, exhibits: none, whole: (scene) => { drawBackdrop(scene); return () => {}; } },
   { id: "launchers", name: "Launchers", about: "Each look has its own. This is also the sky behind its levels, with gusts of wind.", columns: 1, exhibits: none, whole: launcher },
   { id: "ship", name: "Ship and sky", about: "The saucer, its parts, and what drifts about in space.", columns: 3, exhibits: ship },

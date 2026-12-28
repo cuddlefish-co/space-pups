@@ -1,0 +1,53 @@
+{
+  "name": "All Aboard",
+  "hint": "Two trips up, and one heavy pup to work the lift.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [75, 525],
+  "specials": ["heavy", null, null, null],
+  "goals": [
+    { "x": 428, "y": 640 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 240, "y": 880, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -200 }, { "pad": 2, "x": 0, "y": -200 }] },
+    { "type": "wall", "x": 240, "y": 890, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -200 }, { "pad": 2, "x": 0, "y": -200 }] },
+    { "type": "wall", "x": 251, "y": 621, "width": 94, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 356, "y": 621, "width": 92, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 208, "y": 662.5, "width": 8, "height": 75, "bouncy": true },
+    { "type": "platform", "x": 304, "y": 680, "width": 46, "height": 10 },
+    { "type": "platform", "x": 366, "y": 680, "width": 46, "height": 10 },
+    { "type": "wall", "x": 273, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 273, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 335, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 335, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 398, "y": 632.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 398, "y": 676, "width": 8, "height": 48, "bouncy": true },
+    { "type": "wall", "x": 335.5, "y": 700, "width": 133, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 335, "y": 682, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": -32 }, { "pad": 2, "x": 0, "y": -32 }] },
+    { "type": "platform", "x": 120, "y": 761, "width": 50, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 160, "y": 834, "width": 50, "height": 10 },
+    { "type": "platform", "x": 120, "y": 909, "width": 50, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 164, "y": 980, "width": 50, "height": 10 },
+    { "type": "platform", "x": 428, "y": 670, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 304, "y": 594 },
+    { "x": 330, "y": 566 },
+    { "x": 500, "y": 566 },
+    { "x": 500, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 119, "y": 830 },
+    { "x": 161, "y": 903 },
+    { "x": 393, "y": 925 },
+    { "x": 423, "y": 899 },
+    { "x": 497, "y": 843 },
+    { "x": 206, "y": 912 },
+    { "x": 162, "y": 700 },
+    { "x": 188, "y": 664 },
+    { "x": 427, "y": 850 },
+    { "x": 453, "y": 817 },
+    { "x": 496, "y": 712 }
+  ]
+}

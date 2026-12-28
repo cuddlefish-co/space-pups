@@ -239,9 +239,17 @@ export function gull(g: G, x: number, y: number, look = 1) {
   }, look < 0);
 }
 
+/** All of it, for when it is far enough away. */
+function wholeWhale(g: G, t: number) {
+  const w = sin(t * 1.2) * 14;
+  blob(g, 0x223149, [[-640, w], [-700, -40 + w * 1.6], [-748, -58 + w * 1.8], [-716, w * 1.4], [-742, 46 + w * 1.8], [-694, 34 + w * 1.6]]);
+  blob(g, 0x31445f, [[-380, -52], [-520, -26 + w * 0.4], [-660, -8 + w], [-660, 12 + w], [-520, 36 + w * 0.4], [-380, 66], [-300, 10]]);
+  whale(g, t);
+}
+
 /** What a kind of animal looks like, for places that go by its name. */
 export const ANIMALS: Record<Animal, (g: G, t: number) => void> = {
-  sardine: (g, t) => shoal(g, t, 0, 0, 60, 260, 170, 0.5), turtle, seal, manta, swordfish, squid, whale, siphonophore, gulper, atolla, tripod, seaPig, shrimp, dumbo, comb, crossota, snailfish, amphipod,
+  sardine: (g, t) => shoal(g, t, 0, 0, 60, 260, 170, 0.5), turtle, seal, manta, swordfish, squid, whale: wholeWhale, siphonophore, gulper, atolla, tripod, seaPig, shrimp, dumbo, comb, crossota, snailfish, amphipod,
   lanternfish: (g, t) => [[0, 0], [-52, 34], [38, 48], [-14, 82], [70, 6], [-80, -20]].forEach(([x, y], i) => at(g, x!, y!, 1 - (i % 3) * 0.14, 0, () => lanternfish(g, t + i))),
   jelly: (g, t) => jelly(g, t, 0x86e0ff),
 };

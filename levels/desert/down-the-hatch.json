@@ -1,0 +1,47 @@
+{
+  "name": "Down the Hatch",
+  "hint": "Never both hatches at once.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [0, 1, 1, 1],
+  "goals": [
+    { "x": 236, "y": 732, "part": "battery" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 300, "y": 630, "width": 44, "height": 10 },
+    { "type": "platform", "x": 350, "y": 700, "width": 44, "height": 10 },
+    { "type": "platform", "x": 315, "y": 770, "width": 72, "height": 10 },
+    { "type": "wall", "x": 266, "y": 654, "width": 8, "height": 148, "bouncy": true },
+    { "type": "wall", "x": 266, "y": 765, "width": 8, "height": 50, "bouncy": true },
+    { "type": "wall", "x": 384, "y": 657, "width": 8, "height": 154, "bouncy": true },
+    { "type": "wall", "x": 384, "y": 768, "width": 8, "height": 44, "bouncy": true },
+    { "type": "wall", "x": 300, "y": 644, "width": 60, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 365, "y": 644, "width": 30, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 285, "y": 714, "width": 30, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 350, "y": 714, "width": 60, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 325, "y": 790, "width": 126, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 340, "y": 644, "width": 30, "height": 10, "slides": [{ "pad": 1, "x": -34, "y": 0 }] },
+    { "type": "wall", "x": 344, "y": 714, "width": 30, "height": 10, "slides": [{ "pad": 1, "x": -34, "y": 0 }] },
+    { "type": "platform", "x": 140, "y": 821, "width": 54, "height": 12, "pad": { "id": 1, "by": "blue" } },
+    { "type": "platform", "x": 202, "y": 826, "width": 44, "height": 10 },
+    { "type": "platform", "x": 236, "y": 762, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 400, "y": 740 },
+    { "x": 400, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 148, "y": 916 },
+    { "x": 121, "y": 870 },
+    { "x": 132, "y": 753 },
+    { "x": 380, "y": 925 },
+    { "x": 472, "y": 828 },
+    { "x": 377, "y": 520 },
+    { "x": 411, "y": 891 },
+    { "x": 386, "y": 483 },
+    { "x": 369, "y": 563 }
+  ]
+}

@@ -3,14 +3,14 @@ import { WORLD } from "../core/rules.ts";
 import { drawBackdrop, useLook } from "../view/looks.ts";
 import { drawCog } from "../view/icons.ts";
 import { sound } from "../view/sound.ts";
-import { resetProgress } from "../view/storage.ts";
+import { resetProgress, setTracing, tracing } from "../view/storage.ts";
 import { playMusic } from "../view/music.ts";
-import { BAJA_SONGS, TESTING, anyLevel, setAnyLevel } from "../view/testing.ts";
+import { BAJA_SONGS, DEV_SWITCH, TESTING, devMode, setDevMode } from "../view/testing.ts";
 import { COLORS, button, gooTitle, label, setupCamera, toggle } from "../view/theme.ts";
 
 const { WIDTH, HEIGHT } = WORLD;
 
-/** The sound, and starting all over. It opens from the menu, or over a level, which then waits underneath. */
+/** The sound, the landing trace, and starting all over. It opens from the menu, or over a level, which then waits underneath. */
 export class SettingsScene extends Phaser.Scene {
   /** The scene waiting underneath, if any. */
   private over: string | null = null;
@@ -25,7 +25,7 @@ export class SettingsScene extends Phaser.Scene {
 
   create() {
     setupCamera(this);
-    // A level underneath keeps the look of its act
+    // A level underneath keeps the look of its zone
     if (!this.over) useLook();
     drawBackdrop(this, { plain: true });
     button(this, 58, 40, 92, 46, "Back", () => {
@@ -39,19 +39,22 @@ export class SettingsScene extends Phaser.Scene {
     this.row(300, "Sound", "Music, chirps and everything else");
     toggle(this, 482, 300, () => !sound.muted, () => sound.toggle());
 
-    this.row(430, "Reset game", "Deletes all of your progress");
-    button(this, 470, 430, 130, 54, "Reset", () => this.askReset());
+    this.row(430, "Landing trace", "Shows where the next pup will land");
+    toggle(this, 482, 430, tracing, () => setTracing(!tracing()));
 
-    if (!TESTING) return;
-    this.row(560, "Play any level", "Only in test versions of the game");
-    toggle(this, 482, 560, anyLevel, () => setAnyLevel(!anyLevel()));
+    this.row(560, "Reset game", "Deletes all of your progress");
+    button(this, 470, 560, 130, 54, "Reset", () => this.askReset());
+
+    if (!DEV_SWITCH) return;
+    this.row(690, "Dev mode", "Opens every level, shows difficulty");
+    toggle(this, 482, 690, devMode, () => setDevMode(!devMode()));
     // Not over a level, which has music of its own
-    if (!this.over) this.songs(690);
+    if (TESTING && !this.over) this.songs(820);
   }
 
   /** Songs for Baja Blastoff and the part to come before it. Tapping one only plays it. */
   private songs(y: number) {
-    this.row(y, "Baja songs", "Calabaceado is the one in Act 2 for now", 88);
+    this.row(y, "Baja songs", "Calabaceado is the one in Zone 2 for now", 88);
     let row: Phaser.GameObjects.Container[] = [];
     const show = (now?: string) => {
       for (const b of row) b.destroy();
@@ -79,7 +82,7 @@ export class SettingsScene extends Phaser.Scene {
     const box = this.add.container(0, 0, [
       cover, g,
       label(this, cx, top + 52, "Start all over?", 42, "#a6ee6c"),
-      label(this, cx, top + 145, "This deletes your stars, stardust, items, upgrades, outfits and ship parts, and locks the later acts again. It can't be undone.", 20, "#e6ecff", false).setWordWrapWidth(w - 60),
+      label(this, cx, top + 145, "This deletes your stars, stardust, items, upgrades, outfits and ship parts, and locks the later zones again. It can't be undone.", 20, "#e6ecff", false).setWordWrapWidth(w - 60),
     ]).setDepth(80);
     box.add([
       button(this, cx - 118, top + h - 58, 210, 54, "Keep playing", () => box.destroy(), true),

@@ -37,11 +37,6 @@ export const ICONS: Record<ItemId, (g: G) => void> = {
     g.fillStyle(0xe2445c).fillTriangle(-9, -7, 9, -7, 0, -21).fillTriangle(-8, 4, -8, 13, -15, 13).fillTriangle(8, 4, 8, 13, 15, 13);
     g.fillStyle(0xe8edfa).fillRoundedRect(-9, -8, 18, 20, 3).fillStyle(0x4488aa).fillCircle(0, 0, 4);
   },
-  mega: (g) => {
-    g.lineStyle(2, COLORS.GLORP_LIGHT, 0.5).strokeCircle(0, 0, 21);
-    g.fillStyle(COLORS.GLORP).fillCircle(0, 1, 14).fillStyle(COLORS.EYE).fillEllipse(-5, 0, 7, 3).fillEllipse(5, 0, 7, 3);
-    for (const s of [-1, 1]) g.fillStyle(COLORS.STAR).fillTriangle(s * 16, -5, s * 16, 5, s * 22, 0);
-  },
   goo: (g) => {
     for (const x of [-10, 8]) {
       g.fillStyle(COLORS.GOO).fillRoundedRect(x - 6, -15, 11, 24, 4).fillRoundedRect(x - 6, 1, 17, 10, 4);
@@ -85,3 +80,10 @@ export const ICONS: Record<ItemId, (g: G) => void> = {
     drawTentacle(g, { x: 16, y: 14 }, { x: 27, y: -14 }, { x: 7, y: -17 }, COLORS.GLORP, 7, 3);
   },
 };
+
+/** On a zone that isn't open yet. */
+export function padlock(g: Phaser.GameObjects.Graphics) {
+  g.lineStyle(7, 0xc4c4e4).beginPath().arc(0, -10, 14, Math.PI, 0).strokePath().lineBetween(-14, -10, -14, 4).lineBetween(14, -10, 14, 4);
+  g.fillStyle(0xe6e6fa).fillRoundedRect(-23, 0, 46, 34, 7);
+  g.fillStyle(0x23235c).fillCircle(0, 14, 5).fillRect(-2, 14, 4, 11);
+}

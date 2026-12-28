@@ -1,0 +1,46 @@
+{
+  "name": "Sea Change",
+  "hint": "Blue brings the ledge out, and then in again.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [75, 525],
+  "magnets": [],
+  "colors": [0, 1],
+  "goals": [
+    { "x": 350, "y": 632 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 150, "y": 720, "width": 44, "height": 10, "rail": { "color": 0, "x": 140, "y": 0 } },
+    { "type": "wall", "x": 151, "y": 660, "width": 70, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 120, "y": 700, "width": 8, "height": 72, "bouncy": true },
+    { "type": "wall", "x": 148, "y": 736, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 298, "y": 660, "width": 92, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 371, "y": 660, "width": 30, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 256, "y": 671, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 256, "y": 716.5, "width": 8, "height": 32, "bouncy": true },
+    { "type": "wall", "x": 320, "y": 672.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 320, "y": 717.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "platform", "x": 350, "y": 720, "width": 46, "height": 10 },
+    { "type": "wall", "x": 319, "y": 736, "width": 134, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 382, "y": 674, "width": 8, "height": 20, "bouncy": true },
+    { "type": "wall", "x": 382, "y": 716, "width": 8, "height": 40, "bouncy": true },
+    { "type": "platform", "x": 215, "y": 794, "width": 42, "height": 10 },
+    { "type": "platform", "x": 290, "y": 802, "width": 42, "height": 10 },
+    { "type": "platform", "x": 350, "y": 662, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 412, "y": 690 },
+    { "x": 412, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 404, "y": 896 },
+    { "x": 432, "y": 865 },
+    { "x": 497, "y": 754 },
+    { "x": 149, "y": 634 },
+    { "x": 133, "y": 569 },
+    { "x": 172, "y": 599 },
+    { "x": 208, "y": 629 },
+    { "x": 218, "y": 673 }
+  ]
+}

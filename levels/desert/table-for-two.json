@@ -1,0 +1,40 @@
+{
+  "name": "Table for Two",
+  "hint": "It only goes up for two, and there is only room for two.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "goals": [
+    { "x": 168, "y": 642, "part": "seat" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 350, "y": 860, "width": 58, "height": 10, "pad": { "id": 1, "by": "weight", "need": 2 }, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "wall", "x": 350, "y": 870, "width": 58, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "platform", "x": 257, "y": 680, "width": 104, "height": 10 },
+    { "type": "wall", "x": 294, "y": 623, "width": 194, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 201, "y": 633, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 201, "y": 675.5, "width": 8, "height": 49, "bouncy": true },
+    { "type": "wall", "x": 257, "y": 700, "width": 120, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 313, "y": 634, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 313, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 387, "y": 635.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 387, "y": 678, "width": 8, "height": 44, "bouncy": true },
+    { "type": "platform", "x": 168, "y": 672, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 412, "y": 650 },
+    { "x": 412, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 382, "y": 762 },
+    { "x": 112, "y": 920 },
+    { "x": 142, "y": 885 },
+    { "x": 363, "y": 802 },
+    { "x": 183, "y": 858 },
+    { "x": 215, "y": 837 },
+    { "x": 333, "y": 777 },
+    { "x": 251, "y": 814 },
+    { "x": 422, "y": 743 }
+  ]
+}

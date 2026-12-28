@@ -1,0 +1,47 @@
+{
+  "name": "Pass the Salsa",
+  "hint": "The button upstairs is red.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [1, 0, 0, 0],
+  "goals": [
+    { "x": 284, "y": 594, "part": "engine" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 220, "y": 860, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "wall", "x": 220, "y": 870, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "wall", "x": 231, "y": 623, "width": 94, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 336, "y": 623, "width": 92, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 188, "y": 663.5, "width": 8, "height": 73, "bouncy": true },
+    { "type": "wall", "x": 252, "y": 634, "width": 8, "height": 14, "bouncy": true },
+    { "type": "wall", "x": 252, "y": 679.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "platform", "x": 284, "y": 681, "width": 46, "height": 12, "pad": { "id": 2, "by": "red" } },
+    { "type": "wall", "x": 284, "y": 700, "width": 64, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 316, "y": 635.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 316, "y": 678, "width": 8, "height": 44, "bouncy": true },
+    { "type": "platform", "x": 346, "y": 680, "width": 48, "height": 10 },
+    { "type": "wall", "x": 378, "y": 635.5, "width": 8, "height": 17, "bouncy": true },
+    { "type": "wall", "x": 378, "y": 676, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 347, "y": 700, "width": 62, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": 62, "y": 0 }] },
+    { "type": "platform", "x": 125, "y": 771, "width": 56, "height": 12, "pad": { "id": 1, "by": "blue" } },
+    { "type": "platform", "x": 284, "y": 624, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 408, "y": 650 },
+    { "x": 408, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 488, "y": 920 },
+    { "x": 226, "y": 790 },
+    { "x": 189, "y": 781 },
+    { "x": 372, "y": 910 },
+    { "x": 395, "y": 878 },
+    { "x": 138, "y": 483 },
+    { "x": 311, "y": 904 },
+    { "x": 317, "y": 853 },
+    { "x": 322, "y": 805 }
+  ]
+}

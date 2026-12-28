@@ -1,0 +1,45 @@
+{
+  "name": "A Long Way Up",
+  "hint": "Two floors, and arms long enough for both.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": ["heavy", "long", null, null],
+  "goals": [
+    { "x": 214, "y": 622 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 340, "y": 880, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -220 }, { "pad": 2, "x": 0, "y": -130 }] },
+    { "type": "wall", "x": 340, "y": 890, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -220 }, { "pad": 2, "x": 0, "y": -130 }] },
+    { "type": "platform", "x": 276, "y": 750, "width": 44, "height": 10 },
+    { "type": "platform", "x": 276, "y": 660, "width": 44, "height": 10 },
+    { "type": "wall", "x": 309, "y": 601, "width": 134, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 246, "y": 612.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 246, "y": 673.5, "width": 8, "height": 83, "bouncy": true },
+    { "type": "wall", "x": 246, "y": 746.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 275, "y": 766, "width": 66, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 308, "y": 613, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 308, "y": 675, "width": 8, "height": 72, "bouncy": true },
+    { "type": "wall", "x": 308, "y": 745.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 372, "y": 685.5, "width": 8, "height": 161, "bouncy": true },
+    { "type": "platform", "x": 430, "y": 791, "width": 50, "height": 12, "pad": { "id": 1, "by": "heavy" } },
+    { "type": "platform", "x": 466, "y": 862, "width": 44, "height": 10 },
+    { "type": "platform", "x": 430, "y": 931, "width": 50, "height": 12, "pad": { "id": 2, "by": "heavy" } },
+    { "type": "platform", "x": 214, "y": 652, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 190, "y": 725 },
+    { "x": 190, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 174, "y": 919 },
+    { "x": 135, "y": 895 },
+    { "x": 125, "y": 858 },
+    { "x": 478, "y": 799 },
+    { "x": 423, "y": 730 },
+    { "x": 436, "y": 627 },
+    { "x": 428, "y": 825 },
+    { "x": 392, "y": 841 }
+  ]
+}

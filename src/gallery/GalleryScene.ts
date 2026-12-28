@@ -125,7 +125,7 @@ export class GalleryScene extends Phaser.Scene {
           : el("p", { className: "quiet", textContent: "Tap anything to see how to use it." }),
         chosen && el("div", { className: "row" }, copy)),
       el("section", {}, el("h2", { textContent: "Cutscenes" }),
-        el("div", { className: "tools" }, press("The big ship", () => this.leave("ShipScene")), press("The crew returns", () => this.leave("ReturnScene")), press("The crash", () => this.leave("StoryScene")), press("The repairs", () => this.leave("RepairScene")), press("The long drop", () => this.leave("DiveScene")))),
+        el("div", { className: "tools" }, press("The big ship", () => this.leave("ShipScene")), press("The crew returns", () => this.leave("ReturnScene")), press("The crash", () => this.leave("StoryScene")), press("The repairs", () => this.leave("RepairScene")), press("The long drop", () => this.leave("DiveScene")), press("Back on the surface", () => this.leave("SurfaceScene")), press("The quiet sinking", () => this.leave("JungleScene")))),
     );
   }
 

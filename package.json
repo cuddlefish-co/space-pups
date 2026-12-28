@@ -8,11 +8,14 @@
     "build": "tsc && vite build",
     "build:site": "tsc && vite build --mode site",
     "build:test": "tsc && vite build --mode testing",
+    "build:testflight": "tsc && vite build --mode testflight",
     "preview": "vite preview",
     "test": "node --test test/*.test.ts",
     "ios": "npm run build:test && cap sync ios && cap open ios",
+    "ios:testflight": "npm run build:testflight && cap sync ios && cap open ios",
     "ios:release": "npm run build && cap sync ios && cap open ios",
     "check-levels": "seq 1 $(ls levels/*/*.json | wc -l) | xargs -P 6 -n 1 node tools/check-levels.ts",
+    "difficulty": "seq 1 $(ls levels/*/*.json | wc -l) | xargs -P 6 -n 1 node tools/difficulty.ts --json | node tools/difficulty.ts --save",
     "perfect": "seq 1 $(ls levels/*/*.json | wc -l) | xargs -P 6 -n 1 node tools/perfect.ts | node tools/perfect.ts --save"
   },
   "devDependencies": {

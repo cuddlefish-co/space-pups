@@ -1,0 +1,49 @@
+{
+  "name": "Back and Forth",
+  "hint": "The button lifts them up, and shuts the door.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [0, 1, 1, 1],
+  "goals": [
+    { "x": 162, "y": 640, "part": "engine" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 350, "y": 860, "width": 50, "height": 10, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "wall", "x": 350, "y": 870, "width": 50, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "wall", "x": 237, "y": 621, "width": 86, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 339, "y": 621, "width": 94, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 286, "y": 680, "width": 46, "height": 10 },
+    { "type": "platform", "x": 224, "y": 680, "width": 46, "height": 10 },
+    { "type": "wall", "x": 193, "y": 632.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 193, "y": 676, "width": 8, "height": 48, "bouncy": true },
+    { "type": "wall", "x": 255, "y": 700, "width": 132, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 255, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 255, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 317, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 317, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 382, "y": 662.5, "width": 8, "height": 75, "bouncy": true },
+    { "type": "wall", "x": 255, "y": 682, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": -32 }] },
+    { "type": "platform", "x": 140, "y": 821, "width": 54, "height": 12, "pad": { "id": 1, "by": "blue" } },
+    { "type": "platform", "x": 202, "y": 826, "width": 44, "height": 10 },
+    { "type": "platform", "x": 162, "y": 670, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 286, "y": 594 },
+    { "x": 424, "y": 594 },
+    { "x": 424, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 114, "y": 921 },
+    { "x": 139, "y": 887 },
+    { "x": 399, "y": 751 },
+    { "x": 369, "y": 914 },
+    { "x": 392, "y": 883 },
+    { "x": 424, "y": 839 },
+    { "x": 173, "y": 863 },
+    { "x": 237, "y": 823 },
+    { "x": 317, "y": 781 }
+  ]
+}

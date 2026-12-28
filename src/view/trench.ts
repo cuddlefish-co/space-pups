@@ -1,10 +1,10 @@
 import { SIGHTINGS } from "../core/dive.ts";
 import { WORLD } from "../core/rules.ts";
-import { type Face, type Pose, beam, pup, saucer } from "./diver.ts";
+import { type Face, type Pose, beam, eyeshine, headOf, headlamp, pup, saucer } from "./diver.ts";
 import { type G, type P, at, clamp, ease, glow, lerp, line, mud, poly, puffs, rand, seg, starlight, stream } from "./sea.ts";
 import { ANIMALS, amphipod } from "./seaLife.ts";
+import { closeUp } from "./quick.ts";
 import { mix } from "./tentacle.ts";
-import type { Tag } from "./diveShots.ts";
 
 // The fall down the trench and everything at the bottom of it, in one view without a cut. All times are in seconds since it went over the edge.
 
@@ -23,6 +23,8 @@ export const DROP = {
   heaves: [17.2, 18.1, 19], free: 19.3,
   /** Its light has gone. */
   dark: 24.6,
+  /** One of them switches on a headlamp, looks at the others, and then turns it up to where they have to go. */
+  lamp: 29.4, lookUp: 31.2, end: 33.4,
 } as const;
 
 const SPEED = 190, SLOW = 8.4;
@@ -114,9 +116,62 @@ const looks = (t: number): Face[] => {
   return t < DROP.tired ? ["teeth", "teeth", "teeth"] : ["drip", "open", "drip"];
 };
 
-export function trench(g: G, t: number, tag: Tag) {
+/** Nothing but eyes in the dark for a while, and then a headlamp. */
+function night(g: G, t: number) {
+  const { dark, lamp, lookUp, end } = DROP, bed = BOTTOM, zoom = 2.05;
+  const wide = W + 40;
+  g.fillStyle(0x000000).fillRect(-20, -20, wide, H + 40);
+  closeUp(zoom);
+  g.save().translateCanvas(W / 2, H / 2).scaleCanvas(zoom, zoom).translateCanvas(-152, -(H + 10 - H / 2 / zoom));
+  // It flickers once before it stays on
+  const on = t > lamp && (t < lamp + 0.09 || t > lamp + 0.45);
+  const up = ease(seg(t, lookUp, lookUp + 0.9));
+  const crew = PULLERS.map((x, i): Pose => {
+    const first = i === 0, late = i * 0.07;
+    // They look about, each in its own time, until there is something to see
+    const facing = t < lamp ? sin(t * 1.1 + i * 2.3) * 0.8 : first ? lerp(-1, 1, up) : 1;
+    const dazzled = t > lamp && t < lamp + 1 + late * 2;
+    const tip = first ? 0.05 - 0.3 * up : -0.34 * ease(seg(t, lookUp + 0.35 + late, lookUp + 1.1 + late));
+    return { x, feet: bed + 48 + (i % 2) * 7, size: 1.12, helmet: true, baby: i === TINY, tone: i, t: t + i, eyes: !first && dazzled ? "brace" : "open", facing, tip, walk: t * 2.5 + i };
+  });
+  if (on) {
+    const [first, ...others] = crew as [Pose, ...Pose[]];
+    mud(g, bed, 0x33334c, 0x1a1b2e, 7, 2);
+    mud(g, bed + 24, 0x3f3f5e, 0x20213a, 5, 5);
+    // What it doesn't shine on is hardly there
+    for (const pose of others) pup(g, pose);
+    g.fillStyle(0x000000, 0.12 + 0.4 * up).fillRect(-20, -20, wide, H + 40);
+    pup(g, first);
+    const { x, y, k } = headOf(first), from = headlamp(g, first), a = lerp(PI - 0.1, PI * 1.5 + 0.42, up);
+    glow(g, x, y, 60 * k, 0xffe9a8, 0.16);
+    for (let i = 0; i < 5; i++) {
+      const w = 0.4 - i * 0.065;
+      poly(g, 0xfff3c0, [[from.x, from.y], [from.x + cos(a - w) * 620, from.y + sin(a - w) * 620], [from.x + cos(a + w) * 620, from.y + sin(a + w) * 620]], 0.05);
+    }
+    // Specks sink through the light
+    for (let i = 0; i < 90; i++) {
+      const sx = rand(i * 3) * 320 - 5 + sin(t * 0.6 + i) * 4, sy = 570 + ((rand(i * 7) * 420 + t * (5 + rand(i) * 6)) % 420);
+      const off = Math.atan2(sin(Math.atan2(sy - from.y, sx - from.x) - a), cos(Math.atan2(sy - from.y, sx - from.x) - a));
+      const lit = clamp((0.4 - Math.abs(off)) / 0.2);
+      if (lit) g.fillStyle(0xfff6d8, 0.6 * lit).fillCircle(sx, sy, 0.5 + rand(i * 5) * 0.8);
+    }
+    glow(g, from.x, from.y, 15, 0xfff3c0, 0.9);
+    g.fillStyle(0xffffff).fillCircle(from.x, from.y, 3);
+  } else crew.forEach((pose, i) => {
+    // One pair after another, and now and then a blink
+    const open = ease(seg(t, dark + 0.8 + [0.9, 0, 1.6, 2.1, 0.4][i]!, dark + 1 + [0.9, 0, 1.6, 2.1, 0.4][i]!));
+    const blink = (t + i * 0.83) % (2.1 + i * 0.27);
+    eyeshine(g, pose, open * (blink < 0.16 ? Math.abs(blink - 0.08) / 0.08 : 1));
+  });
+  g.restore();
+  closeUp(1);
+  const out = seg(t, end - 0.45, end - 0.05);
+  if (out) g.fillStyle(0x000000, out).fillRect(-20, -20, wide, H + 40);
+}
+
+export function trench(g: G, t: number) {
   const { brace, hit, stuck, free, dark } = DROP;
-  if (t > dark + 0.1) return void g.fillStyle(0x000000).fillRect(-20, -20, W + 40, H + 40);
+  if (t > dark) return night(g, t);
   const by = fallen(t), bed = BOTTOM + DEEPEST - by;
   const { x, y, turn, size } = rideAt(t);
   // Nearer for the landing, so that everyone can be seen holding on
@@ -125,7 +180,6 @@ export function trench(g: G, t: number, tag: Tag) {
   const work = ease(seg(t, stuck + 0.2, DROP.try + 0.8)) * (1 - ease(seg(t, free + 0.4, free + 2.2)));
   const zoom = 1 + near * 0.75 + work * 0.16;
   const middle = { x: lerp(W / 2, x, near), y: min(lerp(lerp(H / 2, y - 10, near), 760, work), H + 10 - H / 2 / zoom) };
-  tag.view = { zoom, ...middle };
   g.save().translateCanvas(W / 2, H / 2).scaleCanvas(zoom, zoom).translateCanvas(-middle.x, -middle.y);
 
   // As black as space, with points of light that could be stars
@@ -145,7 +199,6 @@ export function trench(g: G, t: number, tag: Tag) {
     const lit = ease(seg(here.y, 1010, 850));
     if (lit < 1) { glow(g, here.x, here.y, 34 * (1 - lit), 0x9fe6ff, 0.75); g.fillStyle(0xffffff, 1 - lit).fillCircle(here.x, here.y, 3.4); }
     if (lit > 0.03) at(g, here.x, here.y, big * lit, tilt, () => ANIMALS[what](g, t + depth), flip);
-    tag(what, here.x, here.y, big, lit, `${what}${depth}`);
   }
 
   // What the saucer knocks off the walls
@@ -178,15 +231,11 @@ export function trench(g: G, t: number, tag: Tag) {
     for (let i = 0; i < 9; i++) {
       const go = i % 2 ? -1 : 1, ax = ((((40 + i * 71 + go * t * (5 + rand(i) * 5)) % 660) + 660) % 660) - 30, ay = bed + 98 + rand(i) * 86;
       at(g, ax, ay, 1.25, 0, () => amphipod(g, t + i), go < 0);
-      if (i === 4) tag("amphipod", ax, ay, 1.25, 1, "amphipod");
     }
   }
   pups();
   // The dark closes in as the only light there is goes up
-  if (light < 1) {
-    g.fillStyle(0x000000, (1 - light) ** 1.3).fillRect(-20, -20, W + 40, H + 40);
-    tag.fade = light;
-  }
+  if (light < 1) g.fillStyle(0x000000, (1 - light) ** 1.3).fillRect(-20, -20, W + 40, H + 40);
   if (t >= free) {
     beamOn();
     saucerAt();

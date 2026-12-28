@@ -17,7 +17,7 @@ export abstract class Cutscene extends Phaser.Scene {
   /** Only there while the story is running. */
   private controls: Array<{ destroy(): void }> = [];
   /** Time in the story, which stands still while it is paused. */
-  private clock = 0;
+  protected clock = 0;
 
   /** Draws whatever moves, every frame. */
   protected abstract draw(time: number, seconds: number): void;

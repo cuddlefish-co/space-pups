@@ -19,7 +19,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial
 
 export const press = (text: string, onclick: () => void, more: { className?: string; disabled?: boolean; ariaPressed?: string } = {}) => el("button", { type: "button", textContent: text, onclick, ...more });
 const seconds = (ticks: number) => Math.round((ticks / 60) * 100) / 100;
-const SPECIALS: Special[] = ["long", "heavy", "sticky", "split", "rocket", "baby"];
+const SPECIALS: Special[] = ["long", "heavy", "sticky", "split", "noodle", "rocket", "baby"];
 const SURFACES = { Platform: null, Goo: "sticky", Ice: "ice", Crumbling: "crumble", Trampoline: "bouncy" } as const;
 
 /** Everything in the builder that isn't the level itself. Plain page elements, so typing works as people expect. */
@@ -251,7 +251,7 @@ export class Panel {
     const places = world.entries.length + (world.entries.some(({ id }) => id === scene.bench.id) ? 0 : 1);
     const fields = [
       this.text("Name", file.name, 40, (v) => (file.name = v), "What is it called?"),
-      this.text("Hint", file.hint ?? "", 200, (v) => (file.hint = v || undefined), "Shown when the level starts"),
+      this.text("Hint", file.hint ?? "", 200, (v) => (file.hint = v || undefined), "Players pay stardust to read it"),
       this.number("Helmets", file.helmets, (n) => (file.helmets = Math.round(n)), { min: 1, max: 40, step: 1 }),
       this.number("Fewest pups, for three stars", file.par, (n) => (file.par = Math.round(n)), { min: 1, max: 40, step: 1 }),
       this.number("Gravity", gravity.y, (n) => setGravity({ y: n }), { min: 0.1, max: 2, step: 0.05 }),

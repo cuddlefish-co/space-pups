@@ -28,6 +28,8 @@ export interface Pose {
   /** Milliseconds. */
   time: number;
   crew: PupView[];
+  /** The crew is off doing something else. From 0 to 1: how far what they held has dropped. */
+  away?: number;
 }
 
 export interface Sling {
@@ -50,6 +52,7 @@ const line = (g: G, width: number, color: number, points: Vec[]) =>
 
 /** Two short tentacles that hold on to something in front. */
 function hold(g: G, pup: PupView, grips: readonly [Vec, Vec]) {
+  pup.hold(pup.moody ? 0 : 2);
   if (pup.moody) return;
   [-1, 1].forEach((s, i) => {
     const { x, y } = pup.torso;
@@ -64,8 +67,10 @@ interface Rope {
 }
 
 /** A rope from the pouch, round the wheel, and through every pair of tentacles in the crew. */
-function haulRope(g: G, { at, crew, hauled, effort, time }: Pose, { dark, light, wheel }: Rope) {
+function haulRope(g: G, { at, crew, hauled, effort, time, away }: Pose, { dark, light, wheel }: Rope) {
   const grips = crew.map((c, i) => {
+    // It lies on the ground until they are back
+    if (away !== undefined) return { x: WHEEL.x - CREW.first - i * CREW.gap + 4, y: GROUND - 2 - 16 * (1 - away * away) };
     const strain = Math.sin(time / 45 + i * 2) * effort * 0.8;
     c.haul(WHEEL.x - CREW.first - i * CREW.gap - hauled + strain, GROUND - PUP.RADIUS - PUP.LIFT, -0.2 * effort);
     return { x: c.torso.x + 4, y: c.torso.y + 8 };
@@ -78,9 +83,9 @@ function haulRope(g: G, { at, crew, hauled, effort, time }: Pose, { dark, light,
   rope([{ x: at.x, y: at.y + 11 }, { x: WHEEL.x + WHEEL.radius, y: WHEEL.y }]);
   const slack = 7 * (1 - effort);
   const [low, first, last] = [{ x: WHEEL.x, y: WHEEL.y + WHEEL.radius }, grips[0]!, grips.at(-1)!];
-  rope([low, { x: (low.x + first.x) / 2, y: (low.y + first.y) / 2 + slack }, ...grips, { x: last.x - 13, y: last.y + 6 }]);
+  rope([low, { x: (low.x + first.x) / 2, y: (low.y + first.y) / 2 + slack }, ...grips, { x: last.x - 13, y: Math.min(GROUND - 1, last.y + 6) }]);
   g.fillStyle(wheel).fillCircle(WHEEL.x, WHEEL.y, WHEEL.radius).fillStyle(dark).fillCircle(WHEEL.x, WHEEL.y, 3);
-  crew.forEach((c, i) => hold(g, c, [{ x: grips[i]!.x - 3, y: grips[i]!.y }, { x: grips[i]!.x + 3, y: grips[i]!.y }]));
+  if (away === undefined) crew.forEach((c, i) => hold(g, c, [{ x: grips[i]!.x - 3, y: grips[i]!.y }, { x: grips[i]!.x + 3, y: grips[i]!.y }]));
 }
 
 function pouch(g: G, at: Vec, dark: number, light: number) {
@@ -225,7 +230,7 @@ const capsule: Sling = {
     line(g, 1.6, HULL.glow, [{ x: DESK.x + 20, y: GROUND - 3 }, { x: x - 52, y: GROUND - 3 }]);
   },
   draw(g, front, pose) {
-    const { at, rest, angle, effort, since, loaded, time, crew } = pose;
+    const { at, rest, angle, effort, since, loaded, time, crew, away } = pose;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     /** A place on the rail: so far along it, and so far to one side. */
     const on = (along: number, across = 0): Vec => ({ x: rest.x + cos * along - sin * across, y: rest.y + sin * along + cos * across });
@@ -284,13 +289,14 @@ const capsule: Sling = {
     }
 
     // The crew stays at its posts instead of hauling
-    crew.forEach((c, i) => c.haul(STATIONS[i]!, GROUND - PUP.RADIUS - PUP.LIFT, i ? 0 : -0.16 * effort));
+    const here = away === undefined;
+    if (here) crew.forEach((c, i) => c.haul(STATIONS[i]!, GROUND - PUP.RADIUS - PUP.LIFT, i ? 0 : -0.16 * effort));
     const lever = { x: STATIONS[0]! + 15 - effort * 9, y: GROUND - 27 + effort * 5 };
     const box = STATIONS[0]! + 15;
     line(g, 3, HULL.mid, [{ x: box, y: GROUND - 9 }, lever]);
     g.fillStyle(HULL.stripe).fillCircle(lever.x, lever.y, 3.6);
     g.fillStyle(HULL.dark).fillRoundedRect(box - 7, GROUND - 11, 14, 12, 3).fillStyle(effort > 0.95 ? HULL.stripe : HULL.hot).fillCircle(box, GROUND - 6, 2);
-    hold(g, crew[0]!, [lever, { x: lever.x, y: lever.y + 4 }]);
+    if (here) hold(g, crew[0]!, [lever, { x: lever.x, y: lever.y + 4 }]);
     // The desk with its screens
     g.fillStyle(HULL.dark).fillRoundedRect(DESK.x - 23, DESK.y + 4, 46, 16, 3).fillStyle(HULL.mid).fillRoundedRect(DESK.x - 26, DESK.y, 52, 6, 3);
     for (const [i, x] of [DESK.x - 19, DESK.x + 3].entries()) {
@@ -300,15 +306,15 @@ const capsule: Sling = {
         g.fillStyle(i ? HULL.hot : 0x8dff9a).fillRect(x + 1.8 + k * 2.6, DESK.y + 15.5 - high, 1.8, high);
       }
     }
-    for (const [i, c] of [crew[1]!, crew[2]!].entries()) {
+    if (here) for (const [i, c] of [crew[1]!, crew[2]!].entries()) {
       const tap = (n: number) => Math.max(0, Math.sin(time / 130 + i * 2 + n * 2.4)) * 2.5;
       hold(g, c, [{ x: c.torso.x - 6, y: DESK.y - tap(0) }, { x: c.torso.x + 6, y: DESK.y - tap(1) }]);
     }
     // The last one listens on the radio
-    const { x, y } = crew[3]!.torso;
+    const { x, y } = here ? crew[3]!.torso : { x: STATIONS[3]!, y: 0 };
     g.fillStyle(HULL.dark).fillRoundedRect(x - 21, GROUND - 13, 11, 13, 2).lineStyle(1.5, HULL.mid).lineBetween(x - 13, GROUND - 13, x - 13, GROUND - 31);
     g.fillStyle(Math.sin(time / 300) > 0 ? HULL.stripe : HULL.dark).fillCircle(x - 13, GROUND - 32, 2).fillStyle(0x8dff9a).fillCircle(x - 16, GROUND - 8, 2);
-    hold(g, crew[3]!, [{ x: x - 11, y: y + 7 }, { x: x + 5, y: y + 12 }]);
+    if (here) hold(g, crew[3]!, [{ x: x - 11, y: y + 7 }, { x: x + 5, y: y + 12 }]);
 
   },
 };

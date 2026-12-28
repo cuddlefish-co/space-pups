@@ -1,0 +1,44 @@
+{
+  "name": "Tide Table",
+  "hint": "A walk along the bottom moves the lids.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [90, 510],
+  "specials": [null, "long", null, null],
+  "magnets": [],
+  "colors": [0, 1, 1, 1],
+  "goals": [
+    { "x": 240, "y": 698 }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 306, "y": 739, "width": 184, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 300, "y": 720, "width": 38, "height": 10 },
+    { "type": "platform", "x": 362, "y": 720, "width": 38, "height": 10 },
+    { "type": "wall", "x": 268, "y": 678.5, "width": 8, "height": 13, "bouncy": true },
+    { "type": "wall", "x": 268, "y": 718, "width": 8, "height": 42, "bouncy": true },
+    { "type": "wall", "x": 331, "y": 678, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 331, "y": 717.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 678, "width": 8, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 394, "y": 717.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 300, "y": 665, "width": 62, "height": 10, "bouncy": true, "rail": { "color": 0, "x": -62, "y": 0 } },
+    { "type": "wall", "x": 362, "y": 665, "width": 62, "height": 10, "bouncy": true, "rail": { "color": 0, "x": 62, "y": 0 } },
+    { "type": "platform", "x": 331, "y": 784, "width": 210, "height": 10 },
+    { "type": "platform", "x": 240, "y": 728, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 462, "y": 690 },
+    { "x": 462, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 145, "y": 923 },
+    { "x": 119, "y": 884 },
+    { "x": 151, "y": 857 },
+    { "x": 204, "y": 884 },
+    { "x": 418, "y": 628 },
+    { "x": 365, "y": 638 },
+    { "x": 251, "y": 916 },
+    { "x": 238, "y": 623 },
+    { "x": 282, "y": 629 }
+  ]
+}

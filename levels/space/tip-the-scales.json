@@ -1,0 +1,44 @@
+{
+  "name": "Tip the Scales",
+  "hint": "Only the heavy pup is heavy enough for the scale.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "specials": ["heavy", null, null],
+  "goals": [
+    { "x": 252, "y": 702 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 252, "y": 732, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 312, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 312, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 280, "y": 701.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 280, "y": 737.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 706.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 742.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "platform", "x": 376, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 376, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 706.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 344, "y": 742.5, "width": 8, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 408, "y": 712, "width": 8, "height": 26, "bouncy": true },
+    { "type": "wall", "x": 408, "y": 748, "width": 8, "height": 22, "bouncy": true },
+    { "type": "wall", "x": 376, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 185, "y": 815, "width": 76, "height": 12, "pad": { "id": 1, "by": "heavy" }, "slides": [{ "pad": 1, "x": 0, "y": 34 }] }
+  ],
+  "ladder": [
+    { "x": 436, "y": 740 },
+    { "x": 436, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 156, "y": 924 },
+    { "x": 157, "y": 885 },
+    { "x": 243, "y": 812 },
+    { "x": 209, "y": 915 },
+    { "x": 185, "y": 752 },
+    { "x": 300, "y": 671 },
+    { "x": 402, "y": 923 },
+    { "x": 444, "y": 888 },
+    { "x": 452, "y": 845 }
+  ]
+}

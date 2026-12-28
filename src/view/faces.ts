@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { drawFace } from "./diver.ts";
-import { type Eyes, SLIM, coverEyes, drawHead, drawSwirl } from "./PupView.ts";
+import { type Eyes, SLIM, SWIRL, coverEyes, drawHead, drawSwirl } from "./PupView.ts";
 import { COLORS } from "./theme.ts";
 
 type G = Phaser.GameObjects.Graphics;
@@ -33,16 +33,15 @@ const crew = (face: Parameters<typeof drawFace>[1]) => ({ use: `drawFace(g, "${f
 
 /** Every face a space pup makes. Pick one of these for a new scene before drawing another. */
 export const FACES: readonly PupFace[] = [
-  { name: "Sleepy stare", family: "calm", means: "Nothing much is going on. The face they all have.", seen: "Everywhere", ...plain("open") },
-  { name: "Asleep", family: "calm", means: "Waiting to be found.", seen: "Goal pups in Acts 2 to 4", ...plain("asleep") },
+  { name: "Blank stare", family: "calm", means: "Nothing much is going on. The face they all have.", seen: "Everywhere", ...plain("open") },
+  { name: "Asleep", family: "calm", means: "Waiting to be found.", seen: "Goal pups in Zones 2 to 4", ...plain("asleep") },
   { name: "Sweat drop", family: "uneasy", means: "Something isn't right.", seen: "Ocean opening", ...crew("drip") },
-  { name: "Gritted teeth", family: "uneasy", means: "Hard work, or holding on.", seen: "Ocean opening", ...crew("teeth") },
+  { name: "Gritted teeth", family: "uneasy", means: "Hard work, holding on, or that was our fault.", seen: "Nyan, Baja and ocean openings", ...crew("teeth") },
   { name: "Eyes shut tight", family: "uneasy", means: "Here it comes.", seen: "Ocean opening, before the landing", ...crew("brace") },
   { name: "Gasp", family: "alarmed", means: "Did you see that?", seen: "Ocean opening", ...crew("gasp") },
   { name: "Shocked", family: "alarmed", means: "It happened out of nowhere.", seen: "Nyan opening, Vulpine and F.O.R.G.E. pilots", ...plain("wide") },
-  { name: "Grimace", family: "alarmed", means: "That was our fault.", seen: "Nyan and Baja openings", ...plain("grimace") },
   { name: "Sad", family: "upset", means: "Something is broken or lost.", seen: "Baja opening", ...plain("sad") },
-  { name: "Angry", family: "upset", means: "Taking it out on the roadster.", seen: "Nyan act page", ...plain("angry") },
+  { name: "Angry", family: "upset", means: "Taking it out on the roadster.", seen: "Nyan zone page", ...plain("angry") },
   {
     name: "Covered face", family: "gone", means: "It can't bear to look.", seen: "Misses, no pups left, Nyan and Baja openings", use: 'REACTIONS.coverFace.start(pup)',
     draw: (g) => {
@@ -55,7 +54,7 @@ export const FACES: readonly PupFace[] = [
     draw: (g, seconds) => {
       drawHead(g, null, false, "none");
       for (const s of [-1, 1]) {
-        g.save().translateCanvas(s * 8.4 * SLIM, -0.5).scaleCanvas(0.95, 0.95).rotateCanvas((seconds / 1.5) * Math.PI * 2);
+        g.save().translateCanvas(s * SWIRL.x * SLIM, SWIRL.y).scaleCanvas(0.95, 0.95).rotateCanvas((seconds / 1.5) * Math.PI * 2);
         drawSwirl(g);
         g.restore();
       }

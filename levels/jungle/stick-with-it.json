@@ -1,0 +1,38 @@
+{
+  "name": "Stick With It",
+  "hint": "The sling fires goo too. On a blue wall it sets into a ledge. It slides off pink ones.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 4,
+  "sides": [120, 480],
+  "specials": ["goo", "goo", null, null],
+  "goals": [
+    { "x": 270, "y": 665 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 270, "y": 695, "width": 30, "height": 10, "taken": true },
+    { "type": "wall", "x": 210, "y": 753, "width": 14, "height": 16 },
+    { "type": "wall", "x": 210, "y": 802, "width": 14, "height": 16 },
+    { "type": "wall", "x": 210, "y": 687.5, "width": 14, "height": 115, "bouncy": true },
+    { "type": "wall", "x": 210, "y": 777.5, "width": 14, "height": 33, "bouncy": true },
+    { "type": "wall", "x": 210, "y": 835, "width": 14, "height": 50, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 298, "y": 798 },
+    { "x": 223, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 438, "y": 919 },
+    { "x": 445, "y": 879 },
+    { "x": 267, "y": 793 },
+    { "x": 390, "y": 880 },
+    { "x": 230, "y": 569 },
+    { "x": 236, "y": 617 },
+    { "x": 425, "y": 842 },
+    { "x": 292, "y": 755 },
+    { "x": 252, "y": 749 },
+    { "x": 364, "y": 920 },
+    { "x": 447, "y": 809 },
+    { "x": 232, "y": 665 }
+  ]
+}

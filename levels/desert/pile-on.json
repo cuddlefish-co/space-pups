@@ -1,0 +1,38 @@
+{
+  "name": "Pile On",
+  "hint": "The dots show how many pups the plate needs. A heavy one counts as two.",
+  "puzzle": true,
+  "helmets": 3,
+  "par": 3,
+  "sides": [120, 480],
+  "specials": [null, "heavy", null],
+  "goals": [
+    { "x": 280, "y": 702, "part": "light" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 280, "y": 732, "width": 30, "height": 10, "taken": true },
+    { "type": "platform", "x": 340, "y": 750, "width": 50, "height": 10 },
+    { "type": "wall", "x": 340, "y": 693, "width": 72, "height": 12, "bouncy": true },
+    { "type": "wall", "x": 308, "y": 701.5, "width": 8, "height": 5, "bouncy": true },
+    { "type": "wall", "x": 308, "y": 737.5, "width": 8, "height": 43, "bouncy": true },
+    { "type": "wall", "x": 372, "y": 714, "width": 8, "height": 30, "bouncy": true },
+    { "type": "wall", "x": 372, "y": 750, "width": 8, "height": 18, "bouncy": true },
+    { "type": "wall", "x": 340, "y": 774, "width": 64, "height": 12, "bouncy": true, "slides": [{ "pad": 1, "x": -64, "y": 0 }] },
+    { "type": "platform", "x": 190, "y": 820, "width": 96, "height": 12, "pad": { "id": 1, "by": "weight", "need": 3 }, "slides": [{ "pad": 1, "x": 0, "y": 30 }] }
+  ],
+  "ladder": [
+    { "x": 398, "y": 748 },
+    { "x": 398, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 153, "y": 914 },
+    { "x": 159, "y": 871 },
+    { "x": 195, "y": 713 },
+    { "x": 199, "y": 914 },
+    { "x": 237, "y": 706 },
+    { "x": 334, "y": 654 },
+    { "x": 426, "y": 919 },
+    { "x": 454, "y": 870 },
+    { "x": 424, "y": 837 }
+  ]
+}

@@ -1,4 +1,4 @@
-/** How the first cutscene of the ocean act is timed, and which animals the saucer passes at which depth. */
+/** How the first cutscene of the ocean zone is timed, and which animals the saucer passes at which depth. */
 
 /** Where each animal really lives, in metres below the surface: from, to, and who says so. */
 export const LIFE = {
@@ -45,8 +45,8 @@ export const BEATS = [
   { id: "edge", secs: 11.6, from: 4700, to: 4700 },
   /** Down the canyon, off one wall and then the other. */
   { id: "trench", secs: 10, from: 4900, to: 7400 },
-  /** The same view goes on: the landing, the rock, and the light going up without them. */
-  { id: "floor", secs: 15.8, from: 7400, to: 7400 },
+  /** The same view goes on: the landing, the rock, the light going up without them, and a long dark until one of them finds its headlamp. */
+  { id: "floor", secs: 23.4, from: 7400, to: 7400 },
   { id: "chart", secs: 4, from: 0, to: 7400 },
 ] as const;
 export type BeatId = (typeof BEATS)[number]["id"];
@@ -109,8 +109,8 @@ export const AROUND: Partial<Record<BeatId, readonly Animal[]>> = {
 };
 
 /** How deep the map of the sea is at a height on the screen. The zones are the ones in en.wikipedia.org/wiki/Abyssal_plain. */
-export const SEA_LEVEL = 170;
-const CHART: ReadonlyArray<readonly [y: number, metres: number]> = [[SEA_LEVEL, 0], [290, 200], [455, 1000], [625, 3000], [805, 6000], [1030, 7400], [1100, 8000]];
+export const SEA_LEVEL = 240;
+const CHART: ReadonlyArray<readonly [y: number, metres: number]> = [[SEA_LEVEL, 0], [378, 200], [520, 1000], [680, 3000], [820, 6000], [1100, 8000]];
 const between = (rows: typeof CHART, [from, to]: [0, 1] | [1, 0], v: number) => {
   let i = 1;
   while (i < rows.length - 1 && v > rows[i]![from]) i++;
@@ -124,16 +124,15 @@ export const ZONES = [["Sunlight zone", 200], ["Twilight zone", 1000], ["Midnigh
 /** How deep the plain is on the map. */
 export const PLAIN = 4700;
 export const ON_CHART: ReadonlyArray<{ what: Animal; x: number; y: number; size: number; turn?: number; flip?: boolean }> = [
-  { what: "turtle", x: 96, y: 205, size: 0.36, turn: -0.1 },
-  { what: "seal", x: 196, y: 208, size: 0.36, flip: true },
-  { what: "manta", x: 312, y: 232, size: 0.4 },
-  { what: "squid", x: 282, y: 328, size: 0.36, turn: -0.4 },
-  { what: "whale", x: 298, y: 405, size: 0.15 },
-  { what: "atolla", x: 280, y: 500, size: 0.42 },
-  { what: "gulper", x: 362, y: 572, size: 0.27 },
-  { what: "tripod", x: 303, y: 726, size: 0.36 },
-  { what: "dumbo", x: 292, y: 638, size: 0.36 },
-  { what: "snailfish", x: 396, y: 858, size: 0.36, flip: true },
+  { what: "turtle", x: 172, y: 290, size: 0.42, turn: -0.1 },
+  { what: "seal", x: 278, y: 306, size: 0.4, flip: true },
+  { what: "manta", x: 384, y: 330, size: 0.44 },
+  { what: "squid", x: 238, y: 406, size: 0.4, turn: -0.4 },
+  { what: "whale", x: 350, y: 462, size: 0.18 },
+  { what: "atolla", x: 334, y: 562, size: 0.44 },
+  { what: "gulper", x: 396, y: 600, size: 0.26 },
+  { what: "dumbo", x: 396, y: 651, size: 0.3 },
+  { what: "snailfish", x: 550, y: 900, size: 0.34, flip: true },
 ];
 
 /** Which part of the story it is, and how far into it, from the seconds since it began. The last one goes on for good. */
@@ -147,3 +146,50 @@ export function beatAt(time: number) {
 }
 /** When a part starts, in seconds. */
 export const startOf = (id: BeatId) => BEATS.slice(0, BEATS.findIndex((b) => b.id === id)).reduce((sum, { secs }) => sum + secs, 0);
+
+/**
+ * The levels of the zone climb the map back up: the first is at the bottom of the trench, where the saucer left them,
+ * and the last just under the surface. Each layer of the water gets as many levels as it has room on the map.
+ */
+export const CLIMB = { from: 7400, to: 12 };
+const [LOW, HIGH] = [chartY(CLIMB.from), chartY(CLIMB.to)];
+/** How deep it is some way up the climb: 0 is the first level and 1 the last. A little further than that is allowed. */
+export const depthAlong = (up: number) => chartDepth(LOW + (HIGH - LOW) * up);
+/** The other way round: how far up the climb a depth is. */
+export const alongAt = (metres: number) => (chartY(metres) - LOW) / (HIGH - LOW);
+/** Where a level is along the climb, counting from 0. */
+export const levelAlong = (at: number, count: number) => (count > 1 ? at / (count - 1) : 0);
+export const levelDepth = (at: number, count: number) => depthAlong(levelAlong(at, count));
+
+/** Who lives on the page of the zone, each at its own depth. The water is on the right of the page, and `x` is on the screen. */
+export const ON_CLIMB: ReadonlyArray<{ what: Animal; depth: number; x: number; size: number; turn?: number; flip?: boolean }> = [
+  { what: "sardine", depth: 40, x: 440, size: 0.42 },
+  { what: "seal", depth: 82, x: 465, size: 0.75, turn: 0.1, flip: true },
+  { what: "turtle", depth: 122, x: 505, size: 0.85, turn: -0.15 },
+  { what: "manta", depth: 165, x: 490, size: 0.85, turn: -0.1 },
+  { what: "squid", depth: 330, x: 440, size: 0.8, turn: -0.5 },
+  { what: "swordfish", depth: 470, x: 480, size: 0.75, flip: true },
+  { what: "whale", depth: 760, x: 545, size: 0.34 },
+  { what: "lanternfish", depth: 900, x: 420, size: 0.8 },
+  { what: "siphonophore", depth: 1330, x: 540, size: 0.7, turn: -0.15 },
+  { what: "gulper", depth: 1720, x: 480, size: 0.75, turn: -0.1 },
+  { what: "atolla", depth: 2150, x: 440, size: 0.95, turn: 0.12 },
+  { what: "atolla", depth: 2600, x: 520, size: 0.7, turn: -0.15 },
+  { what: "dumbo", depth: 3500, x: 440, size: 0.8 },
+  { what: "tripod", depth: PLAIN, x: 566, size: 0.36, flip: true },
+  { what: "seaPig", depth: PLAIN, x: 318, size: 0.5 },
+  { what: "comb", depth: 5150, x: 400, size: 0.75, turn: 0.1 },
+  { what: "crossota", depth: 5560, x: 480, size: 0.75, turn: -0.1 },
+  { what: "dumbo", depth: 6300, x: 455, size: 0.65 },
+  { what: "jelly", depth: 6480, x: 470, size: 0.75 },
+  { what: "snailfish", depth: 6700, x: 465, size: 0.7 },
+  { what: "amphipod", depth: 7150, x: 490, size: 0.9 },
+];
+
+const STANDS: ReadonlySet<Animal> = new Set(["tripod", "seaPig"]);
+/** Who is far off behind a level at this depth: up to three who swim, and one who stands on the slope or the plain. `turn` is a number that differs from one level to the next, so that neighbours do too. The shelf is too shallow for a sperm whale. */
+export function company(metres: number, turn: number): { swim: Animal[]; stand?: Animal } {
+  const here = (Object.keys(LIFE) as Animal[]).filter((a) => metres >= LIFE[a][0] && metres <= LIFE[a][1] && !(a === "whale" && metres < 200));
+  const [swim, stand] = [here.filter((a) => !STANDS.has(a)), here.filter((a) => STANDS.has(a))];
+  return { swim: swim.map((_, i) => swim[(turn * 2 + i) % swim.length]!).slice(0, 3), stand: metres <= PLAIN ? stand[turn % stand.length] : undefined };
+}

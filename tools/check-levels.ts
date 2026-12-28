@@ -47,13 +47,14 @@ function bot(level: LevelData) {
 }
 
 // Pass level numbers to check only those, so levels can be checked in parallel.
-// Add --upgraded to check them with steerable helmets and a spare one.
+// Add --upgraded to check them with a spare helmet.
 const only = process.argv.slice(2).map(Number).filter(Boolean);
 const upgraded = process.argv.includes("--upgraded");
 let ok = true;
 for (const [i, plain] of LEVELS.entries()) {
-  const level = upgraded ? equip(plain, { lineup: true, steer: true }) : plain;
-  if (only.length && !only.includes(i + 1)) continue;
+  const level = upgraded ? equip(plain, { lineup: true }) : plain;
+  // Those are for check-puzzles.ts
+  if (level.puzzle || (only.length && !only.includes(i + 1))) continue;
   const least = Math.min(fewest(level) ?? Infinity, kept(level));
   const best = least === Infinity ? null : least;
   if (best === null || best > level.par) ok = false;

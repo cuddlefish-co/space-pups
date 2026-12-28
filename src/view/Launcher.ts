@@ -2,18 +2,20 @@ import Phaser from "phaser";
 import type { LevelData, PupKind, Vec } from "../core/types.ts";
 import type { Stage } from "../core/Stage.ts";
 import { LAUNCH, WORLD } from "../core/rules.ts";
-import { type Shot, pointAt, pullBack, speedOf, startFlight, stepFlight } from "../core/flight.ts";
+import { type Room, type Shot, Steady, pointAt, pullBack, speedOf, startFlight, stepFlight } from "../core/flight.ts";
 import { assist } from "../core/assist.ts";
 import { sound } from "./sound.ts";
 import { type Mood, PupView } from "./PupView.ts";
 import { look } from "./looks.ts";
 import { mix } from "./tentacle.ts";
-import { pointerIn, toLevel } from "./screen.ts";
+import { pointerIn, toLevel, toScreen, viewOf } from "./screen.ts";
 import { CREW, SLINGS } from "./slings.ts";
 
 /** How far the pup is drawn back for each pixel pulled. */
 const DRAW_BACK = 27 / LAUNCH.PULL;
 const CLICKS = 10;
+/** How close to the edge of the window a finger can still pull, in its pixels. */
+const EDGE = 12;
 /**
  * What launches the pups, at the bottom of the screen. The next pup sits in it and a team of
  * pups on the ground works it. How it looks depends on the world (see slings.ts). It points at the pointer until
@@ -36,14 +38,16 @@ export class Launcher {
   private glass: Phaser.GameObjects.Graphics;
   /** The pups who work it, nearest first. */
   readonly crew: PupView[];
+  /** Since when the crew is away from it. */
+  private left: number | null = null;
   /** When the slingshot was last let go, and from where, for the wobble after. */
   private snap: { at: number; from: Vec } | null = null;
   private preview: Phaser.GameObjects.Graphics;
   private pup: PupView | null = null;
   private angle = LAUNCH.DEFAULT_ANGLE;
   private pull = 0;
-  /** The press being pulled: which pointer, where it began, and the aim then. */
-  private grip: { pointer: number; from: Vec; to: Vec; angle: number } | null = null;
+  /** The press being pulled: which pointer, where it began and how far it can go from there, and the aim then. The aim follows `hand`, which is `to` without the shaking, as of `time`. */
+  private grip: { pointer: number; from: Vec; to: Vec; room: Room; hand: Steady; time: number; angle: number } | null = null;
   /** Shows that press: where it began, where it is now, and how hard it pulls. */
   private tether: Phaser.GameObjects.Graphics;
 
@@ -68,7 +72,8 @@ export class Launcher {
       if (over.length || this.paused || this.grip || !this.pup || taken(p)) return;
       this.point(p);
       const from = pointerIn(scene, p);
-      this.grip = { pointer: p.id, from, to: from, angle: this.angle };
+      this.grip = { pointer: p.id, from, to: from, room: this.roomFrom(from), hand: new Steady(from), time: performance.now(), angle: this.angle };
+      this.given = null;
       this.draw();
     });
     input.on("pointermove", (p: Phaser.Input.Pointer, over: unknown[]) => {
@@ -94,7 +99,17 @@ export class Launcher {
       }));
     };
     window.addEventListener("mousemove", follow);
-    scene.events.once("shutdown", () => window.removeEventListener("mousemove", follow));
+    // The aim catches up with a pointer that has stopped
+    const settle = () => {
+      if (!this.grip) return;
+      const { to, hand } = this.grip;
+      if (Math.hypot(to.x - hand.at.x, to.y - hand.at.y) > 0.05) this.drag(to);
+    };
+    scene.events.on("update", settle);
+    scene.events.once("shutdown", () => {
+      window.removeEventListener("mousemove", follow);
+      scene.events.off("update", settle);
+    });
   }
 
   setTrace(trace: boolean) {
@@ -146,11 +161,26 @@ export class Launcher {
     this.draw();
   }
 
+  /** How far a pointer can go from here before it leaves the window, which can be larger than the game. */
+  private roomFrom(from: Vec): Room {
+    const box = this.scene.game.canvas.getBoundingClientRect();
+    const at = toScreen(this.scene, from);
+    const x = box.left + (at.x * box.width) / WORLD.WIDTH;
+    const y = box.top + (at.y * box.height) / WORLD.HEIGHT;
+    const each = WORLD.WIDTH / box.width / viewOf(this.scene).zoom;
+    return { left: (x - EDGE) * each, right: (window.innerWidth - EDGE - x) * each, down: (window.innerHeight - EDGE - y) * each };
+  }
+
   private drag(to: Vec) {
-    const { from, angle } = this.grip!;
-    this.grip!.to = to;
+    const grip = this.grip!;
+    const { from, angle, room } = grip;
+    const { zoom } = viewOf(this.scene);
+    const time = performance.now();
+    const hand = grip.hand.follow(to, time - grip.time, zoom);
+    grip.to = to;
+    grip.time = time;
     const before = Math.floor((this.pull / LAUNCH.PULL) * CLICKS);
-    const aim = pullBack(angle, { x: to.x - from.x, y: to.y - from.y }, WORLD.HEIGHT - 20 - from.y);
+    const aim = pullBack(angle, { x: hand.x - from.x, y: hand.y - from.y }, LAUNCH.TRAVEL / zoom, room);
     this.angle = aim.angle;
     this.pull = aim.pull;
     const now = Math.floor((this.pull / LAUNCH.PULL) * CLICKS);
@@ -159,7 +189,10 @@ export class Launcher {
   }
 
   private release() {
-    const { pup, shot } = this;
+    const { pup, grip } = this;
+    // Back where it began, the pointer cancels, even if the aim hasn't caught up with it
+    const back = grip && Math.hypot(grip.to.x - grip.from.x, grip.to.y - grip.from.y) < LAUNCH.MIN_PULL;
+    const shot = back ? null : this.shot;
     const from = this.seat;
     this.grip = null;
     this.pull = 0;
@@ -174,13 +207,17 @@ export class Launcher {
   /** The last shot that was helped along, kept until the aim or the level changes. */
   private helped: { key: string; shot: Shot } | null = null;
 
+  /** The shot shown last during this pull, which the help sticks to if it can. */
+  private given: Shot | null = null;
+
   private get shot(): Shot | null {
     if (this.pull < LAUNCH.MIN_PULL) return null;
     const shot = { angle: this.angle, speed: speedOf(this.pull) };
     if (!this.level.puzzle || !this.pup) return shot;
     const { kind } = this.pup;
     const key = [shot.angle, shot.speed, kind.special, kind.color, ...this.stage.surfaces.map((s) => s.slid)].join();
-    if (this.helped?.key !== key) this.helped = { key, shot: assist(this.stage, shot, kind) };
+    if (this.helped?.key !== key) this.helped = { key, shot: assist(this.stage, shot, kind, this.given ?? undefined) };
+    this.given = this.helped.shot;
     return this.helped.shot;
   }
 
@@ -203,10 +240,10 @@ export class Launcher {
     if (!this.paused) this.drawPath();
   }
 
-  /** A band from where the press began to where it is now. The ring at the start fills up with power, clear of the finger. */
+  /** Without the path to show how far a shot goes: a band from where the press began to where it is now. The ring at the start fills up with power, clear of the finger. */
   private drawTether() {
     const g = this.tether.clear();
-    if (!this.grip || !this.pup) return;
+    if (this.trace || !this.grip || !this.pup) return;
     const { from, to } = this.grip;
     const power = (speedOf(this.pull) - LAUNCH.MIN_SPEED) / (LAUNCH.MAX_SPEED - LAUNCH.MIN_SPEED);
     const pulling = this.pull >= LAUNCH.MIN_PULL;
@@ -226,6 +263,21 @@ export class Launcher {
       g.fillStyle(0xffffff).fillPoints([tip(9, 0), tip(-5, 7), tip(-2, 0), tip(-5, -7)], true);
     } else g.fillStyle(0xffffff, 0.8).fillCircle(from.x, from.y, 4);
     if (long > ring) g.fillStyle(color, 0.35).fillCircle(to.x, to.y, 15).lineStyle(3, color).strokeCircle(to.x, to.y, 15).fillStyle(0xffffff).fillCircle(to.x, to.y, 4);
+  }
+
+  /** The crew lets go of everything, to help somebody. */
+  dismiss() {
+    this.left = this.scene.time.now;
+    sound.letGo();
+  }
+
+  /** They are back where they were and take hold of it again. */
+  resume() {
+    this.left = null;
+    this.crew.forEach((c, i) => {
+      c.look(this.angle);
+      c.setDepth(crewDepth(i));
+    });
   }
 
   feel(mood: Mood) {
@@ -251,6 +303,7 @@ export class Launcher {
     }
     SLINGS[look().sling].draw(band, glass, {
       at, rest, angle, hauled, since, crew, effort: hauled / (LAUNCH.PULL * DRAW_BACK), loaded: this.pup !== null, time: now,
+      away: this.left === null ? undefined : Math.min(1, (now - this.left) / 260),
     });
   }
 
@@ -281,13 +334,15 @@ export class Launcher {
   }
 }
 
+const crewDepth = (i: number) => 5.7 - i * 0.02;
+
 /** The pups who work the launcher, on the ground. */
 export function standCrew(scene: Phaser.Scene): PupView[] {
   const ground = { type: "platform" as const, x: 0, y: WORLD.GROUND_Y + 10, width: 1200, height: 20 };
   return Array.from({ length: CREW.count }, (_, i) => {
     const pup = new PupView(scene, { color: i + 1 });
     pup.stand(ground);
-    pup.setDepth(5.7 - i * 0.02);
+    pup.setDepth(crewDepth(i));
     return pup;
   });
 }

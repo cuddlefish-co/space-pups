@@ -1,0 +1,52 @@
+{
+  "name": "Fish Out of Water",
+  "hint": "Up, across, and down again.",
+  "helmets": 5,
+  "par": 3,
+  "sides": [65, 545],
+  "specials": ["baby"],
+  "goals": [
+    { "x": 473, "y": 858 },
+    { "x": 412, "y": 729 },
+    { "x": 302, "y": 573 }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 425, "y": 894, "width": 56, "height": 10 },
+    { "type": "platform", "x": 364, "y": 765, "width": 56, "height": 10 },
+    { "type": "platform", "x": 254, "y": 609, "width": 56, "height": 10 },
+    { "type": "platform", "x": 473, "y": 888, "width": 30, "height": 10 },
+    { "type": "platform", "x": 412, "y": 759, "width": 30, "height": 10 },
+    { "type": "platform", "x": 302, "y": 603, "width": 30, "height": 10 },
+    { "type": "wall", "x": 404, "y": 448, "width": 87, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 514, "y": 800, "width": 16, "height": 77, "bouncy": true },
+    { "type": "wall", "x": 203, "y": 528, "width": 91, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 136, "y": 706, "width": 16, "height": 71, "bouncy": true },
+    { "type": "wall", "x": 105, "y": 522, "width": 16, "height": 106, "bouncy": true }
+  ],
+  "ladder": [
+    { "x": 214, "y": 565 },
+    { "x": 214, "y": 615 },
+    { "x": 324, "y": 721 },
+    { "x": 324, "y": 771 },
+    { "x": 389, "y": 850 },
+    { "x": 389, "y": 900 },
+    { "x": 385, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 136, "y": 825 },
+    { "x": 155, "y": 582 },
+    { "x": 110, "y": 722 },
+    { "x": 201, "y": 899 },
+    { "x": 115, "y": 627 },
+    { "x": 148, "y": 416 },
+    { "x": 323, "y": 472 },
+    { "x": 136, "y": 482 },
+    { "x": 474, "y": 552 },
+    { "x": 296, "y": 406 },
+    { "x": 402, "y": 586 },
+    { "x": 519, "y": 652 },
+    { "x": 463, "y": 501 },
+    { "x": 501, "y": 736 },
+    { "x": 371, "y": 682 }
+  ]
+}

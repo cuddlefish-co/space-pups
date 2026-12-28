@@ -1,7 +1,10 @@
 import { LEVELS } from "../core/levels.ts";
-import { GIFTS, GIFT_AFTER, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
+import { GIFTS, GIFT_AFTER, HINT_PRICE, OUTFITS, PERKS, type ItemId, type OutfitId, type PerkId, item } from "../core/shop.ts";
 
 export const PREFIX = "space-pups:";
+
+/** Something that turns up in the shop once enough stars are won. */
+export type Unlock = { perk: (typeof PERKS)[number] } | { outfit: (typeof OUTFITS)[number] };
 
 /** Somewhere else that progress is written to as well. */
 let copy: ((key: string, value: string | null) => void) | null = null;
@@ -32,7 +35,7 @@ export function save(key: string, value: unknown) {
 }
 
 /** Everything the player has won, bought, chosen for the pups or been shown. The sound setting and anything made in the level builder are not part of it. */
-const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "found", "outfits"];
+const PROGRESS = ["stars", "dust", "bag", "perks", "outfit", "met", "tries", "gifts", "parts", "trace", "story", "shipStory", "diveStory", "jungleStory", "found", "outfits", "hints", "bestDust"];
 
 /** Back to how it was before the first launch. */
 export function resetProgress() {
@@ -68,6 +71,13 @@ export function totalStars(): number {
   return LEVELS.reduce((sum, l) => sum + bestStars(l.name), 0);
 }
 
+/** The most stardust picked up in one go on a level, out of `all`. Three stars always meant all of it, also before this was kept. */
+export const bestDust = (level: string, all: number): number => (bestStars(level) === 3 ? all : Math.min(all, load<Record<string, number>>("bestDust", {})[level] ?? 0));
+export function recordDust(level: string, specks: number) {
+  const best = load<Record<string, number>>("bestDust", {});
+  if (specks > (best[level] ?? 0)) save("bestDust", { ...best, [level]: specks });
+}
+
 export const dust = () => load("dust", 0);
 export const addDust = (n: number) => save("dust", dust() + n);
 
@@ -100,10 +110,12 @@ export const unlocked = (id: PerkId) => totalStars() >= PERKS.find((p) => p.id =
 /** Unlocked upgrades work until the player switches them off. */
 export const perkOn = (id: PerkId) => unlocked(id) && load<Partial<Record<PerkId, boolean>>>("perks", {})[id] !== false;
 export function setPerk(id: PerkId, on: boolean) {
-  // The first act has its own switch for the trace, as it is free there
-  if (id === "trace") save("trace", on);
   save("perks", { ...load<Partial<Record<PerkId, boolean>>>("perks", {}), [id]: on });
 }
+
+/** Whether to show where a pup will land. On in every level until the player switches it off. */
+export const tracing = () => load("trace", true);
+export const setTracing = (on: boolean) => save("trace", on);
 
 export const outfit = () => load<OutfitId>("outfit", "none");
 const bought = () => load<OutfitId[]>("outfits", []);
@@ -123,13 +135,24 @@ export function buyOutfit(id: OutfitId): boolean {
   return true;
 }
 
+/** Whether the hint of a level was paid for. It can be read again as often as the player likes. */
+export const hasHint = (level: string) => load<string[]>("hints", []).includes(level);
+/** Swap stardust for a level's hint. False if there isn't enough. */
+export function buyHint(level: string): boolean {
+  if (dust() < HINT_PRICE) return false;
+  addDust(-HINT_PRICE);
+  save("hints", [...load<string[]>("hints", []), level]);
+  return true;
+}
+
 /** Types of pup that have been introduced. */
 export const met = (type: string) => load<string[]>("met", []).includes(type);
 export const meet = (types: string[]) => save("met", [...new Set([...load<string[]>("met", []), ...types])]);
 
-/** Names of what became available between two star totals. */
-export function newlyUnlocked(before: number, after: number): string[] {
-  return [...PERKS, ...OUTFITS].filter(({ stars }) => stars > before && stars <= after).map(({ name }) => name);
+/** What became available between two star totals. */
+export function newlyUnlocked(before: number, after: number): Unlock[] {
+  const fresh = ({ stars }: { stars: number }) => stars > before && stars <= after;
+  return [...PERKS.filter(fresh).map((perk) => ({ perk })), ...OUTFITS.filter(fresh).map((outfit) => ({ outfit }))];
 }
 
 /** Count running out of helmets on a level, or start again at none. */

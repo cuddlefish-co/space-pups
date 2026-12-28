@@ -1,0 +1,43 @@
+{
+  "name": "Last One In",
+  "hint": "Whoever holds the door goes in last.",
+  "puzzle": true,
+  "helmets": 2,
+  "par": 2,
+  "sides": [90, 510],
+  "magnets": [],
+  "colors": [1, 0],
+  "goals": [
+    { "x": 278, "y": 632, "part": "snacks" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 212, "y": 721, "width": 54, "height": 12, "pad": { "id": 1, "by": "red" } },
+    { "type": "platform", "x": 278, "y": 720, "width": 48, "height": 10 },
+    { "type": "platform", "x": 340, "y": 720, "width": 48, "height": 10 },
+    { "type": "wall", "x": 257.5, "y": 661, "width": 29, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 329.5, "y": 661, "width": 91, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 247, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 247, "y": 719.5, "width": 8, "height": 41, "bouncy": true },
+    { "type": "wall", "x": 276, "y": 740, "width": 66, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 309, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 309, "y": 716, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 371, "y": 674.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 371, "y": 716, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 341, "y": 740, "width": 62, "height": 10, "bouncy": true, "slides": [{ "pad": 1, "x": 62, "y": 0 }] },
+    { "type": "platform", "x": 278, "y": 662, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 402, "y": 690 },
+    { "x": 402, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 176, "y": 920 },
+    { "x": 142, "y": 895 },
+    { "x": 173, "y": 790 },
+    { "x": 172, "y": 663 },
+    { "x": 311, "y": 905 },
+    { "x": 316, "y": 855 },
+    { "x": 321, "y": 808 },
+    { "x": 326, "y": 764 }
+  ]
+}

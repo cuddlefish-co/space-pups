@@ -3,14 +3,15 @@ import { ITEMS, type Item, type ItemId, PERKS } from "../core/shop.ts";
 import { WORLD } from "../core/rules.ts";
 import { dustLabel, itemCard } from "./ItemCard.ts";
 import { sound } from "./sound.ts";
-import { buy, discovered, dust, owned, perkOn, setPerk, totalStars, unlocked } from "./storage.ts";
+import { buy, discovered, dust, owned, perkOn, setPerk, totalStars, tracing, unlocked } from "./storage.ts";
 import { BOXES } from "./boxes.ts";
 import { look } from "./looks.ts";
 import { goop } from "./goo.ts";
 import { onScreen } from "./screen.ts";
+import { devMode } from "./testing.ts";
 import { COLORS, button, label, starShape } from "./theme.ts";
 
-/** The kit, opened over a level: single-use items on one tab, and lasting upgrades with their switches on the other. */
+/** The kit, opened over a level: single-use items on one tab, and what lasts, with its switches, on the other. */
 export class Bag {
   private scene: Phaser.Scene;
   private panel: Phaser.GameObjects.Container | null = null;
@@ -18,17 +19,14 @@ export class Bag {
   private onUse: (item: Item) => void;
   private onToggle: (open: boolean) => void;
   private tab: "single" | "lasting" | null = null;
-  /** Whether the trace is on, and whether it can be used on this level. */
-  private trace: () => { on: boolean; free: boolean };
-  private setTrace: () => void;
+  private flipTrace: () => void;
 
-  constructor(scene: Phaser.Scene, wearing: () => string | undefined, onUse: (item: Item) => void, onToggle: (open: boolean) => void, trace: () => { on: boolean; free: boolean }, setTrace: () => void) {
+  constructor(scene: Phaser.Scene, wearing: () => string | undefined, onUse: (item: Item) => void, onToggle: (open: boolean) => void, flipTrace: () => void) {
     this.scene = scene;
     this.wearing = wearing;
     this.onUse = onUse;
     this.onToggle = onToggle;
-    this.trace = trace;
-    this.setTrace = setTrace;
+    this.flipTrace = flipTrace;
   }
 
   get open(): boolean {
@@ -49,8 +47,9 @@ export class Bag {
     const [cx, cy] = [WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - 40];
     const known = ITEMS.filter(({ id }) => discovered(id));
     const single = this.tab === "single";
+    const perks = PERKS.filter(({ id }) => unlocked(id) || devMode());
     // As tall as what is in it
-    const half = (!single ? 206 + PERKS.length * 78 : known.length ? 216 + known.length * 70 : 330) / 2;
+    const half = (!single ? 206 + (perks.length + 1) * 78 : known.length ? 216 + known.length * 70 : 330) / 2;
     // Covers everything, so taps outside the cards close the kit and reach nothing else.
     const cover = scene.add.zone(0, 0, WORLD.WIDTH * 2, WORLD.HEIGHT * 2).setInteractive();
     cover.on("pointerup", () => this.hide());
@@ -71,7 +70,7 @@ export class Bag {
       tab(138, "Permanent", "lasting"),
     ]).setDepth(60);
     if (single) this.items(known, -half, found);
-    else this.perks(-half);
+    else this.perks(perks, -half);
   }
 
   private items(known: Item[], top: number, found?: ItemId) {
@@ -98,32 +97,29 @@ export class Bag {
     });
   }
 
-  private perks(top: number) {
+  private perks(known: typeof PERKS, top: number) {
     const { scene } = this;
-    const trace = this.trace();
     this.panel!.add(this.stars(60, top + 36, totalStars(), 24));
-    PERKS.forEach((p, i) => {
+    const rows = [
+      { name: "Landing trace", about: "Shows where the next pup will land", open: true, on: tracing(), flip: this.flipTrace, stars: 0 },
+      ...known.map((p) => ({ ...p, open: unlocked(p.id), on: perkOn(p.id), flip: () => setPerk(p.id, !perkOn(p.id)) })),
+    ];
+    rows.forEach(({ name, about, open, on, flip, stars }, i) => {
       const y = top + 176 + i * 78;
-      const own = unlocked(p.id);
-      const open = p.id === "trace" ? trace.free : own;
-      const on = p.id === "trace" ? trace.on : perkOn(p.id);
       const g = scene.add.graphics();
       g.fillStyle(0x23235c, open ? 0.85 : 0.4).fillRoundedRect(-274, y - 34, 548, 68, 12);
       g.lineStyle(2, 0x6666aa, 0.55).strokeRoundedRect(-274, y - 34, 548, 68, 12);
-      const about = p.id !== "trace" ? p.about : own ? "Shows where the next pup will land" : open ? "Free in Act 1, and in every act with" : "Shows where the next pup will land";
       this.panel!.add([
         g,
-        label(scene, -256, y - 13, p.name, 21, open ? "#ffffff" : "#a3a3d0").setOrigin(0, 0.5),
+        label(scene, -256, y - 13, name, 21, open ? "#ffffff" : "#a3a3d0").setOrigin(0, 0.5),
         label(scene, -256, y + 15, about, 16, "#c6cffa").setOrigin(0, 0.5),
         open ? button(scene, 218, y - 2, 84, 44, on ? "On" : "Off", () => {
-          if (p.id === "trace") this.setTrace();
-          else setPerk(p.id, !on);
+          flip();
           this.show();
-        }, on) : this.stars(208, y, p.stars),
+        }, on) : this.stars(208, y, stars),
       ]);
-      if (open && !own) this.panel!.add(this.stars(30, y + 15, p.stars, 17));
     });
-    this.panel!.add(label(scene, 0, top + 176 + PERKS.length * 78 - 22, "Helmet changes start with the next level.", 16, "#c6cffa"));
+    if (known.length) this.panel!.add(label(scene, 0, top + 176 + rows.length * 78 - 22, "Helmet changes start with the next level.", 16, "#c6cffa"));
   }
 
   /** A star and a number. */

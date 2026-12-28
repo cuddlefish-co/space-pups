@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { LevelData, PupKind, SurfaceDef, Vec } from "../core/types.ts";
 import { BASE, PUP, WORLD, sidesOf } from "../core/rules.ts";
+import { hasCollar } from "../core/pupTypes.ts";
 import { COLORS } from "./theme.ts";
 import { REACTIONS, type ReactionId } from "./reactions.ts";
 import { type Mood, PupView } from "./PupView.ts";
@@ -10,10 +11,10 @@ const GAP = 22;
 /** How far behind the pup at the sling the others wait, so it is clear who is still to go. */
 const APART = 40;
 
-const GROUND: SurfaceDef = { type: "platform", x: WORLD.WIDTH / 2, y: WORLD.GROUND_Y + 10, width: WORLD.WIDTH * 2, height: 20 };
+export const GROUND: SurfaceDef = { type: "platform", x: WORLD.WIDTH / 2, y: WORLD.GROUND_Y + 10, width: WORLD.WIDTH * 2, height: 20 };
 /** What the holder stands on, so the first link can reach the lowest platforms. */
 const BLOCK: SurfaceDef = { type: "platform", x: BASE.ORIGIN.x, y: (BASE.ORIGIN.y + PUP.RADIUS + PUP.LIFT + WORLD.GROUND_Y) / 2, width: 30, height: WORLD.GROUND_Y - BASE.ORIGIN.y - PUP.RADIUS - PUP.LIFT };
-const FLOOR = WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT;
+export const FLOOR = WORLD.GROUND_Y - PUP.RADIUS - PUP.LIFT;
 
 /**
  * The origin: a pup of the sling's crew holds on to the post and to the first link, and
@@ -24,18 +25,20 @@ export class Lineup {
   private queue: PupView[] = [];
   /** The one who holds the first link. */
   readonly holder: PupView;
+  private scene: Phaser.Scene;
   private level: LevelData;
   private gap: number;
   /** The last place to stand before the side. */
   private end: number;
 
   constructor(scene: Phaser.Scene, level: LevelData, kinds: PupKind[]) {
+    this.scene = scene;
     this.level = level;
     this.end = sidesOf(level)[1] - 18;
     this.gap = Math.min(GAP, (this.end - level.origin.x - APART) / Math.max(1, level.helmets - 1));
-    this.holder = standHolder(scene);
+    this.holder = standHolder(scene, !level.ladder);
     for (const kind of kinds) {
-      const view = new PupView(scene, kind, undefined, level.magnets !== undefined);
+      const view = new PupView(scene, kind, undefined, hasCollar(kind, level));
       view.stand(GROUND);
       view.look(Math.PI);
       this.queue.push(view);
@@ -85,10 +88,27 @@ export class Lineup {
     this.shuffle();
   }
 
+  /** A pup that missed from low down lands on its feet and walks back to the end of the line. `done` is called when it is there. */
+  comeBack(view: PupView, done: () => void) {
+    this.queue.push(view);
+    this.order();
+    view.touchDown(() => {
+      const ms = view.walkTo(this.slot(this.queue.indexOf(view)), GROUND, 1.6);
+      view.chirp();
+      view.look(Math.PI);
+      this.scene.time.delayedCall(ms, done);
+    });
+  }
+
   /** One of the waiting pups steps to the front. */
   toFront(i: number) {
     this.queue.unshift(...this.queue.splice(i, 1));
     this.shuffle();
+  }
+
+  /** Where everyone waiting is, front first. */
+  get spots(): Vec[] {
+    return this.queue.map(({ x, y }) => ({ x, y }));
   }
 
   /** Which waiting pup is at a point, counting from the front, or -1. */
@@ -144,16 +164,31 @@ export class Lineup {
     return { x: this.level.origin.x + APART + i * this.gap, y: FLOOR };
   }
 
+  /** Makes room for so many more who come home, behind the ones who never left, and says where each of them goes. */
+  welcome(n: number): Vec[] {
+    this.gap = Math.min(GAP, (this.end - this.level.origin.x - APART) / Math.max(1, this.queue.length + n - 1));
+    this.shuffle();
+    return Array.from({ length: n }, (_, i) => this.slot(this.queue.length + i));
+  }
+
   /** Where dizzy pups sit: at the far end, filling the room the line leaves as it gets shorter. */
   dizzySpot(i: number): Vec {
     return { x: this.end - i * this.gap, y: FLOOR };
   }
 }
 
-/** The pup who holds the first link, on its block. */
-export function standHolder(scene: Phaser.Scene): PupView {
+/** The pup who holds the first link, on its block. Where there is a ladder it has nothing to hold, and stands on the ground. */
+export function standHolder(scene: Phaser.Scene, block = true): PupView {
   const { x, y, width = 0, height = 0 } = BLOCK;
   const [left, top] = [x - width / 2, y - height / 2];
+  if (!block) {
+    const holder = new PupView(scene, { color: 1 });
+    holder.stand(GROUND);
+    holder.look(Math.PI);
+    holder.moveTo(BASE.ORIGIN.x, FLOOR);
+    holder.setDepth(5.99);
+    return holder;
+  }
   const g = scene.add.graphics().setDepth(5.3);
   g.fillStyle(COLORS.PLATFORM).fillRoundedRect(left, top, width, height + 2, 4);
   g.fillStyle(COLORS.PLATFORM_TOP).fillRoundedRect(left, top, width, 5, 2.5);

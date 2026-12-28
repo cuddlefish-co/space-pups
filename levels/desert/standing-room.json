@@ -1,0 +1,47 @@
+{
+  "name": "Standing Room",
+  "hint": "Fill the room upstairs first.",
+  "puzzle": true,
+  "helmets": 5,
+  "par": 4,
+  "sides": [75, 525],
+  "goals": [
+    { "x": 262, "y": 592, "part": "snacks" }
+  ],
+  "surfaces": [
+    { "type": "platform", "x": 354, "y": 860, "width": 58, "height": 10, "pad": { "id": 1, "by": "weight", "need": 2 }, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "wall", "x": 354, "y": 870, "width": 58, "height": 8, "bouncy": true, "slides": [{ "pad": 1, "x": 0, "y": -180 }] },
+    { "type": "platform", "x": 262, "y": 681, "width": 104, "height": 12, "pad": { "id": 2, "by": "weight", "need": 2 } },
+    { "type": "wall", "x": 200, "y": 621, "width": 112, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 331.5, "y": 621, "width": 127, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 634.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 206, "y": 678, "width": 8, "height": 44, "bouncy": true },
+    { "type": "wall", "x": 263.5, "y": 700, "width": 115, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 317, "y": 633, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 317, "y": 677.5, "width": 8, "height": 37, "bouncy": true },
+    { "type": "wall", "x": 391, "y": 662.5, "width": 8, "height": 75, "bouncy": true },
+    { "type": "platform", "x": 175, "y": 680, "width": 48, "height": 10 },
+    { "type": "wall", "x": 148, "y": 634.5, "width": 8, "height": 19, "bouncy": true },
+    { "type": "wall", "x": 148, "y": 676, "width": 8, "height": 40, "bouncy": true },
+    { "type": "wall", "x": 177, "y": 700, "width": 54, "height": 10, "bouncy": true, "slides": [{ "pad": 2, "x": -56, "y": 0 }] },
+    { "type": "platform", "x": 262, "y": 622, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 118, "y": 650 },
+    { "x": 118, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 122, "y": 872 },
+    { "x": 188, "y": 729 },
+    { "x": 265, "y": 764 },
+    { "x": 371, "y": 923 },
+    { "x": 400, "y": 889 },
+    { "x": 488, "y": 805 },
+    { "x": 207, "y": 925 },
+    { "x": 177, "y": 899 },
+    { "x": 296, "y": 788 },
+    { "x": 109, "y": 831 },
+    { "x": 104, "y": 787 },
+    { "x": 129, "y": 757 }
+  ]
+}

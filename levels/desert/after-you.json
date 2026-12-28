@@ -1,0 +1,49 @@
+{
+  "name": "After You",
+  "hint": "Somebody has to get up again.",
+  "puzzle": true,
+  "helmets": 4,
+  "par": 3,
+  "sides": [75, 525],
+  "goals": [
+    { "x": 188, "y": 682, "part": "wheel" }
+  ],
+  "surfaces": [
+    { "type": "wall", "x": 229.5, "y": 661, "width": 29, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 301.5, "y": 661, "width": 91, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 250, "y": 720, "width": 46, "height": 10 },
+    { "type": "platform", "x": 312, "y": 720, "width": 46, "height": 10 },
+    { "type": "wall", "x": 250, "y": 738, "width": 54, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 219, "y": 672.5, "width": 8, "height": 15, "bouncy": true },
+    { "type": "wall", "x": 219, "y": 717, "width": 8, "height": 50, "bouncy": true },
+    { "type": "wall", "x": 281, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 281, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 281, "y": 722, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": -32 }] },
+    { "type": "wall", "x": 401.5, "y": 661, "width": 117, "height": 8, "bouncy": true },
+    { "type": "wall", "x": 343, "y": 673, "width": 8, "height": 16, "bouncy": true },
+    { "type": "wall", "x": 343, "y": 718.5, "width": 8, "height": 39, "bouncy": true },
+    { "type": "wall", "x": 343, "y": 690, "width": 10, "height": 28, "slides": [{ "pad": 1, "x": 0, "y": 32 }] },
+    { "type": "wall", "x": 316, "y": 738, "width": 62, "height": 8, "bouncy": true },
+    { "type": "platform", "x": 400, "y": 720, "width": 100, "height": 10 },
+    { "type": "wall", "x": 456, "y": 699.5, "width": 8, "height": 69, "bouncy": true },
+    { "type": "platform", "x": 150, "y": 841, "width": 70, "height": 12, "pad": { "id": 1, "by": "weight", "need": 2 } },
+    { "type": "platform", "x": 222, "y": 846, "width": 44, "height": 10 },
+    { "type": "platform", "x": 188, "y": 712, "width": 30, "height": 10, "taken": true }
+  ],
+  "ladder": [
+    { "x": 250, "y": 632 },
+    { "x": 484, "y": 632 },
+    { "x": 484, "y": 1070 }
+  ],
+  "dust": [
+    { "x": 192, "y": 919 },
+    { "x": 154, "y": 888 },
+    { "x": 102, "y": 716 },
+    { "x": 329, "y": 913 },
+    { "x": 341, "y": 875 },
+    { "x": 385, "y": 761 },
+    { "x": 233, "y": 925 },
+    { "x": 192, "y": 877 },
+    { "x": 100, "y": 794 }
+  ]
+}
